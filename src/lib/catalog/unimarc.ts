@@ -2,7 +2,7 @@
 // tags) and SUDOC (`<ppn>.xml`, plain tags) serve them. The records are flat
 // lists of datafields, so a few regular expressions are enough.
 import type { Facts, SourceName } from './facts';
-import { volumeNumbers } from './facts';
+import { seriesKey, volumeNumbers } from './facts';
 
 type Field = { tag: string; subfields: [code: string, value: string][] };
 export type UnimarcRecord = Field[];
@@ -97,7 +97,9 @@ const volumeInTitle = /^(.+?)\s+-\s+(?:.+\s+-\s+)?(?:tomes?|t\.|vol(?:ume)?s?\.?
 // 225 and 410 are publisher collections (Folio, Pika Shônen), not Series.
 // Recent records often have no 461 yet (One Piece 112, Spy x Family 16): then a
 // Volume number in 200 `$h` means "Volume <h> of the Series named <200 $a>",
-// and so does a title ending in "- Tome <n>".
+// and so does a title ending in "- Tome <n>". With a 461 of another title, that
+// number counts the parts of one story, not the Volumes of the Series: "Le
+// cauchemar d'Innsmouth, Tome 1" in Les chefs-d'oeuvre de Lovecraft.
 export function unimarcFacts(record: UnimarcRecord, source: SourceName): Facts {
   const authors = record
     .filter((f) => f.tag === '700' || f.tag === '701')
@@ -108,10 +110,12 @@ export function unimarcFacts(record: UnimarcRecord, source: SourceName): Facts {
     .filter(Boolean);
   const title = subfield(record, '200', 'a');
   const inTitle = title ? volumeInTitle.exec(title) : null;
-  const volumes = [subfield(record, '461', 'v'), subfield(record, '200', 'h'), inTitle?.[2]]
+  const linked = subfield(record, '461', 't');
+  const ofLinked = (named: string | undefined) => !linked || (named !== undefined && seriesKey(named) === seriesKey(linked));
+  const volumes = [subfield(record, '461', 'v'), ofLinked(title) ? subfield(record, '200', 'h') : undefined, ofLinked(inTitle?.[1]) ? inTitle?.[2] : undefined]
     .map(volumeNumbers)
     .find((each) => each.length > 0);
-  const seriesTitle = subfield(record, '461', 't') ?? (volumes ? (inTitle ? inTitle[1] : title) : undefined);
+  const seriesTitle = linked ?? (volumes ? (inTitle ? inTitle[1] : title) : undefined);
   const bnfSeries = source === 'BnF' ? subfield(record, '461', '0') : undefined;
   return {
     source,

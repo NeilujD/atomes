@@ -457,8 +457,8 @@ Ce que cette instance garde : ${privacy}`,
   'onboarding.one-less': 'Un de moins',
   'onboarding.one-more': 'Un de plus',
   'onboarding.tiles': 'Tomes : touchez-en un pour dire si vous l’avez ou non',
-  'onboarding.tile': (volume, state, kept) =>
-    `Tome ${volume}, ${{ read: 'lu', owned: 'possédé, non lu', missing: 'manquant', 'read-not-owned': 'lu, non possédé' }[state]}${kept ? ', déjà dans votre bibliothèque' : ''}`,
+  'onboarding.tile': (volume, state, kept, title) =>
+    `Tome ${volume}, ${title ? `${title}, ` : ''}${{ read: 'lu', owned: 'possédé, non lu', missing: 'manquant', 'read-not-owned': 'lu, non possédé' }[state]}${kept ? ', déjà dans votre bibliothèque' : ''}`,
   'onboarding.legend-read': 'Lu',
   'onboarding.legend-owned': 'Possédé, non lu',
   'onboarding.legend-missing': 'Manquant',

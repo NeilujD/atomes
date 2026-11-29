@@ -31,6 +31,16 @@ describe('UNIMARC Series and Volume', () => {
     expect(unimarcFacts(record('Dragon ball super', 'Tomes 1-2'), 'BnF')).toMatchObject({ series: { title: 'Dragon ball super' }, volumes: [1, 2] });
   });
 
+  test('200 $h numbers the story of 200 $a, not the Series of 461, when the titles differ', () => {
+    // Les chefs-d'oeuvre de Lovecraft: "Le cauchemar d'Innsmouth, Tome 1" is no Volume 1 of the Series.
+    const innsmouth1 = unimarcRecords(`<mxc:record>
+      <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">Le cauchemar d'Innsmouth</mxc:subfield><mxc:subfield code="h">Tome 1</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="461" ind1=" " ind2="0"><mxc:subfield code="0">45640001</mxc:subfield><mxc:subfield code="t">Les chefs-d'oeuvre de Lovecraft</mxc:subfield></mxc:datafield>
+    </mxc:record>`)[0];
+
+    expect(unimarcFacts(innsmouth1, 'BnF')).toMatchObject({ series: { title: "Les chefs-d'oeuvre de Lovecraft", bnfId: '45640001' }, volumes: undefined });
+  });
+
   test('the year of publication comes from 214 $d', () => {
     expect(publishedYear(record('One Piece'))).toBe(2026);
   });

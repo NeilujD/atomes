@@ -23,8 +23,8 @@ test('Dragon Ball 2: scan an unknown Volume in Series Onboarding, the taps stay;
   await page.getByRole('button', { name: 'Up to 42' }).click();
   if (run.range !== 'Volumes 1–10') await page.getByText(run.range).click();
   // An earlier tap: this Volume is not owned.
-  await page.getByRole('button', { name: new RegExp(`^Volume ${run.tapped}, owned`) }).click();
-  await expect(page.getByRole('button', { name: new RegExp(`^Volume ${run.tapped}, missing`) })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`^Volume ${run.tapped}, (?:.+, )?owned`) }).click();
+  await expect(page.getByRole('button', { name: new RegExp(`^Volume ${run.tapped}, (?:.+, )?missing`) })).toBeVisible();
 
   await page.getByRole('button', { name: `Volume ${run.inOnboarding}, not in the Catalog yet` }).click();
   const onboardingSheet = page.getByRole('dialog', { name: `Add Volume ${run.inOnboarding} to the Catalog` });
@@ -34,8 +34,8 @@ test('Dragon Ball 2: scan an unknown Volume in Series Onboarding, the taps stay;
   await expect(page.getByText(`Volume ${run.inOnboarding} joins the Edition Line. Every reader sees it.`)).toBeVisible();
   await expect(onboardingSheet).toBeHidden();
   // A normal tile now, owned with the range; the earlier tap is still there.
-  await expect(page.getByRole('button', { name: new RegExp(`^Volume ${run.inOnboarding}, owned`) })).toBeVisible();
-  await expect(page.getByRole('button', { name: new RegExp(`^Volume ${run.tapped}, missing`) })).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(`^Volume ${run.inOnboarding}, (?:.+, )?owned`) })).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(`^Volume ${run.tapped}, (?:.+, )?missing`) })).toBeVisible();
 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   // 35 Copies to save.

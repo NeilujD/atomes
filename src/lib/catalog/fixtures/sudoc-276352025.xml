@@ -1,0 +1,569 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record>
+  <leader>     cam0 22        450 </leader>
+  <controlfield tag="001">276352025</controlfield>
+  <controlfield tag="002">4,5,10,11,20,24,25,35,36,38,42,56,57,60,61,67,71,75,84,102,140,172</controlfield>
+  <controlfield tag="003">https://www.sudoc.fr/276352025</controlfield>
+  <controlfield tag="004">20240313</controlfield>
+  <controlfield tag="005">20260331144340.000</controlfield>
+  <controlfield tag="006">4994</controlfield>
+  <controlfield tag="007">624982102</controlfield>
+  <controlfield tag="008">Aax3</controlfield>
+  <datafield tag="010" ind1="#" ind2="#">
+    <subfield code="a">979-10-327-1685-4</subfield>
+    <subfield code="b">broché</subfield>
+    <subfield code="d">18 EUR</subfield>
+  </datafield>
+  <datafield tag="033" ind1="#" ind2="#">
+    <subfield code="a">http://catalogue.bnf.fr/ark:/12148/cb47431413f</subfield>
+    <subfield code="2">BNF</subfield>
+    <subfield code="d">20240313</subfield>
+  </datafield>
+  <datafield tag="034" ind1=" " ind2=" ">
+    <subfield code="a">OCoLC</subfield>
+    <subfield code="0">1427196061</subfield>
+  </datafield>
+  <datafield tag="035" ind1="#" ind2="#">
+    <subfield code="a">FRBNF474314130000003</subfield>
+    <subfield code="z">FRBNF47431413</subfield>
+    <subfield code="d">20240313</subfield>
+  </datafield>
+  <datafield tag="073" ind1="#" ind2="1">
+    <subfield code="a">9791032716854</subfield>
+  </datafield>
+  <datafield tag="100" ind1="#" ind2="#">
+    <subfield code="a">20240313d2024    m  y0frey50      ba</subfield>
+  </datafield>
+  <datafield tag="101" ind1="1" ind2="#">
+    <subfield code="a">fre</subfield>
+    <subfield code="c">jpn</subfield>
+    <subfield code="2">639-2</subfield>
+  </datafield>
+  <datafield tag="102" ind1="#" ind2="#">
+    <subfield code="a">FR</subfield>
+  </datafield>
+  <datafield tag="104" ind1="#" ind2="#">
+    <subfield code="a">m</subfield>
+    <subfield code="b">y</subfield>
+    <subfield code="c">y</subfield>
+    <subfield code="d">ba</subfield>
+    <subfield code="e">0</subfield>
+    <subfield code="f">fre</subfield>
+  </datafield>
+  <datafield tag="105" ind1="#" ind2="#">
+    <subfield code="a">a   t   000ay</subfield>
+  </datafield>
+  <datafield tag="106" ind1="#" ind2="#">
+    <subfield code="a">r</subfield>
+  </datafield>
+  <datafield tag="181" ind1="#" ind2="#">
+    <subfield code="6">z01</subfield>
+    <subfield code="c">txt</subfield>
+    <subfield code="2">rdacontent</subfield>
+  </datafield>
+  <datafield tag="181" ind1="#" ind2="#">
+    <subfield code="6">z02</subfield>
+    <subfield code="c">sti</subfield>
+    <subfield code="2">rdacontent</subfield>
+  </datafield>
+  <datafield tag="181" ind1="#" ind2="1">
+    <subfield code="6">z01</subfield>
+    <subfield code="a">i#</subfield>
+    <subfield code="b">xxxe##</subfield>
+  </datafield>
+  <datafield tag="181" ind1="#" ind2="1">
+    <subfield code="6">z02</subfield>
+    <subfield code="a">b#</subfield>
+    <subfield code="b">xb2e##</subfield>
+  </datafield>
+  <datafield tag="182" ind1="#" ind2="#">
+    <subfield code="6">z01</subfield>
+    <subfield code="6">z02</subfield>
+    <subfield code="c">n</subfield>
+    <subfield code="2">rdamedia</subfield>
+  </datafield>
+  <datafield tag="182" ind1="#" ind2="1">
+    <subfield code="6">z01</subfield>
+    <subfield code="6">z02</subfield>
+    <subfield code="a">n</subfield>
+  </datafield>
+  <datafield tag="183" ind1="#" ind2="#">
+    <subfield code="6">z01</subfield>
+    <subfield code="6">z02</subfield>
+    <subfield code="a">nga</subfield>
+    <subfield code="2">RDAfrCarrier</subfield>
+  </datafield>
+  <datafield tag="200" ind1="1" ind2="#">
+    <subfield code="a">L&apos;abomination de Dunwich</subfield>
+    <subfield code="h">Tome 2</subfield>
+    <subfield code="f">par Gou Tanabe</subfield>
+    <subfield code="g">[d&apos;après Lovecraft]</subfield>
+    <subfield code="g">[traduction, Sylvain Chollet]</subfield>
+  </datafield>
+  <datafield tag="214" ind1="#" ind2="0">
+    <subfield code="a">[Paris]</subfield>
+    <subfield code="c">Ki-oon</subfield>
+    <subfield code="d">DL 2024</subfield>
+  </datafield>
+  <datafield tag="215" ind1="#" ind2="#">
+    <subfield code="a">1 volume (215 pages)</subfield>
+    <subfield code="c">illustrations, couverture illustrée</subfield>
+    <subfield code="d">22 cm</subfield>
+  </datafield>
+  <datafield tag="225" ind1="2" ind2="#">
+    <subfield code="a">Les chefs-d&apos;œuvre de Lovecraft</subfield>
+  </datafield>
+  <datafield tag="307" ind1="#" ind2="#">
+    <subfield code="a">Respectant le sens original de l&apos;oeuvre japonaise, cet album se lit de droite à gauche en commençant par la dernière page</subfield>
+  </datafield>
+  <datafield tag="330" ind1="#" ind2="#">
+    <subfield code="a">Le vieux Whateley est inquiet. Il sent sa fin proche et paraît de plus en plus terrifié par les cris des engoulevents qui  se massent autour de sa ferme... L&apos;ancien ne tarde pas à rendre son dernier soupir, laissant sa fille Lavinia seule avec l&apos;étrange enfant qu&apos;elle a mis au monde. Le jeune Wilbur grandit à une vitesse phénoménale et semble chaque jour un peu moins humain... La mère qui se montrait si fière de lui commence à le craindre, puis disparaît. Il est temps pour le garçon de quitter la demeure familiale en direction d&apos;Arkham, où sommeille le terrible ouvrage qui lui permettra d&apos;accomplir son destin... Réunissant plusieurs figures du mythe de Cthulhu, L&apos;Abomination de Dunwich est une des plus célèbres nouvelles de H. P. Lovecraft. De sa plume acérée, Gou Tanabe nous embarque sur les traces d&apos;une famille maudite capable de donner vie aux pires cauchemars !</subfield>
+    <subfield code="2">4e de couverture</subfield>
+  </datafield>
+  <datafield tag="410" ind1="#" ind2="#">
+    <subfield code="0">232278326</subfield>
+    <subfield code="t">Les chefs-d&apos;œuvre de Lovecraft</subfield>
+    <subfield code="c">[Paris]</subfield>
+    <subfield code="n">Ki-oon</subfield>
+    <subfield code="d">2018</subfield>
+  </datafield>
+  <datafield tag="454" ind1="#" ind2="#">
+    <subfield code="t">Dunwich no kai</subfield>
+  </datafield>
+  <datafield tag="579" ind1=" " ind2=" ">
+    <subfield code="1">0499</subfield>
+    <subfield code="3">276463307</subfield>
+    <subfield code="t">Dunwich no kai</subfield>
+  </datafield>
+  <datafield tag="600" ind1="#" ind2="1">
+    <subfield code="3">026996405</subfield>
+    <subfield code="a">Lovecraft</subfield>
+    <subfield code="b">Howard Phillips</subfield>
+    <subfield code="f">1890-1937</subfield>
+    <subfield code="3">254822517</subfield>
+    <subfield code="x">Adaptations en bandes dessinées</subfield>
+    <subfield code="2">rameau</subfield>
+  </datafield>
+  <datafield tag="608" ind1="#" ind2="#">
+    <subfield code="3">157157547</subfield>
+    <subfield code="a">Bandes dessinées fantastiques</subfield>
+    <subfield code="2">rameau</subfield>
+  </datafield>
+  <datafield tag="608" ind1="#" ind2="#">
+    <subfield code="3">188482814</subfield>
+    <subfield code="a">Seinen</subfield>
+    <subfield code="2">rameau</subfield>
+  </datafield>
+  <datafield tag="700" ind1="#" ind2="1">
+    <subfield code="3">151297045</subfield>
+    <subfield code="a">Tanabe</subfield>
+    <subfield code="b">Gō</subfield>
+    <subfield code="f">1975-....</subfield>
+    <subfield code="4">070</subfield>
+    <subfield code="4">440</subfield>
+  </datafield>
+  <datafield tag="701" ind1="#" ind2="1">
+    <subfield code="3">057760047</subfield>
+    <subfield code="a">Chollet</subfield>
+    <subfield code="b">Sylvain</subfield>
+    <subfield code="f">1977-....</subfield>
+    <subfield code="c">traducteur</subfield>
+    <subfield code="4">730</subfield>
+  </datafield>
+  <datafield tag="701" ind1="#" ind2="1">
+    <subfield code="3">026996405</subfield>
+    <subfield code="a">Lovecraft</subfield>
+    <subfield code="b">Howard Phillips</subfield>
+    <subfield code="f">1890-1937</subfield>
+    <subfield code="4">100</subfield>
+  </datafield>
+  <datafield tag="801" ind1="#" ind2="3">
+    <subfield code="a">FR</subfield>
+    <subfield code="b">Abes</subfield>
+    <subfield code="c">20260331</subfield>
+    <subfield code="g">AFNOR</subfield>
+  </datafield>
+  <datafield tag="801" ind1="#" ind2="0">
+    <subfield code="a">FR</subfield>
+    <subfield code="b">FR-751131015</subfield>
+    <subfield code="c">20240305</subfield>
+    <subfield code="g">AFNOR</subfield>
+    <subfield code="2">intermrc</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">130552102:831757787</subfield>
+    <subfield code="b">130552102</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">130552102:831757787</subfield>
+    <subfield code="a">20241008</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">130552102:831757787</subfield>
+    <subfield code="a">20241008</subfield>
+    <subfield code="b">16:50:22.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">800212103:827056346</subfield>
+    <subfield code="b">800212103</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">800212103:827056346</subfield>
+    <subfield code="a">20240708</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">800212103:827056346</subfield>
+    <subfield code="a">20240708</subfield>
+    <subfield code="b">09:27:35.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">624982102:88028787X</subfield>
+    <subfield code="b">624982102</subfield>
+    <subfield code="a">BD TAN 2</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">624982102:88028787X</subfield>
+    <subfield code="a">20260331</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">624982102:88028787X</subfield>
+    <subfield code="a">20260331</subfield>
+    <subfield code="b">14:43:51.000</subfield>
+  </datafield>
+  <datafield tag="915" ind1="#" ind2="#">
+    <subfield code="5">840072101:831700904</subfield>
+    <subfield code="b">0214424857</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">840072101:831700904</subfield>
+    <subfield code="b">840072101</subfield>
+    <subfield code="a">BD TAN Abo-2</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">840072101:831700904</subfield>
+    <subfield code="a">20241008</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">840072101:831700904</subfield>
+    <subfield code="a">20241008</subfield>
+    <subfield code="b">08:56:43.000</subfield>
+  </datafield>
+  <datafield tag="992" ind1="#" ind2="#">
+    <subfield code="5">840072101:831700904</subfield>
+    <subfield code="a">741.5</subfield>
+    <subfield code="2">cdd</subfield>
+  </datafield>
+  <datafield tag="915" ind1="#" ind2="#">
+    <subfield code="5">730512101:816651876</subfield>
+    <subfield code="b">0324250647</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">730512101:816651876</subfield>
+    <subfield code="b">730512101</subfield>
+    <subfield code="a">MAN CHE 11</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">730512101:816651876</subfield>
+    <subfield code="a">20240328</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">730512101:816651876</subfield>
+    <subfield code="a">20240328</subfield>
+    <subfield code="b">09:33:22.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">212312102:81466198X</subfield>
+    <subfield code="b">212312102</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">212312102:81466198X</subfield>
+    <subfield code="a">20240318</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">212312102:81466198X</subfield>
+    <subfield code="a">20250306</subfield>
+    <subfield code="b">19:20:15.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">912282101:865119546</subfield>
+    <subfield code="b">912282101</subfield>
+    <subfield code="a">G BDM ABO</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">912282101:865119546</subfield>
+    <subfield code="a">20251002</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">912282101:865119546</subfield>
+    <subfield code="a">20251002</subfield>
+    <subfield code="b">14:38:30.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">590092102:822019949</subfield>
+    <subfield code="b">590092102</subfield>
+    <subfield code="a">BD TAN</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">590092102:822019949</subfield>
+    <subfield code="a">20240517</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">590092102:822019949</subfield>
+    <subfield code="a">20240517</subfield>
+    <subfield code="b">15:46:40.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">190312201:81766081X</subfield>
+    <subfield code="b">190312201</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">190312201:81766081X</subfield>
+    <subfield code="a">20240409</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">190312201:81766081X</subfield>
+    <subfield code="a">20240409</subfield>
+    <subfield code="b">16:52:25.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">692662101:852250347</subfield>
+    <subfield code="b">692662101</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">692662101:852250347</subfield>
+    <subfield code="a">20250520</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">692662101:852250347</subfield>
+    <subfield code="a">20250520</subfield>
+    <subfield code="b">17:25:26.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">774682101:828899274</subfield>
+    <subfield code="b">774682101</subfield>
+    <subfield code="a">MAN TAN ABOM 2</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">774682101:828899274</subfield>
+    <subfield code="a">20240904</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">774682101:828899274</subfield>
+    <subfield code="a">20250311</subfield>
+    <subfield code="b">16:53:41.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">861942101:816530874</subfield>
+    <subfield code="b">861942101</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">861942101:816530874</subfield>
+    <subfield code="a">20240326</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">861942101:816530874</subfield>
+    <subfield code="a">20240326</subfield>
+    <subfield code="b">16:21:38.000</subfield>
+  </datafield>
+  <datafield tag="915" ind1="#" ind2="#">
+    <subfield code="5">514542101:846814390</subfield>
+    <subfield code="a">ST250419</subfield>
+  </datafield>
+  <datafield tag="917" ind1="#" ind2="#">
+    <subfield code="5">514542101:846814390</subfield>
+    <subfield code="a">aaax</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">514542101:846814390</subfield>
+    <subfield code="b">514542101</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">514542101:846814390</subfield>
+    <subfield code="a">20250326</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">514542101:846814390</subfield>
+    <subfield code="a">20260107</subfield>
+    <subfield code="b">10:54:20.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">272292101:824846192</subfield>
+    <subfield code="b">272292101</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">272292101:824846192</subfield>
+    <subfield code="a">20240618</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">272292101:824846192</subfield>
+    <subfield code="a">20240618</subfield>
+    <subfield code="b">16:44:41.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">422182104:874749476</subfield>
+    <subfield code="b">422182104</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">422182104:874749476</subfield>
+    <subfield code="a">20260206</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">422182104:874749476</subfield>
+    <subfield code="a">20260206</subfield>
+    <subfield code="b">17:53:31.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">315552104:82045446X</subfield>
+    <subfield code="b">315552104</subfield>
+    <subfield code="a">BD /TAN-a-2</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">315552104:82045446X</subfield>
+    <subfield code="a">20240514</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">315552104:82045446X</subfield>
+    <subfield code="a">20240514</subfield>
+    <subfield code="b">17:14:59.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">315552355:824568664</subfield>
+    <subfield code="b">315552355</subfield>
+    <subfield code="a">BD TAN</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">315552355:824568664</subfield>
+    <subfield code="a">20240617</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">315552355:824568664</subfield>
+    <subfield code="a">20240617</subfield>
+    <subfield code="b">10:24:55.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">782972101:875169961</subfield>
+    <subfield code="b">782972101</subfield>
+    <subfield code="a">800 TAN 2</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">782972101:875169961</subfield>
+    <subfield code="a">20260213</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">782972101:875169961</subfield>
+    <subfield code="a">20260213</subfield>
+    <subfield code="b">12:49:28.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">751052108:866125132</subfield>
+    <subfield code="b">751052108</subfield>
+    <subfield code="a">BD CHE</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">751052108:866125132</subfield>
+    <subfield code="a">20251017</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">751052108:866125132</subfield>
+    <subfield code="a">20251017</subfield>
+    <subfield code="b">11:37:21.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">940282102:817922660</subfield>
+    <subfield code="b">940282102</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">940282102:817922660</subfield>
+    <subfield code="a">20240411</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">940282102:817922660</subfield>
+    <subfield code="a">20240411</subfield>
+    <subfield code="b">19:26:56.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">543952108:82015590X</subfield>
+    <subfield code="b">543952108</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">543952108:82015590X</subfield>
+    <subfield code="a">20240513</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">543952108:82015590X</subfield>
+    <subfield code="a">20240513</subfield>
+    <subfield code="b">18:20:31.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">765752301:834580365</subfield>
+    <subfield code="b">765752301</subfield>
+    <subfield code="a">M TAN</subfield>
+    <subfield code="j">u</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">765752301:834580365</subfield>
+    <subfield code="a">20241115</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">765752301:834580365</subfield>
+    <subfield code="a">20250203</subfield>
+    <subfield code="b">10:06:49.000</subfield>
+  </datafield>
+  <datafield tag="930" ind1="#" ind2="#">
+    <subfield code="5">751195202:867006773</subfield>
+    <subfield code="b">751195202</subfield>
+    <subfield code="j">g</subfield>
+  </datafield>
+  <datafield tag="940" ind1=" " ind2=" ">
+    <subfield code="5">751195202:867006773</subfield>
+    <subfield code="a">20251028</subfield>
+    <subfield code="b">x</subfield>
+  </datafield>
+  <datafield tag="941" ind1=" " ind2=" ">
+    <subfield code="5">751195202:867006773</subfield>
+    <subfield code="a">20251028</subfield>
+    <subfield code="b">10:42:33.000</subfield>
+  </datafield>
+</record>

@@ -418,6 +418,10 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
   // whose title matches the best source's title, or its Series title, are
   // merged: BnF may title a Volume by its own name ("Mission start") where
   // Inventaire says "Spy × Family, Tome 2".
+  // A source's Volume counts only when that source names the Series of the
+  // Edition, or the best source's Series: SUDOC may read "L'abomination de
+  // Dunwich, 2" as Volume 2 of a Series of that name, where Inventaire gives
+  // Volume 11 of Les chefs-d'oeuvre de Lovecraft (CORE-205).
   // `record`: the BnF Series record the Edition names, which places it in an Edition Line.
   function merge(isbn: string, all: Facts[]): { edition: Edition; record: string | undefined } | undefined {
     const best = all.find((f) => f.title);
@@ -428,7 +432,9 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     const pick = <T>(get: (f: Facts) => T | undefined) => facts.map(get).find((v) => v !== undefined && v !== '');
     const series = seriesFor(facts);
     const work = facts.find((f) => f.work)?.work;
-    const volumes = pick((f) => (f.volumes?.length ? f.volumes : undefined)) ?? [];
+    const ofSeries = new Set([series?.title, best.series?.title].flatMap((each) => (each ? [seriesKey(each)] : [])));
+    const named = (f: Facts) => !f.series?.title || ofSeries.has(seriesKey(f.series.title));
+    const volumes = pick((f) => (f.volumes?.length && named(f) ? f.volumes : undefined)) ?? [];
     const edition: Edition = {
       isbn,
       title,

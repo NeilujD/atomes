@@ -80,6 +80,7 @@ test('a fill of the Edition Line that failed says so; Try again gets the other V
 
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(notice).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Volume 1, owned, not read' })).toBeVisible();
+  // Kaamelott names its Volumes: each tile says its album title (CORE-205).
+  await expect(page.getByRole('button', { name: "Volume 1, L'armée du Nécromant, owned, not read" })).toBeVisible();
   await expect(page.getByRole('button', { name: 'All (up to 9)' })).toBeHidden();
 });

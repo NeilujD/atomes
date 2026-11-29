@@ -40,6 +40,9 @@ const unknown = '9791099999993'; // valid check digit, no source knows it
 const naruto1 = '9782871294146'; // publisher "Dargaud Bénélux-Kana" (1 to 22); BnF's ISBN search misses it
 const naruto50 = '9782505009566'; // publisher "Kana" (23 on), same BnF Series record 38914962
 // Owner's shelf (CORE-40): Kaamelott 10, Casterman. No source knows its ISBN; BnF has 1 to 9.
+const lovecraftInnsmouth1 = '9791032708248'; // Les chefs-d'oeuvre de Lovecraft: BnF 200 $h "Tome 1", Inventaire Volume 7
+const lovecraftDunwich1 = '9791032713129'; // the same Series: BnF 200 $h "Tome 1", Inventaire Volume 10
+const lovecraftDunwich2 = '9791032716854'; // SUDOC: no 461, 200 $a "L'abomination de Dunwich" $h "2"; Inventaire Volume 11
 const kaamelott10 = '9782203255647';
 const kaamelott9 = '9782203085053';
 const asterixWhiteIris = '9781408730218'; // Sphere, 2023: SUDOC's Series is "Aterix", a typo
@@ -193,6 +196,27 @@ describe('GET /api/catalog/editions/{isbn}', () => {
     expect(found.series?.id).toMatch(/^atomes:catalog\.test:/);
     expect(isSeriesId(found.series?.id ?? '')).toBe(true);
     expect(found.work).toEqual({ id: `isbn:${spyFamily16}`, title: 'Spy x family' });
+  });
+
+  test('the Tome 1 of two stories of one Series are two Volumes, numbered by Inventaire', async () => {
+    // Les chefs-d'oeuvre de Lovecraft (Ki-oon): BnF's 200 $h numbers each story, 461 has no $v.
+    const { catalog } = setup();
+
+    const innsmouth = await edition(await answerEdition(catalog, lovecraftInnsmouth1));
+    const dunwich = await edition(await answerEdition(catalog, lovecraftDunwich1));
+
+    expect([innsmouth.volume, dunwich.volume]).toEqual([7, 10]);
+    expect(innsmouth.series?.id).toBe(dunwich.series?.id);
+    expect(innsmouth.work.id).not.toBe(dunwich.work.id);
+  });
+
+  test('a source that names a story as the Series gives no Volume: SUDOC\'s "L\'abomination de Dunwich 2" is Volume 11', async () => {
+    const { catalog } = setup();
+
+    const dunwich2 = await edition(await answerEdition(catalog, lovecraftDunwich2));
+
+    expect(dunwich2.sources).toContain('SUDOC');
+    expect(dunwich2).toMatchObject({ volume: 11, series: { title: "Les Chefs d'œuvres de Lovecraft" } });
   });
 
   test('sources that name another book for the same ISBN are not merged', async () => {
