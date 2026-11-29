@@ -1,6 +1,6 @@
 # An Admin role and an admin panel, with pseudonymous monitoring
 
-Status: accepted (2026-11-20). Amends ADR 0013 and ADR 0016. Built in milestone "M13 · Admin panel". Research: spike 0006 (`docs/spikes/0006-admin-panel-roles-and-permission-libraries.md`).
+Status: accepted (2026-11-20). Amends ADR 0013 and ADR 0016. Amended by ADR 0022 (2026-11-28). Built in milestone "M13 · Admin panel". Research: spike 0006 (`docs/spikes/0006-admin-panel-roles-and-permission-libraries.md`).
 
 The operator of an instance manages Accounts from a shell today: `scripts/invite.ts` prints one Invite for each run, nothing adds an Account with no Invite, only the reader can delete their Account, and nothing shows how the Accounts use the instance. The code has no role: every signed-in Account is a reader, and the operator's power is shell access. Decision (grilling of 2026-11-20, Q1 to Q20): **an Account can hold the Admin role, and an Admin manages Invites and Accounts in an admin panel at `/admin` that shows each Account by a reference, never by its identity.**
 
@@ -69,3 +69,7 @@ The top of the Accounts part gives the totals of the instance: Accounts (total, 
 - The Admin Log keeps the Account ID of a deleted Account. It is a random number with no identity left.
 - `scripts/role.ts` and the server files it imports are added to the `Dockerfile`, and follow the rules of the scripts that Node runs (`node:` and relative `.ts` imports only).
 - The backups hold the roles, the last active days and the Admin Log, for up to 30 days after a delete, as the rest of `library.sqlite`.
+
+## Amendment 2026-11-28: the Audience of each Account
+
+ADR 0022 adds Profiles. The admin panel shows the number of Profiles for each Audience in the totals, and the Audience in the row of each Account. It still shows no record and no display name.

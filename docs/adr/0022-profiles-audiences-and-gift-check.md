@@ -1,0 +1,81 @@
+# Profiles with three Audiences, Gift Check, and import of an export
+
+Status: accepted (2026-11-28). Amends ADR 0003, ADR 0008, ADR 0016 and ADR 0020. To be built in milestone "M15 · Profiles".
+
+Today a reader can only copy some categories of their Library to the public repo of their AT Protocol Account (ADR 0003). No other reader of the instance can see anything, a reader with no AT Protocol Account can show nothing, a friend cannot learn whether a book is already owned before they buy it as a gift, and a reader cannot bring their export to another instance. A handoff on data ownership (2026-11-28) asked for a profile, a choice of hosting, privacy levels and a profile page. Decision (grilling of 2026-11-27 and 2026-11-28, rounds 1 to 7): **a reader can have a Profile with one Audience: Private, Shared or Public. What it shows is the same for every Audience. Gift Check is an option on every Audience. Only a Public Profile can also be published on the reader's AT Protocol Account. A reader can import an Atomes export into their Library.**
+
+## Profile
+
+- An Account has a Profile only after the reader sets a display name: 1 to 40 characters, not unique, changed at any time. Until then, no search finds the Account.
+- A Profile has a random link. The reader can make a new link, and the old link then stops working. The email address and the Account Reference never show.
+- Signed-in readers of the instance find Profiles by display name, whatever their Audience.
+
+## Audience
+
+- **Private** (the default): the reader and their Guests. Another reader of the instance who opens the link sees only the display name, "Ask to see", and Gift Check when it is on.
+- **Shared**: every signed-in reader of the instance.
+- **Public**: anyone, with no Account. It does not need an AT Protocol Account. A Public Profile page tells search engines not to list it (`noindex`) until the reader turns that off.
+- Readers of other instances are not an audience: that needs federation or AT Protocol identities, a separate design.
+
+## Guests
+
+- A reader of the instance asks to see a Private Profile. The owner sees the requests in Profile settings, with a badge, and accepts, ignores or blocks each one. The person who asked sees "Asked" and never sees a refusal.
+- When the owner accepts, the new Guest gets one email, if their Account has an email address. The Guest can turn this email off in Settings. This is the first email that is not a Sign-in Code (amends ADR 0016).
+- The owner can remove a Guest at any time. Block stops new requests and Gift Check from that Account.
+
+## What a Profile shows
+
+- The reader turns six parts on or off: Owned books, Reading Statuses, To Buy, Loans, Followed Series, Statistics. All dates show (acquired, started, finished, lent, returned).
+- A Loan never shows the borrower's name: it names a third person, as the reader typed it.
+- Label names never show. A **Hidden** Work, Series or Label stays off the Profile. Hiding a Series or a Label hides each of its Works.
+- The server sends a visitor only the records that the visitor may see. Statistics are computed only from those records (ADR 0019), so the numbers never count Hidden books.
+
+## Gift Check
+
+- The reader turns it on or off, with any Audience. On a Public Profile, anyone with the link can use it. On a Shared or Private Profile, any signed-in reader of the instance with the link can use it, Guest or not.
+- It checks one exact Edition (an ISBN) and answers *has it*, *has another Edition* (a Copy of another Edition of the same Work), *wants it* (the Edition is on To Buy) or *doesn't have it*. A Hidden Work answers *doesn't have it*, so there is no separate "protect" mark.
+- Limits: 10 checks a day for each IP address (signed out) or Account (signed in) on each Profile, and 100 a day in total on each Profile. The limits are stored in SQLite, as the sign-in limits are (ADR 0016). They stop a visitor from rebuilding the Library one ISBN at a time.
+- The reader sees only the number of checks in the last 30 days, never who asked or what.
+
+## Hosting
+
+- The Library stays on the instance (ADR 0016). The reader can turn on "Also publish on my AT Protocol Account". The switch shows only when the Audience is Public and an AT Protocol Account is linked.
+- Everything on a PDS is public to the whole network, and a delete there is only a request to other services. So only a Public Profile writes to the PDS: the records the Profile shows, plus one new record `app.atomes.profile` (the display name and which parts show). Loans, Hidden marks, Guests and Gift Check settings never go to the PDS.
+- When the Audience leaves Public, or the switch goes off, the server deletes those PDS records after a warning that copies held by others may stay.
+- Space hosting moves to a later milestone. Spaces is only in beta, and a Space gives access control, not encryption (ADR 0003).
+
+## Import
+
+- A reader imports an Atomes export file (ADR 0016, CORE-55) into their Library. Atomes exports are the only source.
+- The import merges with the Library that is there:
+  - A record with the same key (Work, Series, ISBN or TID) keeps the version with the newer `updatedAt` or `createdAt`. On equal dates, the existing one stays.
+  - An imported Copy with the ISBN of an existing Copy but another key is kept, and the report lists it as a possible duplicate.
+  - Labels with the same name become one Label with the Works and Series of both.
+- A record that fails its lexicon check is skipped, and the report lists it.
+- Identifiers stay as they are, `atomes:` ones too (ADR 0010: reader records are never rewritten).
+- Profile settings come too, but the existing display name, parts and Gift Check switch stay, the imported Hidden marks are added, and the Audience becomes Private. Guests and identities do not come: Guests are Accounts of the old instance, and an identity must be proved again. So the export must hold the Profile settings.
+
+## At the deploy
+
+- Every Profile starts Private, including the readers who share categories today. The server deletes their records from the PDS and tells them once, in the app, that their Library is no longer public. A reader whose OAuth session has ended stays pending, as a failed share does today, until they sign in with their AT Protocol Account again.
+- The privacy notice changes before the deploy: Profiles, Gift Check, the Guest email, and what a Public Profile shows.
+
+## Consequences
+
+- The operator can still read every Library, and the server reads the records to build a Profile and to answer Gift Check. Encryption on the device ("the operator cannot read") is out of this milestone: it would move both to the owner's device. Self-hosting stays the answer (ADR 0012).
+- Readers now see other readers of the same instance. There is still no AppView: the instance reads its own store, not the network (amends ADR 0008).
+- Sharing by category, its settings and its words in the app are replaced. "Shared" now names an Audience, not a public record on the PDS (amends ADR 0003).
+- The admin panel shows the Audience of each Account, next to the totals (amends ADR 0020).
+- Deleting an Account also deletes its Profile, its Guests, its requests, its blocks and its Gift Check counts.
+- `app.atomes.profile` is a new public lexicon. It can change only in ways that stay backward compatible (ADR 0010).
+
+## Considered Options
+
+- Three storage modes (app database, public PDS, Space) as the handoff proposed: the public PDS mode, once Private data stays off it, is the sharing that exists today; the Space mode waits for a stable Spaces and gives no privacy from the PDS host.
+- Four nested privacy levels (Private < with Gift Check < partly public < public): rejected. Who sees and what they see are two choices, and Gift Check is useful with every Audience.
+- Gift Check at Work level, with no To Buy answer: rejected. A gift is one Edition, and "wants it" is the answer a friend needs most.
+- A separate "protect" mark for Gift Check: rejected. A Work shown on the Profile has nothing to protect, and a Hidden Work must not leak through Gift Check.
+- A unique profile name in the link (`/@julie`): rejected. A "name taken" answer tells who is on the instance.
+- Keep the PDS records of readers who share today: rejected. Every reader starts Private, so nothing is public by an old choice.
+- Import only into an empty Library, or refuse the whole file for one bad record: rejected. A reader who already started on the new instance must be able to bring the rest.
+- Encryption on the device: postponed, see Consequences.

@@ -1,6 +1,6 @@
 # Private by default, stored in an atproto Space
 
-Status: accepted
+Status: accepted. Amended by ADR 0022 (2026-11-28).
 
 The Library is Private by default; the reader chooses what to share, by category with per-Work exceptions. Ordinary AT Protocol records are readable by anyone and are broadcast to relays, so app-level sign-in can't protect them. Private records therefore go into a one-member atproto Space on the reader's PDS. Shared records are ordinary public records using the same record types, so sharing something means moving the record. We build on Spaces while it is still alpha (opened August 2026), against Bluesky's hosted alpha PDS with test data only, because the alpha may break or wipe data. Real data, our own PDS and other readers wait for the general release.
 
@@ -22,3 +22,7 @@ Private records go to a Space only after Spaces is generally released (trigger i
 ## Amendment 2026-11-13: no Space
 
 Private records stay on the Atomes instance with no end date, and the alpha Space store is deleted (ADR 0016). Private by default, sharing by category and Shared records as public PDS records are unchanged. Sharing needs an Account with a linked AT Protocol Account.
+
+## Amendment 2026-11-28: Profiles replace sharing by category
+
+ADR 0022 replaces sharing by category. A reader has a Profile with one Audience (Private, Shared or Public) and Hidden Works, Series and Labels. "Shared" now names the Audience of every reader of the instance, not a public record on the PDS. Only a Public Profile can be published on the PDS. Private by default and "a Space gives access control, not encryption" are unchanged. Space hosting waits for a later milestone.

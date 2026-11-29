@@ -44,7 +44,7 @@ _Avoid_: Progress, state
 _French_: Statut de lecture
 
 **Label**:
-A word the reader attaches to Works or to a Series to group and filter them by theme or category (e.g. Sci-fi, Manga, To re-read). A Label on a Series applies to every Work of that Series, including Volumes added later. Labels are personal and Private by default; the Catalog may suggest some from a Work's subjects.
+A word the reader attaches to Works or to a Series to group and filter them by theme or category (e.g. Sci-fi, Manga, To re-read). A Label on a Series applies to every Work of that Series, including Volumes added later. Labels are personal: a Profile never shows their names. The Catalog may suggest some from a Work's subjects.
 _Avoid_: Tag, genre, category, shelf
 _French_: Étiquette
 
@@ -113,21 +113,51 @@ _French_: À acheter
 
 ## Visibility
 
+**Profile**:
+What other people see of an Account: a display name and the part of the Library the reader lets them see. People open it from a link; readers of the same instance can also find it by name. What it shows is the same for every Audience.
+_Avoid_: Public page, account page, user page
+_French_: Profil
+
+**Audience**:
+Who can see a reader's Profile: Private, Shared or Public. A Profile has one Audience at a time, and the reader can change it at any time.
+_Avoid_: Privacy level, visibility, mode
+_French_: Audience
+
 **Private**:
-Visible only to the reader. Every part of the Library is Private unless the reader shares it.
-_Avoid_: Hidden, secret
+The Audience by default: only the reader and their Guests see the Profile. Other readers of the instance can still find it by name and ask to become a Guest.
+_Avoid_: Secret, locked
 _French_: Privé
 
 **Shared**:
-Deliberately made visible to anyone. The reader shares by category (for example Reading Statuses) and can keep individual Works Private inside a Shared category. Copies, Loans and To Buy are never Shared. Sharing needs a linked AT Protocol Account.
-_Avoid_: Public, published
+The Audience where every reader of the same instance sees the Profile, with no need to ask.
+_Avoid_: Published, friends-only
 _French_: Partagé
+
+**Public**:
+The Audience where anyone sees the Profile, with no Account. Only a Public Profile can also be published on the reader's AT Protocol Account. Once Public, a Profile may be copied by others: making it Private again does not remove those copies.
+_Avoid_: Published, open
+_French_: Public
+
+**Guest**:
+A reader of the same instance who asked to see a Private Profile and whom its reader accepted. The reader can remove a Guest at any time.
+_Avoid_: Friend, follower, Invite (an Invite creates an Account)
+_French_: Lecteur autorisé
+
+**Hidden**:
+A Work, Series or Label that the reader keeps off their Profile, whatever its Audience. Hiding a Series or a Label hides each of its Works. Gift Check answers *doesn't have it* for a Hidden Work.
+_Avoid_: Private (an Audience), secret, excluded
+_French_: Masqué
+
+**Gift Check**:
+The answer to "does this reader already have this Edition?", asked by someone else from the reader's Profile, usually before buying a gift: *has it*, *has another Edition*, *wants it* (it is on To Buy) or *doesn't have it*. The reader turns it on or off, with any Audience, and sees only how many checks were made, never who asked or what. A Hidden Work, Series or Label always answers *doesn't have it*.
+_Avoid_: Book checker, lookup, Shelf Check (the reader's own check)
+_French_: Vérification cadeau
 
 ## Account
 
 **Account**:
 What a reader signs in to on an Atomes instance. It holds the reader's Library, and the reader reaches it with an email address, a linked AT Protocol Account, or both.
-_Avoid_: User, profile, member
+_Avoid_: User, profile (a Profile is what others see of it), member
 _French_: Compte
 
 **Sign-in Code**:
@@ -136,7 +166,7 @@ _Avoid_: Password, OTP, verification code, magic link
 _French_: Code de connexion
 
 **AT Protocol Account**:
-An account on the AT Protocol network (for example a Bluesky account) that a reader may link to their Account. It is a second way to sign in, and it is where Shared records are published.
+An account on the AT Protocol network (for example a Bluesky account) that a reader may link to their Account. It is a second way to sign in, and it is where a Public Profile can be published.
 _Avoid_: PDS, DID, handle (in text shown to the reader)
 _French_: Compte AT Protocol
 
