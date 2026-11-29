@@ -206,6 +206,7 @@ describe('GET /api/catalog/editions/{isbn}', () => {
     const dunwich = await edition(await answerEdition(catalog, lovecraftDunwich1));
 
     expect([innsmouth.volume, dunwich.volume]).toEqual([7, 10]);
+    expect([innsmouth.volumeTitle, dunwich.volumeTitle]).toEqual(["Le cauchemar d'Innsmouth, Tome 1", "L'abomination de Dunwich, Tome 1"]);
     expect(innsmouth.series?.id).toBe(dunwich.series?.id);
     expect(innsmouth.work.id).not.toBe(dunwich.work.id);
   });

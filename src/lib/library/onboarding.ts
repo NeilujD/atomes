@@ -51,7 +51,7 @@ export interface Tile {
   // Null: the Catalog knows no Edition of this number. The tile cannot change.
   isbn: string | null;
   volume: number;
-  // The book title, when the Series names its Volumes; else null.
+  // The Volume title, else the book title, when the Series names its Volumes; else null.
   title: string | null;
   owned: boolean;
   read: boolean;
@@ -213,7 +213,7 @@ export function volumeTiles(onboarding: Onboarding, library: Library, choices: C
     const keptRead = isRead(each, library);
     const owned = kept || (choices.tapped.get(each.isbn) ?? inRange({ volume, owned: false }, choices, 'owned'));
     const read = keptRead || (choices.readTapped.get(each.isbn) ?? inRange({ volume, owned }, choices, 'read'));
-    return { isbn: each.isbn, volume, title: onboarding.named ? each.title : null, kept, keptRead, owned, read };
+    return { isbn: each.isbn, volume, title: onboarding.named ? (each.volumeTitle ?? each.title) : null, kept, keptRead, owned, read };
   });
 }
 

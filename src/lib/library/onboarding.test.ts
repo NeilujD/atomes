@@ -214,13 +214,17 @@ describe('Series Onboarding choices', () => {
 
   test('a Series of stories names its Volumes: each tile shows its book title (CORE-205)', () => {
     const lovecraft = { id: 'inv:lovecraft', title: "Les Chefs d'œuvres de Lovecraft", sameAs: [] };
-    const story = (n: number, title: string) => volume(n, { title, series: lovecraft });
-    const stories = [story(1, 'Les montagnes hallucinées'), story(2, 'Les montagnes hallucinées'), story(4, 'La couleur tombée du ciel')];
+    const story = (n: number, title: string, volumeTitle: string | null = null) => volume(n, { title, volumeTitle, series: lovecraft });
+    const stories = [
+      story(1, 'Les montagnes hallucinées', 'Les montagnes hallucinées, Tome 1'),
+      story(2, 'Les montagnes hallucinées', 'Les montagnes hallucinées, Tome 2'),
+      story(4, 'La couleur tombée du ciel'),
+    ];
     const named = seriesOnboarding(stories[0], stories, library());
 
     expect(volumeTiles(named, library(), named.start).map(({ volume, title }) => [volume, title])).toEqual([
-      [1, 'Les montagnes hallucinées'],
-      [2, 'Les montagnes hallucinées'],
+      [1, 'Les montagnes hallucinées, Tome 1'],
+      [2, 'Les montagnes hallucinées, Tome 2'],
       [3, null],
       [4, 'La couleur tombée du ciel'],
     ]);
