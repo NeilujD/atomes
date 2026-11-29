@@ -215,3 +215,12 @@ On production, the owner scanned One Piece Volume 1 (Glénat) after Volume 56, a
 - **A fill links the Series of one Edition Line.** When BnF lists, in the anchor's Edition Line (same Series title, publisher, language and book size), a Volume under the BnF Series record of another Series with the same title, the two Series become one, as `scripts/link-series.ts` does: the best identifier stays the main one and the other is a `same_as` link. Two Series with different shared identifiers stay apart in every other case.
 - **A fill that leaves out an Edition says so in the log:** `Catalog fill of <line> left out <n> of <m> Editions`.
 - **A failed fill says so.** The `/volumes` answer has `fillFailed` when a book source failed for the line; Series Onboarding then offers "Try again". After a failed fill, the sources rest for 5 minutes, not an hour.
+
+## Amendment 2026-11-29: a story in several tomes is not a Volume number (CORE-205)
+
+On production, the owner scanned Les chefs-d'oeuvre de Lovecraft (Ki-oon), a Series of stories, some in several tomes. The books print no Series number. BnF links each to the Series (461) with no `$v`, and numbers the tomes of the story in 200 `$h` ("Le cauchemar d'Innsmouth", "Tome 1"). SUDOC sometimes has no 461 and the same 200 `$h`. The Catalog read these numbers as Volumes of the Series, and BnF and SUDOC come before Inventaire, so three stories held Volume 1 and three held Volume 2. Inventaire numbers the Series 1 to 14, one book each.
+
+- **200 `$h` is a Volume of the 461 Series only when 200 `$a` is that Series' title** (the same for a title ending in "- Tome n"). A record with no 461 keeps the rule above: its 200 `$h` is a Volume of the Series named in 200 `$a`. When the 461 has no `$v`, the story and its tome name the Volume ("Le cauchemar d'Innsmouth, Tome 1"), unless 200 `$i` does.
+- **A source's Volume counts only when that source names the Series of the Edition**, or the best source's Series. Else the next source's Volume wins, or the Edition has none.
+- **Series Onboarding shows the book titles when the Series names its Volumes**: no Volume of the line is titled by the Series (a title that starts with the Series title, "Spy × Family, Tome 2", is titled by it).
+- **The Editions stored before keep their numbers until their next fetch** (30 days). No migration step: a stored Edition does not keep its source record, and a rule on titles also hits Volumes that BnF titles by their own name (Dragon Ball). The owner clears the numbers of the Series once, by its BnF Series record.
