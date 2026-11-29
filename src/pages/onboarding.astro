@@ -250,6 +250,7 @@ const steppers = [
     tileBox.setAttribute('aria-label', t(mode === 'owned' ? 'onboarding.tiles' : 'onboarding.tiles-read'));
     const grouped = tiles.length > mostTiles;
     tileBox.classList.toggle('grouped', grouped);
+    tileBox.classList.toggle('named', shown.named);
     tileBox.replaceChildren(
       ...(grouped
         ? Array.from({ length: Math.ceil(tiles.length / rangeSize) }, (_, index) =>
@@ -264,6 +265,15 @@ const steppers = [
     button.type = 'button';
     button.className = 'tile';
     button.textContent = String(tile.volume);
+    // A Series of stories: the title says which book it is (CORE-205).
+    if (tile.title) {
+      const [number, title] = [document.createElement('span'), document.createElement('span')];
+      number.className = 'tile-number';
+      number.textContent = String(tile.volume);
+      title.className = 'tile-title';
+      title.textContent = tile.title;
+      button.replaceChildren(number, title);
+    }
     button.dataset.volume = String(tile.volume);
     // No Catalog Edition: no ISBN, so no record. A tap opens the sheet that scans its ISBN.
     if (tile.isbn === null) {
@@ -277,7 +287,7 @@ const steppers = [
     button.classList.toggle('kept', tile.kept);
     button.dataset.isbn = tile.isbn;
     const state = tile.read ? (tile.owned ? 'read' : 'read-not-owned') : tile.owned ? 'owned' : 'missing';
-    button.setAttribute('aria-label', t('onboarding.tile', tile.volume, state, tile.kept));
+    button.setAttribute('aria-label', t('onboarding.tile', tile.volume, state, tile.kept, tile.title));
     button.setAttribute('aria-pressed', String(mode === 'owned' ? tile.owned : tile.read));
     // A Copy or a read Reading Status already saved stays: onboarding only adds. A tap says why.
     if (mode === 'owned' ? tile.kept : tile.keptRead) button.setAttribute('aria-disabled', 'true');
@@ -826,6 +836,40 @@ const steppers = [
     border-radius: var(--radius-pill);
     background: var(--ink);
     box-shadow: 0 0 0 var(--hairline) var(--surface);
+  }
+
+  /*
+   * A Series of stories (CORE-205): one tile per row, the number then the
+   * book title, cut with an ellipsis. The read mark sits under the number.
+   */
+  .tiles.named,
+  .tiles.named :global(.tile-grid) {
+    grid-template-columns: 1fr;
+  }
+
+  .tiles.named :global(.tile) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: 0 var(--space-14);
+    text-align: start;
+  }
+
+  .tiles.named :global(.tile-number) {
+    flex: none;
+    min-width: 2ch;
+  }
+
+  .tiles.named :global(.tile-title) {
+    overflow: hidden;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tiles.named :global(.tile.read:not(.owned))::before {
+    left: var(--space-14);
+    translate: 0 0;
   }
 
   /* No Catalog Edition for this number: hatched, it cannot change. */

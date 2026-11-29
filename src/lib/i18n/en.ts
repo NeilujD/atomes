@@ -465,8 +465,8 @@ What this instance keeps: ${privacy}`,
   'onboarding.one-less': 'One less',
   'onboarding.one-more': 'One more',
   'onboarding.tiles': 'Volumes: tap one to say you own it or not',
-  'onboarding.tile': (volume: number, state: TileState, kept: boolean) =>
-    `Volume ${volume}, ${{ read: 'read', owned: 'owned, not read', missing: 'missing', 'read-not-owned': 'read, not owned' }[state]}${kept ? ', already in your Library' : ''}`,
+  'onboarding.tile': (volume: number, state: TileState, kept: boolean, title: string | null) =>
+    `Volume ${volume}, ${title ? `${title}, ` : ''}${{ read: 'read', owned: 'owned, not read', missing: 'missing', 'read-not-owned': 'read, not owned' }[state]}${kept ? ', already in your Library' : ''}`,
   'onboarding.legend-read': 'Read',
   'onboarding.legend-owned': 'Owned, not read',
   'onboarding.legend-missing': 'Missing',

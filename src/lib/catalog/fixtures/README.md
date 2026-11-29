@@ -220,3 +220,15 @@ bun scripts/record-catalog-answers.ts 9780002326438
 | `inventaire-wd-Q17177225.json`, `inventaire-reverse-*.json`, `bnf-search-*.xml` | "Le Dieu solitaire" (short story, `wdt:P7937` `wd:Q49084`; printed in `wdt:P1433` `wd:Q656127`): no Inventaire Edition, BnF 0 records |
 | `inventaire-wd-Q656127.json`, `inventaire-reverse-*.json`, `inventaire-batch-*.json` (2), `bnf-search-*.xml` | "Tant que brillera le jour" (`wd:Q656127`): 4 Inventaire Editions and their Works, BnF records by title and Author; 10 Editions with an ISBN, merged. BnF also gives "Miss Marple tire sa révérence" (France Loisirs) under that title |
 | 9780002326438 | While the Light Lasts and Other Stories, HarperCollins, 1997: the Edition the E2E journey picks (English, the reader's Preferred Language); BnF, Inventaire (Work `wd:Q656127`) and Open Library know it, SUDOC does not |
+
+A Series of stories, some in several tomes: Les chefs-d'oeuvre de Lovecraft (Ki-oon), recorded on 2026-11-29:
+
+```sh
+bun scripts/record-catalog-answers.ts 9791032708248 9791032713129 9791032716854
+```
+
+| ISBN | Answer |
+|---|---|
+| 9791032708248 | Le cauchemar d'Innsmouth, Tome 1: BnF 200 `$h` "Tome 1", 461 `$t` "Les chefs-d'oeuvre de Lovecraft" with no `$v` (Series record 45640001); Inventaire Volume 7 of `inv:ef6f0c9a479ef684c2f65877bb3f8d60`; unknown to SUDOC and Open Library |
+| 9791032713129 | L'abomination de Dunwich, Tome 1: the same, Inventaire Volume 10 |
+| 9791032716854 | L'abomination de Dunwich, Tome 2: BnF like Tome 1; SUDOC (276352025) has no 461 and 200 `$a` "L'abomination de Dunwich" `$h` "2"; Inventaire Volume 11 |
