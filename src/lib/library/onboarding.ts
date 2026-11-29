@@ -5,6 +5,7 @@
 // a Copy and a Reading Status need an ISBN (ADR 0010). Onboarding only adds:
 // it never removes a Copy or lowers a Reading Status.
 import type { Edition } from '../catalog/catalog';
+import { seriesKey } from '../catalog/facts';
 import type { Copy } from './copy';
 import type { Follow } from './follow';
 import { isSeries } from './ids';
@@ -21,6 +22,8 @@ export interface Onboarding {
   volumes: (Edition & { volume: number })[];
   // The values the two steppers move through: 0 (none), then each tile number.
   steps: number[];
+  // The Series names its Volumes (stories, CORE-205): the tiles show their titles.
+  named: boolean;
   start: Choices;
   // When the added Volume is not the first: "Do you own Volumes 1–upTo?", asked
   // before the tiles. Undefined when the reader owns them all already.
@@ -48,6 +51,8 @@ export interface Tile {
   // Null: the Catalog knows no Edition of this number. The tile cannot change.
   isbn: string | null;
   volume: number;
+  // The Volume title, else the book title, when the Series names its Volumes; else null.
+  title: string | null;
   owned: boolean;
   read: boolean;
   // It has a Copy already, so it stays owned whatever the choices.
@@ -131,6 +136,7 @@ export function seriesOnboarding(anchor: Edition, volumes: Edition[], library: L
     anchor,
     volumes: numbered,
     steps,
+    named: namesItsVolumes(anchor.series.title, numbered),
     start: {
       ownedUpTo,
       readUpTo: fromOne((each) => isRead(each, library)),
@@ -140,6 +146,15 @@ export function seriesOnboarding(anchor: Edition, volumes: Edition[], library: L
     },
     ...(before > ownedUpTo && { ask: { upTo: before } }),
   };
+}
+
+// A Series names its Volumes when no Volume is titled by the Series: the
+// numbers of Les chefs-d'oeuvre de Lovecraft are printed on no book, its story
+// titles are. "One Piece" and "Spy × Family, Tome 2" are titled by the Series,
+// so one Volume with a name of its own ("Mission start") is not enough.
+function namesItsVolumes(series: string, volumes: Edition[]): boolean {
+  const ofSeries = (title: string) => seriesKey(title).startsWith(seriesKey(series));
+  return volumes.length > 0 && !volumes.some(({ title }) => ofSeries(title));
 }
 
 // The answer to "Do you own Volumes 1–N?": Yes ticks them; Some (the reader
@@ -193,12 +208,12 @@ export function sameAsOwned(onboarding: Onboarding, library: Library, choices: C
 export function volumeTiles(onboarding: Onboarding, library: Library, choices: Choices): Tile[] {
   return onboarding.steps.slice(1).map((volume) => {
     const each = onboarding.volumes.find((known) => known.volume === volume);
-    if (!each) return { isbn: null, volume, owned: false, read: false, kept: false, keptRead: false };
+    if (!each) return { isbn: null, volume, title: null, owned: false, read: false, kept: false, keptRead: false };
     const kept = isOwned(each, library);
     const keptRead = isRead(each, library);
     const owned = kept || (choices.tapped.get(each.isbn) ?? inRange({ volume, owned: false }, choices, 'owned'));
     const read = keptRead || (choices.readTapped.get(each.isbn) ?? inRange({ volume, owned }, choices, 'read'));
-    return { isbn: each.isbn, volume, kept, keptRead, owned, read };
+    return { isbn: each.isbn, volume, title: onboarding.named ? (each.volumeTitle ?? each.title) : null, kept, keptRead, owned, read };
   });
 }
 

@@ -212,6 +212,35 @@ describe('Series Onboarding choices', () => {
     expect(step(some.steps, 0, -1)).toBe(0);
   });
 
+  test('a Series of stories names its Volumes: each tile shows its book title (CORE-205)', () => {
+    const lovecraft = { id: 'inv:lovecraft', title: "Les Chefs d'œuvres de Lovecraft", sameAs: [] };
+    const story = (n: number, title: string, volumeTitle: string | null = null) => volume(n, { title, volumeTitle, series: lovecraft });
+    const stories = [
+      story(1, 'Les montagnes hallucinées', 'Les montagnes hallucinées, Tome 1'),
+      story(2, 'Les montagnes hallucinées', 'Les montagnes hallucinées, Tome 2'),
+      story(4, 'La couleur tombée du ciel'),
+    ];
+    const named = seriesOnboarding(stories[0], stories, library());
+
+    expect(volumeTiles(named, library(), named.start).map(({ volume, title }) => [volume, title])).toEqual([
+      [1, 'Les montagnes hallucinées, Tome 1'],
+      [2, 'Les montagnes hallucinées, Tome 2'],
+      [3, null],
+      [4, 'La couleur tombée du ciel'],
+    ]);
+  });
+
+  test.each([
+    ['every Volume has the Series title', ['Blacksad', 'Blacksad']],
+    ['a Volume titled "Series, Tome n" is no name', ['Blacksad, Tome 1', 'Blacksad']],
+    ['one Volume titled by its own name is not enough', ['Quelque part entre les ombres', 'Blacksad']],
+  ])('tiles show numbers only when %s', (_, titles) => {
+    const known = titles.map((title, index) => volume(index + 1, { title }));
+    const plain = seriesOnboarding(known[0], known, library());
+
+    expect(volumeTiles(plain, library(), plain.start).map(({ title }) => title)).toEqual([null, null]);
+  });
+
   test('a long Series: the reader types the last Volume instead of pressing + 113 times', () => {
     const steps = [0, 1, 2, 5.5];
 
