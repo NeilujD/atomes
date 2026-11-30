@@ -85,19 +85,29 @@ _Avoid_: Unfollowed, cancelled, abandoned series
 _French_: Série arrêtée
 
 **New Volume**:
-A Volume of a Followed Series released in the reader's Edition Line after they followed the Series, that they don't own. A Volume they are behind on is on To Buy, but is not a New Volume.
+A Volume of a Followed Series released in the reader's Edition Line after they followed the Series, that they don't own and have not read. It stops being new when the reader owns it, reads it, drops the Series or dismisses it. A Volume they are behind on is on To Buy, but is not a New Volume. The app sends a push for a New Volume; it shows on To Buy with a "New" mark.
 _Avoid_: Release, update, new tome
 _French_: Nouveau tome
 
 **Upcoming Volume**:
-A Volume of a Followed Series that has been announced with a date in the reader's Edition Line but isn't in shops yet.
+A Volume of a Followed Series that has been announced in the reader's Edition Line but isn't in shops yet. Its day may be unknown ("date not known"). It sends no push.
 _Avoid_: Pre-order, announcement
 _French_: Tome à paraître
 
 **Release Report**:
-A reader's statement that a Volume is out, or is announced for a date, in a given Edition Line. It adds that information to the Catalog for everyone.
+A reader's statement that a Volume is out, or is announced for a date, in a given Edition Line. It is **Unconfirmed** until a BnF record matches it or the Admin approves it; only then does it count for every follower. An Unconfirmed report is deleted after 60 days.
 _Avoid_: Submission, tip, announcement
 _French_: Signalement de parution
+
+**Unconfirmed**:
+The state of a Release Report that no BnF record and no Admin has confirmed yet. Only the reporter, the Admin, and readers who turned on the Experimental switch see it, and it sends no push.
+_Avoid_: Pending, unverified, draft
+_French_: Non confirmé
+
+**Dismiss**:
+The reader's choice that a New Volume is no longer new for them, without owning or reading it. It is Private and the same on every device.
+_Avoid_: Hide, ignore, mark as seen
+_French_: Écarter
 
 **Missing Volume**:
 A Volume of a Followed Series, earlier than the latest one the reader owns, that they don't own and have not read. A Volume the reader read but no longer owns is not missing.
