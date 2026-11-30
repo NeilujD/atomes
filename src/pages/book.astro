@@ -88,14 +88,21 @@ const choices = [
             </select>
             <Icon name="chevron-down" />
           </span>
+          <!-- Each day has a clear button: a date field on iOS cannot be emptied (ADR 0019). -->
           <div class="finished" data-started hidden>
             <label class="label" for="started-at">{t('book.started-on')}</label>
             <input class="field" id="started-at" type="date" data-started-at />
+            <button class="button button-quiet icon-only" type="button" aria-label={t('book.started-on-clear')} data-started-clear hidden>
+              <Icon name="x" />
+            </button>
             <span class="hint">{t('book.optional')}</span>
           </div>
           <div class="finished" data-finished hidden>
             <label class="label" for="finished-at">{t('book.finished-on')}</label>
             <input class="field" id="finished-at" type="date" data-finished-at />
+            <button class="button button-quiet icon-only" type="button" aria-label={t('book.finished-on-clear')} data-finished-clear hidden>
+              <Icon name="x" />
+            </button>
             <span class="hint">{t('book.optional')}</span>
           </div>
         </section>
@@ -147,12 +154,18 @@ const choices = [
           </div>
         </div>
       </div>
-      <!-- The day the reader got this Copy (ADR 0019): they change it, or empty the field to remove it. -->
-      <label class="got-on">
-        <span class="label">{t('book.got-on')}</span>
-        <input class="field" type="date" data-got-on />
+      <!-- The day the reader got this Copy (ADR 0019): they change it, or remove it with the clear button
+           (a date field on iOS cannot be emptied). With no day, the Copy counts in All time only. -->
+      <div class="got-on">
+        <label class="got-on-field">
+          <span class="label">{t('book.got-on')}</span>
+          <input class="field" type="date" data-got-on />
+        </label>
+        <button class="button button-quiet icon-only" type="button" data-got-on-clear hidden>
+          <Icon name="x" />
+        </button>
         <span class="hint">{t('book.optional')}</span>
-      </label>
+      </div>
       <!-- An open Loan: who has the Copy, since when. -->
       <div class="loan" data-loan hidden>
         <p class="loan-text">
@@ -227,6 +240,8 @@ const choices = [
   const finishedAt = article.querySelector<HTMLInputElement>('[data-finished-at]')!;
   const started = article.querySelector<HTMLElement>('[data-started]')!;
   const startedAt = article.querySelector<HTMLInputElement>('[data-started-at]')!;
+  const startedClear = article.querySelector<HTMLButtonElement>('[data-started-clear]')!;
+  const finishedClear = article.querySelector<HTMLButtonElement>('[data-finished-clear]')!;
   const copyList = article.querySelector<HTMLUListElement>('[data-copies]')!;
   const copyTemplate = document.querySelector<HTMLTemplateElement>('[data-copy-template]')!;
 
@@ -347,6 +362,8 @@ const choices = [
     // Finished cannot be before Started: the date pickers say so too (dayCorrection).
     startedAt.max = finishedAt.value;
     finishedAt.min = startedAt.value;
+    startedClear.hidden = !startedAt.value;
+    finishedClear.hidden = !finishedAt.value;
 
     article.querySelector<HTMLElement>('[data-no-copies]')!.hidden = page.copies.length > 0;
     // Rebuilt only when they change: a reload while offline must not clear a name being typed.
@@ -357,7 +374,9 @@ const choices = [
     }
     // The day of each Copy, in place: a rebuild would take the focus from a day being typed.
     page.copies.forEach(({ acquiredAt }, index) => {
-      copyList.children[index].querySelector<HTMLInputElement>('[data-got-on]')!.value = dateFieldValue(acquiredAt);
+      const row = copyList.children[index];
+      row.querySelector<HTMLInputElement>('[data-got-on]')!.value = dateFieldValue(acquiredAt);
+      row.querySelector<HTMLButtonElement>('[data-got-on-clear]')!.hidden = !acquiredAt;
     });
     const addCopy = article.querySelector<HTMLAnchorElement>('[data-add-copy]')!;
     addCopy.href = `/check?isbn=${page.isbn}`;
@@ -392,10 +411,14 @@ const choices = [
     }
     const day = row.querySelector<HTMLInputElement>('[data-got-on]')!;
     day.setAttribute('aria-label', t('book.got-on-copy', copy.isbn));
-    day.addEventListener('change', () => {
+    const saveDay = (value: string) => {
       const saved = library.copies.find(({ rkey }) => rkey === copy.rkey);
-      if (saved) void save(async () => (await saveCopy(space, gotOn(saved.value, day.value), copy.rkey)).state);
-    });
+      if (saved) void save(async () => (await saveCopy(space, gotOn(saved.value, value), copy.rkey)).state);
+    };
+    day.addEventListener('change', () => saveDay(day.value));
+    const clearDay = row.querySelector<HTMLButtonElement>('[data-got-on-clear]')!;
+    clearDay.setAttribute('aria-label', t('book.got-on-clear', copy.isbn));
+    onClear(clearDay, day, () => saveDay(''));
 
     const input = lendForm.querySelector<HTMLInputElement>('input[name="borrower"]')!;
     lendForm.querySelector('[data-lend-button]')!.setAttribute('aria-label', t('book.lend-copy', copy.isbn));
@@ -587,6 +610,18 @@ const choices = [
 
   startedAt.addEventListener('change', () => correctDay('startedAt', startedAt));
   finishedAt.addEventListener('change', () => correctDay('finishedAt', finishedAt));
+  onClear(startedClear, startedAt, () => correctDay('startedAt', startedAt));
+  onClear(finishedClear, finishedAt, () => correctDay('finishedAt', finishedAt));
+
+  // The clear button of a day field empties it and saves. It hides once the
+  // day is gone, so the focus goes back to the field.
+  function onClear(button: HTMLButtonElement, day: HTMLInputElement, saveDay: () => void) {
+    button.addEventListener('click', () => {
+      day.value = '';
+      day.focus();
+      saveDay();
+    });
+  }
 
   async function start() {
     if (!isWorkId(work)) return showNotFound(undefined, { title: t('book.not-found'), text: t('book.bad-link') });
@@ -845,7 +880,8 @@ const choices = [
   }
 
   .finished,
-  .got-on {
+  .got-on,
+  .got-on-field {
     display: flex;
     align-items: center;
     flex-wrap: wrap;

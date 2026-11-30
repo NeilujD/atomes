@@ -14,6 +14,7 @@ const months = [3, 5, 2, 6, 4, 7, 9, 3, 2, 4, 2, 0];
 const numbers = (more: Partial<Statistics> = {}): Statistics => ({
   read: 47,
   added: 61,
+  addedCopies: [],
   reading: 3,
   ownedUnread: 12,
   libraryToday: [],

@@ -4,6 +4,7 @@
 // they do, neutral when this device cannot tell. The rule is
 // src/lib/library/shelf-check.ts; online and offline answers render here the
 // same way. Book data comes from outside sources: Preact renders it as text.
+import { useState } from 'preact/hooks';
 import type { Edition } from '../lib/catalog/catalog';
 import { pageLanguage, t } from '../lib/i18n/i18n';
 import { bookHref, languageName } from '../lib/library/model';
@@ -48,8 +49,9 @@ export interface ResultProps {
   canScan: boolean;
   onClose: () => void;
   onScan: () => void;
-  // Saves a Copy; `read`: with the Reading Status read.
-  onAdd: (read: boolean) => void;
+  // Saves a Copy; `read`: with the Reading Status read; `dated`: got today,
+  // else Already mine, with no day (ADR 0019).
+  onAdd: (read: boolean, dated: boolean) => void;
   onToBuy: () => void;
   onFollow?: () => void;
 }
@@ -171,8 +173,20 @@ export function ShelfCheckResult(props: ResultProps) {
 // Not owned: I have it (a Copy, as Quick Add makes), Add and mark as read,
 // and Add to To Buy, whose first is the main action of the entry (CORE-185). Owned: Scan another book, and Add
 // another Copy (To Buy refuses a book the reader owns). No Catalog data
-// offline: nothing to add.
+// offline: nothing to add. Above the adds, Got today (the default) or Already
+// mine; a new book starts again from Got today (the island's key is the ISBN).
 function Actions({ book, check, saving, entry, canScan, onScan, onAdd, onToBuy }: ResultProps) {
+  const [dated, setDated] = useState(true);
+  const gotWhen = (
+    <div class="segmented got-when" role="radiogroup" aria-label={t('add.got-when')}>
+      {[true, false].map((today) => (
+        <label key={String(today)} class="segment">
+          <input type="radio" name="result-got" checked={dated === today} disabled={saving !== undefined} onChange={() => setDated(today)} />
+          <span>{t(today ? 'add.got-today' : 'add.already-mine')}</span>
+        </label>
+      ))}
+    </div>
+  );
   const busy = (which: 'add' | 'read' | 'to-buy') => ({ disabled: saving !== undefined, 'aria-busy': saving === which || undefined });
   const scan = canScan && (
     <button class="result-action result-primary" type="button" disabled={saving !== undefined} onClick={onScan}>
@@ -184,7 +198,8 @@ function Actions({ book, check, saving, entry, canScan, onScan, onAdd, onToBuy }
     return (
       <div class="result-actions">
         {scan}
-        <button class={`result-action ${scan ? 'result-secondary' : 'result-primary'}`} type="button" {...busy('add')} onClick={() => onAdd(false)}>
+        {gotWhen}
+        <button class={`result-action ${scan ? 'result-secondary' : 'result-primary'}`} type="button" {...busy('add')} onClick={() => onAdd(false, dated)}>
           {t('book.add-copy')}
         </button>
       </div>
@@ -199,11 +214,12 @@ function Actions({ book, check, saving, entry, canScan, onScan, onAdd, onToBuy }
   return (
     <div class="result-actions">
       {toBuyFirst && toBuy}
-      <button class={`result-action ${toBuyFirst ? 'result-secondary' : 'result-primary'}`} type="button" {...busy('add')} onClick={() => onAdd(false)}>
+      {gotWhen}
+      <button class={`result-action ${toBuyFirst ? 'result-secondary' : 'result-primary'}`} type="button" {...busy('add')} onClick={() => onAdd(false, dated)}>
         {t('check.have-it')}
       </button>
       {check.status !== 'read' && (
-        <button class="result-action result-secondary" type="button" {...busy('read')} onClick={() => onAdd(true)}>
+        <button class="result-action result-secondary" type="button" {...busy('read')} onClick={() => onAdd(true, dated)}>
           {t('check.add-read')}
         </button>
       )}

@@ -3,6 +3,7 @@
 // them on the readout line, and the arrow keys move between groups. Ink for
 // the first series, the medium shade for the second (ui-direction, Colour
 // roles). The caller gives the names and the formatter of its language.
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { pageFormat, t, type Format } from '../../lib/i18n/i18n';
 import { ChartFrame } from './ChartFrame';
@@ -29,6 +30,8 @@ export interface ColumnsProps {
   // The group picked at first. Default: the last one.
   picked?: number;
   format?: Format;
+  // Under the columns: what the screen shows of the picked group (the Copies added that month).
+  detail?: (at: number) => ComponentChildren;
 }
 
 // The top of the scale: the highest value, rounded up so that the tick at
@@ -48,7 +51,7 @@ const moves: Record<string, (at: number, last: number) => number> = {
   End: (_, last) => last,
 };
 
-export function Columns({ title, scale, groups, series, picked: first, format = pageFormat() }: ColumnsProps) {
+export function Columns({ title, scale, groups, series, picked: first, format = pageFormat(), detail }: ColumnsProps) {
   const [picked, setPicked] = useState(first ?? groups.length - 1);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const top = scaleTop(Math.max(0, ...series.flatMap(({ values }) => values)));
@@ -127,6 +130,7 @@ export function Columns({ title, scale, groups, series, picked: first, format = 
           ))}
         </div>
       </div>
+      {detail?.(picked)}
     </ChartFrame>
   );
 }
