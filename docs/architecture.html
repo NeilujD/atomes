@@ -155,7 +155,7 @@ svg { width: 100%; display: block; }
 <h2>Who can see what</h2>
 <div class="diagram-container"><svg viewBox="0 0 1000 744" style="min-width:1000px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="visibility-title visibility-desc">
 <title id="visibility-title">Who can see what</title>
-<desc id="visibility-desc">Trust boundaries in Atomes: the app reads and writes Private records in the Library store of the Atomes instance, whose operator can read them; sharing writes a record to your public repo, which relays broadcast; the Catalog receives only book identifiers and the release watcher only anonymous push subscriptions. A Private Space on your PDS comes later, after Spaces is released.</desc>
+<desc id="visibility-desc">Trust boundaries in Atomes: the app reads and writes Private records in the Library store of the Atomes instance, whose operator can read them; sharing writes a record to your public repo, which relays broadcast; the Catalog receives only book identifiers; push subscriptions belong to an Account and a device (ADR 0023). A Private Space on your PDS comes later, after Spaces is released.</desc>
 <defs>
 <marker id="visibility-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
 <marker id="visibility-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
@@ -440,7 +440,7 @@ svg { width: 100%; display: block; }
 <line x1="371.2" y1="653" x2="395.2" y2="653" stroke="#f08a59" stroke-width="1.2" marker-end="url(#newvolume-arrow-accent)"/>
 <text x="403.2" y="657" fill="#bfc0c0" font-size="9" font-family="'Geist', system-ui, sans-serif">On your device</text>
 </svg></div>
-<p class="caption">The watcher only knows an Edition Line and an anonymous push subscription. Matching against your Library happens on your phone, from its local copy, so it works even when the instance or your PDS is down.</p>
+<p class="caption"><strong>Out of date since ADR 0023 (2026-11-30).</strong> This figure shows the first design of ADR 0005. Now a nightly task asks BnF once for the records of the day, the instance matches them to the Followed Series of each Account from the Library it stores, and sends at most one push per device per night. A push subscription belongs to an Account and a device. Release Reports count for every follower once BnF or the Admin confirms them.</p>
 </section><section id="quickadd">
 <p class="eyebrow">Fig. 5 · Sequence</p>
 <h2>Quick Add after buying a book</h2>
