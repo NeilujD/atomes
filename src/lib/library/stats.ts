@@ -53,6 +53,9 @@ export interface Statistics {
   read: number;
   // The Copies the reader still has, got in the period. An omnibus counts once.
   added: number;
+  // These Copies with a day, the latest first: the screen lists those of the
+  // picked month, so the reader finds a day to correct (Book page).
+  addedCopies: AddedCopy[];
   // The state of today, whatever the period (the filters apply).
   reading: number;
   // Owned-Unread (glossary).
@@ -94,6 +97,15 @@ export interface Statistics {
   followed: number;
 }
 
+export interface AddedCopy {
+  // The first Work of the Copy: its Book page.
+  work: string;
+  title: string;
+  volume: string | null;
+  // The stored day (day.ts).
+  day: string;
+}
+
 export function statistics({ library, editions, labels, query, today, language }: StatsInput): Statistics {
   // The Label and "owned only" filters of the Library browse, so both screens
   // keep the same books (a Label deleted since filters nothing).
@@ -116,6 +128,7 @@ export function statistics({ library, editions, labels, query, today, language }
   return {
     read: finishDays.filter(inPeriod).length,
     added: acquiredDays.filter(inPeriod).length,
+    addedCopies: addedCopies(copies, books, inPeriod, language),
     reading: books.filter((book) => book.status === 'reading').length,
     ownedUnread: books.filter((book) => book.status === 'unread' && book.owned).length,
     libraryToday: statuses.map((status) => ({ status, count: books.filter((book) => book.status === status).length })),
@@ -153,6 +166,18 @@ export function statistics({ library, editions, labels, query, today, language }
     defaultPeriod: years.includes(currentYear) ? currentYear : 'all',
     followed: library.follows.filter(({ value }) => value.status === 'following').length,
   };
+}
+
+// The dated Copies of the period, the latest day first, then by title. An
+// omnibus shows once, under its first Work.
+function addedCopies(copies: Library['copies'], books: LibraryBook[], inPeriod: (stored: string | undefined) => boolean, language: Language): AddedCopy[] {
+  const compare = compareText(language);
+  return copies
+    .flatMap(({ value: { works, acquiredAt } }) => {
+      const book = books.find(({ work }) => work === works[0]);
+      return acquiredAt !== undefined && inPeriod(acquiredAt) && book ? [{ work: book.work, title: book.title, volume: book.volume, day: acquiredAt }] : [];
+    })
+    .sort((a, b) => b.day.localeCompare(a.day) || compare(a.title, b.title));
 }
 
 // Six rows per dimension, the most read first, ties in the text order of the

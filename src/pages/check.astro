@@ -164,6 +164,18 @@ const answers = [
           </span>
         </div>
 
+        <!-- Got today (the default) or Already mine: no day, the book counts in All time (ADR 0019). -->
+        <div class="segmented got-when" role="radiogroup" aria-label={t('add.got-when')}>
+          <label class="segment">
+            <input type="radio" name="got" value="today" checked data-got-today />
+            <span>{t('add.got-today')}</span>
+          </label>
+          <label class="segment">
+            <input type="radio" name="got" value="before" />
+            <span>{t('add.already-mine')}</span>
+          </label>
+        </div>
+
         <!-- Main action when the reader does not own the book; Add another Copy when they do. -->
         <button class="button button-main add" type="submit">
           <Icon name="book-plus" />
@@ -440,7 +452,7 @@ const answers = [
           resultDialog.close();
           void scan();
         },
-        onAdd: (read: boolean) => void addFromResult(shown, read),
+        onAdd: (read: boolean, dated: boolean) => void addFromResult(shown, read, dated),
         onToBuy: () => void addToBuyFromResult(shown),
         onFollow: () => void follow(shown),
       }),
@@ -511,6 +523,7 @@ const answers = [
     book = next;
     statusSelect.value = 'unread';
     statusChosen = false;
+    addForm.querySelector<HTMLInputElement>('[data-got-today]')!.checked = true;
     // Its place is kept while the Library loads: the form below does not jump.
     render(h('div', { class: 'skeleton answer-skeleton', 'aria-hidden': 'true' }), answer);
     answer.hidden = false;
@@ -652,9 +665,11 @@ const answers = [
   }
 
   // Saves a Copy of `current`, and the Reading Status `chosen` (with the
-  // follow it brings, followOnRead). 'leave' when Series Onboarding opens;
-  // 'saved' once a toast says it; undefined when nothing was saved.
-  async function saveCopyOf(current: Book, chosen: Status | undefined, typedBook?: BookDetails): Promise<'leave' | 'saved' | undefined> {
+  // follow it brings, followOnRead). `dated`: got today, so the Copy and the
+  // Reading Status get today's day; "Already mine" chosen before the add: no
+  // day, the book counts in All time (ADR 0019). 'leave' when Series
+  // Onboarding opens; 'saved' once a toast says it; undefined when nothing was saved.
+  async function saveCopyOf(current: Book, chosen: Status | undefined, dated: boolean, typedBook?: BookDetails): Promise<'leave' | 'saved' | undefined> {
     const title = current.edition?.title ?? typedBook?.title ?? t('book.isbn', current.isbn);
     const space = await ownSpaceOrSay();
     if (!space) return;
@@ -662,10 +677,11 @@ const answers = [
       const now = new Date();
       const { isbn, work } = current;
       const states: WriteState[] = [];
-      const copy = quickAddCopy({ isbn, work, details: typedBook }, now);
+      const got = quickAddCopy({ isbn, work, details: typedBook }, now);
+      const copy = dated ? got : gotOn(got, '');
       const saved = await saveCopy(space, copy);
       states.push(saved.state);
-      const change = chosen && statusChange(work, isbn, chosen, library, now, { dated: true });
+      const change = chosen && statusChange(work, isbn, chosen, library, now, { dated });
       if (change) states.push(await saveReadingStatus(space, change));
       // "Already mine" saves the same add again with no day (ADR 0019,
       // amendment 2026-11-27): from the Library before this add, so a day
@@ -695,11 +711,12 @@ const answers = [
       }
       const seriesTitle = current.edition?.series?.title ?? '';
       const note = why === 'no-series' ? '' : t(`add.no-onboarding.${why}`, seriesTitle);
+      const undatedNote = dated ? '' : t('add.undated');
 
       const link = { href: bookHref(work), label: t('link.book-page') };
-      // Not for a refused save: there is no add to take the day from.
-      const action = state === 'refused' ? undefined : { label: t('add.already-mine'), run: () => void forgetDays(space, title, undated()) };
-      const close = toast([t('add.added', title), await savedText(space, state), note].filter(Boolean).join(' '), {
+      // Not for a refused save, nor an add with no day: there is no day to take.
+      const action = state === 'refused' || !dated ? undefined : { label: t('add.already-mine'), run: () => void forgetDays(space, title, undated()) };
+      const close = toast([t('add.added', title), undatedNote, await savedText(space, state), note].filter(Boolean).join(' '), {
         link,
         action,
         error: state === 'refused',
@@ -732,6 +749,11 @@ const answers = [
     }
   }
 
+  // Got today unless the reader chose Already mine in the typed form.
+  function gotToday(form: HTMLFormElement): boolean {
+    return new FormData(form).get('got') !== 'before';
+  }
+
   // The typed form, with the screen locked (lockWhileSaving): 'leave' when
   // Series Onboarding opens, else the element to focus once the screen is back.
   async function add(): Promise<'leave' | HTMLElement | undefined> {
@@ -743,7 +765,7 @@ const answers = [
       return;
     }
     const chosen = statuses.find((status) => status === statusSelect.value);
-    const done = await saveCopyOf(current, chosen, fields.details);
+    const done = await saveCopyOf(current, chosen, gotToday(addForm), fields.details);
     if (done !== 'saved') return done;
     showForm(false);
     book = undefined;
@@ -754,10 +776,10 @@ const answers = [
   // I have it, Add and mark as read (`read`), Add another Copy. Once
   // saved, with no Series Onboarding, the screen closes and the reader goes
   // back to where the lookup came from: the camera, or the ISBN field.
-  async function addFromResult(shown: Result, read: boolean) {
+  async function addFromResult(shown: Result, read: boolean, dated: boolean) {
     if (result?.book !== shown.book || result.saving) return;
     showResultScreen({ saving: read ? 'read' : 'add' });
-    const done = await saveCopyOf(shown.book, read ? 'read' : undefined);
+    const done = await saveCopyOf(shown.book, read ? 'read' : undefined, dated);
     if (done === 'leave') return;
     if (done !== 'saved') {
       if (result?.book === shown.book) showResultScreen({ saving: undefined });

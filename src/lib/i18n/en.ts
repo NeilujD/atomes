@@ -298,6 +298,10 @@ What this instance keeps: ${privacy}`,
     `You stopped following ${series}, so no question about its other Volumes.`,
   // The toast action after an add: the reader had the book before (ADR 0019).
   'add.already-mine': 'Already mine',
+  // Before an add: got today (the default), or Already mine, with no day (ADR 0019).
+  'add.got-when': 'When did you get it?',
+  'add.got-today': 'Got today',
+  'add.undated': 'It has no date: it counts in All time, not in this year.',
   'add.no-day': (title: string) => `${title} has no date now: it counts in All time, not in this year.`,
   'check.title': 'Check a book',
   // The answer of Shelf Check (the pill of the result screen, the line of a typed book).
@@ -367,6 +371,9 @@ What this instance keeps: ${privacy}`,
   'book.add-first-copy': 'Add a Copy',
   'book.got-on': 'Got on',
   'book.got-on-copy': (isbn: string) => `Got on, Copy with ISBN ${isbn}`,
+  'book.started-on-clear': 'Remove the start day',
+  'book.finished-on-clear': 'Remove the finish day',
+  'book.got-on-clear': (isbn: string) => `Remove the day, Copy with ISBN ${isbn}`,
   'book.remove': 'Remove',
   'book.remove-copy': (isbn: string) => `Remove the Copy with ISBN ${isbn}`,
   'book.lend-to': 'Lend to',
@@ -696,6 +703,8 @@ What this instance keeps: ${privacy}`,
   // After the lead number; no year: All time.
   'stats.read-in': (_count: number, year?: string) => (year ? `read in ${year}` : 'read in all'),
   'stats.added': 'Added',
+  // Over the list of the Copies added in the picked month: "Added in November 2026".
+  'stats.added-in': (month: string) => `Added in ${month}`,
   'stats.reading': 'Reading',
   'stats.owned-unread': 'Owned, not read yet',
   // Some books read in the period have no page count in the Catalog.

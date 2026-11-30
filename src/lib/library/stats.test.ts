@@ -170,6 +170,14 @@ describe('added: a Copy counts by the day the reader got it', () => {
       { at: '2026', read: 0, added: 1 },
     ]);
   });
+
+  test('the Copies added list each dated Copy of the period once, the latest day first; a Copy with no day is not listed', () => {
+    const allTime = stats(library, books, { query: { period: 'all', label: null, ownedOnly: false } });
+    const in2025 = stats(library, books, { query: { period: 2025, label: null, ownedOnly: false } });
+
+    expect(allTime.addedCopies.map(({ title, day }) => `${title} ${day.slice(0, 10)}`)).toEqual(['Lanfeust 1 2026-01-01', 'Dune 2025-12-31']);
+    expect(in2025.addedCopies.map(({ work }) => work)).toEqual([dune.work.id]);
+  });
 });
 
 describe('the state of today and the filters', () => {

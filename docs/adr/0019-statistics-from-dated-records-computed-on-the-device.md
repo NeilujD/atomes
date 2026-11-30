@@ -45,3 +45,11 @@ A reader who fills a new Library scans books they have had for years. Quick Add 
 - The default stays "today": a book scanned in a shop is a book got today, and only the reader knows otherwise.
 - The action is on the toast of every add from Shelf Check (I have it, Add and mark as read, Add another Copy, the typed form), not on a refused save. When Series Onboarding opens, there is no toast: the reader corrects that one Copy on its Book page.
 - Rejected: a question before each add (one more tap on every scan), a setting for an import phase (a mode the reader must remember to leave), and no day on Quick Add (a real purchase would count nowhere in the year).
+
+## Amendment 2026-11-30: choose before the add, clear a day, find the Copies of a month
+
+A reader who forgot to tap "Already mine" before the toast went away had no way back: on iOS, a date field on the Book page cannot be emptied, so the Copy stayed in this year. Decision of the owner, 2026-11-30:
+
+- **Got today or Already mine, before the add.** Over the adds of the Shelf Check result (I have it, Add and mark as read, Add another Copy) and of the typed form, two choices: *Got today* ("Obtenu aujourd'hui"), chosen at first, and *Already mine* ("Déjà à moi"). With Already mine, the add saves no day, as the toast action does. A book scanned in a shop still takes no extra tap; a book had for years takes one tap, before the add instead of after it. A new book starts again from Got today: there is no mode to leave. The toast action stays, only after an add with today's day. This reverses "a question before each add" of the amendment of 2026-11-27 in part: the choice is not a question that stops each add, and it has a default. It also covers the add that opens Series Onboarding, which shows no toast.
+- **A clear button next to each day of the Book page** (Got on, Started on, Finished on). It empties the field and saves the record with no day.
+- **Statistics lists the Copies added in the picked month**, under the columns by month, each with a link to its Book page, so the reader finds a wrong day and corrects it there. No list by year (All time): it can hold hundreds of Copies.

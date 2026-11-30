@@ -291,3 +291,42 @@
   line-height: 1;
   letter-spacing: var(--tracking-tight);
 }
+
+/* Under the columns: the Copies added in the picked month, each a link to its Book page. */
+.chart-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+  padding-top: var(--space-12);
+  border-top: var(--hairline) solid var(--line-card);
+}
+
+.chart-detail-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-small);
+}
+
+.chart-detail-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: var(--row);
+}
+
+.chart-detail-list a {
+  color: var(--ink);
+  text-decoration-color: var(--line-link);
+  text-underline-offset: var(--space-4);
+}
+
+.chart-detail-list span {
+  flex: none;
+  color: var(--text-quiet);
+  font-variant-numeric: tabular-nums;
+}

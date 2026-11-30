@@ -12,7 +12,9 @@ import { dayOf } from '../lib/library/day';
 import { labelsAtoZ, type Label } from '../lib/library/label';
 import type { Saved } from '../lib/library/records';
 import { askedPeriod, readStatisticsQuery, statisticsSearch, type AskedStatistics } from '../lib/library/statistics-state';
-import { dimensions, periodYear, statistics, type Dimension, type Period, type Statistics as Numbers, type StatsQuery } from '../lib/library/stats';
+import { volumeLine } from '../lib/library/browse';
+import { bookHref } from '../lib/library/model';
+import { dimensions, periodYear, statistics, type AddedCopy, type Dimension, type Period, type Statistics as Numbers, type StatsQuery } from '../lib/library/stats';
 import { Columns } from './charts/Columns';
 import { RankedBars } from './charts/RankedBars';
 import { SharePicture } from './SharePicture';
@@ -128,6 +130,14 @@ export function Statistics({ sources }: { sources: Sources }) {
           ]}
           picked={pickedGroup(numbers, query.period)}
           format={format}
+          detail={
+            numbers.columns.scale === 'month'
+              ? (at) => {
+                  const month = numbers.columns.groups[at];
+                  return month && <AddedIn month={groupNames(month.at).name} copies={numbers.addedCopies.filter(({ day }) => day.startsWith(month.at))} />;
+                }
+              : undefined
+          }
         />
       )}
 
@@ -176,6 +186,26 @@ export function Statistics({ sources }: { sources: Sources }) {
         period={query.period}
         filters={{ label: read.labels.find(({ rkey }) => rkey === query.label)?.value.name ?? null, ownedOnly: query.ownedOnly }}
       />
+    </div>
+  );
+}
+
+// The Copies added in the picked month, each with its Book page, where the
+// reader corrects or removes a wrong day (ADR 0019). None: no list.
+function AddedIn({ month, copies }: { month: string; copies: AddedCopy[] }) {
+  if (copies.length === 0) return null;
+  const date = new Intl.DateTimeFormat(pageLanguage(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return (
+    <div class="chart-detail">
+      <h3 class="small-heading">{t('stats.added-in', month)}</h3>
+      <ul class="chart-detail-list">
+        {copies.map((copy, at) => (
+          <li key={at}>
+            <a href={bookHref(copy.work)}>{[copy.title, volumeLine(copy)].filter(Boolean).join(', ')}</a>
+            <span>{date.format(new Date(copy.day))}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

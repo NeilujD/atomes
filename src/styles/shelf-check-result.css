@@ -459,3 +459,14 @@
     animation-duration: var(--motion-spin-reduced);
   }
 }
+
+/* Got today or Already mine, above the adds (here and in the typed form of
+   check.astro): as wide as the buttons, two equal halves. */
+.got-when {
+  display: flex;
+}
+
+.got-when .segment {
+  flex: 1;
+  justify-content: center;
+}
