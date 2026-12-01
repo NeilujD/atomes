@@ -71,8 +71,8 @@ export interface Edition {
   // answers kept on a device from before have none.
   pages?: number | null;
   // The release day (`YYYY-MM-DD`), when BnF prints one (ADR 0023); else only
-  // `year` is known. `knownAt`: the day the Catalog learned of the Edition,
-  // none for an Edition it knew before the nightly watch. `announced`: the
+  // `year` is known. `knownAt`: the day the nightly watch stored the Edition,
+  // none for an Edition a lookup or a line fill stored. `announced`: the
   // watch read only a BnF announcement for it ("Actualité" record). Optional:
   // answers kept on a device from before have none.
   releaseDay?: string;
@@ -493,9 +493,10 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
 
   // Stores the Edition with no check of shared Works: a fill checks its
   // Series once, after every Edition it adds. A refetch keeps the release day
-  // when the new answer has none, the day the Catalog learned of the Edition,
-  // and the announcement, which only the watch sets (`announced`).
-  function write(edition: Edition, record: string | undefined, line: string | null, announced?: boolean): void {
+  // when the new answer has none, the day the Catalog learned of the Edition
+  // and the announcement. Only the watch sets these two (`watched`): a line
+  // fill at Series Onboarding stores Volumes out long before, never New.
+  function write(edition: Edition, record: string | undefined, line: string | null, watched?: { announced: boolean }): void {
     const series = edition.series && byIdentifier(edition.series.id);
     const old = db.prepare('select release_day, known_at, announced from edition where isbn = ?').get(edition.isbn) as
       | Pick<EditionRow, 'release_day' | 'known_at' | 'announced'>
@@ -525,8 +526,8 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
       JSON.stringify(edition.sources),
       edition.fetchedAt,
       edition.releaseDay ?? old?.release_day ?? null,
-      old ? old.known_at : today(),
-      announced === undefined ? (old?.announced ?? null) : Number(announced),
+      old ? old.known_at : watched ? today() : null,
+      watched ? Number(watched.announced) : (old?.announced ?? null),
     );
     db.prepare('delete from miss where isbn = ?').run(edition.isbn);
   }
@@ -819,7 +820,7 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
       for (const { edition, record, announced } of merged) {
         const line = lineOf(edition, record);
         if (!line || !db.prepare('select 1 from edition where edition_line = ?').get(line)) continue;
-        write(edition, record, line, announced);
+        write(edition, record, line, { announced });
         series.add(Number(line.slice(0, line.indexOf('|'))));
         changed.push(edition.isbn);
       }

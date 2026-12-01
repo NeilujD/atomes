@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, test } from 'vitest';
+import type { Library } from '../library/model';
+import { newAndUpcoming } from '../library/new-volumes';
 import { openFile } from '../server/migrate';
 import type { Catalog, Edition } from './catalog';
 import { createCatalog } from './catalog';
@@ -205,13 +207,47 @@ describe('the pushes of a run', () => {
   });
 });
 
-test('a refetch keeps the day the Catalog learned of an Edition', async () => {
-  const { catalog, at } = await setup();
+// The day the Catalog learned of an Edition is the day the nightly watch
+// stored it: a Series Onboarding fills the Edition Line on the follow day,
+// and those Volumes, out before, must not turn New.
+describe('New Volumes of the Catalog (ADR 0023)', () => {
+  const followedOn = (since: string): Library => ({
+    copies: [],
+    readingStatuses: [],
+    follows: [{ rkey: 'rappa', value: { series: 'wd:Q1000002', anchorIsbn: rappa1, status: 'following', updatedAt: since, since } }],
+    loans: [],
+    toBuy: [],
+  });
+  const newOf = async (catalog: Catalog, library: Library, now: string) =>
+    newAndUpcoming(library, new Map([[rappa1, await lineOf(catalog, rappa1)]]), { launchDay: '2026-01-01', now: new Date(now), language: 'en' }).new.map(
+      ({ isbn }) => isbn,
+    );
+
+  test('a year-only Volume of this year that the Catalog stored on the follow day is not New; one the watch stores the next day is', async () => {
+    const { catalog, watch } = await setup();
+    const library = followedOn('2026-11-01T03:00:00.000Z');
+    expect(volume(await lineOf(catalog, rappa1), rappa1)).toMatchObject({ year: 2026 });
+
+    const before = await newOf(catalog, library, '2026-11-01T12:00:00Z');
+    await watch('2026-11-02T03:00:00Z', { day: '2026-11-27' });
+    const after = await newOf(catalog, library, '2026-11-02T12:00:00Z');
+
+    expect(before).toEqual([]);
+    expect(after).toEqual([rappa2]);
+  });
+});
+
+test('a refetch gives no day learned to an Edition a lookup stored; a day asked again keeps the day the watch stored it', async () => {
+  const { catalog, watch, at } = await setup();
+  await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+  await watch('2026-11-30T03:00:00Z', { day: '2026-11-27' });
   at('2026-12-15T12:00:00Z');
 
   const again = await catalog.lookup(rappa1);
 
-  expect(again).toMatchObject({ found: { knownAt: '2026-11-01', fetchedAt: '2026-12-15T12:00:00.000Z' } });
+  expect(again).toMatchObject({ found: { fetchedAt: '2026-12-15T12:00:00.000Z' } });
+  expect(again).not.toHaveProperty('found.knownAt');
+  expect(volume(await lineOf(catalog, rappa1), rappa2)).toMatchObject({ knownAt: '2026-11-28' });
 });
 
 describe('Release Reports in the run (ADR 0023)', () => {
