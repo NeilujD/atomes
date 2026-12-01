@@ -248,11 +248,18 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
     });
   }
 
-  async function withdraw(report: ShownReport) {
+  // A destructive action offers Undo in its toast (ui-direction): Undo sends
+  // the same report again, in the Edition Line of `line`.
+  async function withdraw(report: ShownReport, line: string) {
     const done = await reportSources.withdraw(report.id).catch(() => false);
     if (!done) return toast(t('report.withdraw-failed'), { error: true });
     setReports((shown) => shown.filter(({ id }) => id !== report.id));
-    toast(t('report.withdrawn'));
+    const undo = async () => {
+      const answer = await reportSources.send({ line, kind: report.kind, volume: report.volume, isbn: report.isbn, day: report.day }).catch(() => ({ failed: true }) as const);
+      if (!('report' in answer)) return toast(t('signedOut' in answer ? 'auth.session-ended' : 'report.failed'), { error: true });
+      setReports((shown) => [...shown, answer.report].sort((a, b) => a.volume - b.volume));
+    };
+    toast(t('report.withdrawn'), { action: { label: t('common.undo'), run: () => void undo() } });
   }
 
   function open(volume: number) {
@@ -571,7 +578,12 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
               </span>
               {report.state === 'unconfirmed' && <span class="chip">{t('report.unconfirmed')}</span>}
               {report.mine && (
-                <button class="button button-quiet" type="button" aria-describedby={`series-report-${report.id}`} onClick={() => void withdraw(report)}>
+                <button
+                  class="button button-quiet button-danger"
+                  type="button"
+                  aria-describedby={`series-report-${report.id}`}
+                  onClick={() => void withdraw(report, anchor.isbn)}
+                >
                   {t('report.withdraw')}
                 </button>
               )}

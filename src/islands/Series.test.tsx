@@ -288,6 +288,31 @@ describe('Release Reports on the Series page (ADR 0023)', () => {
     await waitFor(() => expect(screen.queryByText('Volume 6')).toBeNull());
   });
 
+  // ui-direction, "Destructive actions": Undo in the toast, the danger colour.
+  test('Withdraw offers Undo in its toast: Undo sends the same report again', async () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div data-toasts></div>
+      <template data-toast-template>
+        <div data-toast><p data-toast-text></p><button type="button" data-toast-action hidden></button><button type="button" data-toast-close></button></div>
+      </template>`,
+    );
+    const mine: ShownReport = { id: 7, kind: 'announced', volume: 6, isbn: null, day: '2027-01-20', state: 'unconfirmed', mine: true, reportedAt: '2026-11-30T10:00:00.000Z' };
+    const reports = fakeReports([mine]);
+    await seriesPage('following', all, blacksad.id, [lineA, lineB], [], undefined, false, reports.sources);
+    const withdraw = within((await screen.findByText('Volume 6')).closest('li')!).getByRole('button', { name: 'Withdraw' });
+    expect(withdraw.classList.contains('button-danger')).toBe(true);
+
+    fireEvent.click(withdraw);
+    await waitFor(() => expect(reports.withdrawn).toEqual([7]));
+    await waitFor(() => expect(screen.queryByText('Volume 6')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(reports.sent).toEqual([{ line: lineA[0].isbn, report: { line: lineA[0].isbn, kind: 'announced', volume: 6, isbn: null, day: '2027-01-20' } }]));
+    expect(await screen.findByText('Volume 6')).toBeTruthy();
+    document.querySelectorAll('[data-toasts], [data-toast-template]').forEach((each) => each.remove());
+  });
+
   test('"It\'s out" needs an ISBN: with none, the sheet says so and sends nothing; "Announced" needs none', async () => {
     const reports = fakeReports();
     await seriesPage('following', all, blacksad.id, [lineA, lineB], [], undefined, false, reports.sources);
