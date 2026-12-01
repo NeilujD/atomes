@@ -19,7 +19,9 @@ test('B reports "It\'s out"; the Admin sees it with the Unconfirmed reports, app
   await expect(page).toHaveURL(/\/series/);
   await page.getByRole('button', { name: 'Report a Volume' }).click();
   const sheet = page.getByRole('dialog', { name: 'Report a Volume' });
-  await expect(sheet.getByLabel('Volume number')).toHaveValue('10');
+  // The sheet proposes the Volume after the last one, which the other
+  // browser's approved report can move: name Volume 10.
+  await sheet.getByLabel('Volume number').fill('10');
   await sheet.getByLabel('ISBN', { exact: true }).fill(isbn);
   await sheet.getByRole('button', { name: 'Send the report' }).click();
   await expect(sheet).toBeHidden();
