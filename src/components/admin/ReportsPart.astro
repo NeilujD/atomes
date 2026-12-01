@@ -150,7 +150,7 @@ const lists = [
                     </td>
                     <td class="actions">
                       {report.state === 'unconfirmed' && (
-                        <button class="button" type="button" data-approve-report={report.id} aria-label={t('admin.approve-label', volumeOf(report))} disabled>
+                        <button class="button button-quiet" type="button" data-approve-report={report.id} aria-label={t('admin.approve-label', volumeOf(report))} disabled>
                           {t('admin.approve')}
                         </button>
                       )}
