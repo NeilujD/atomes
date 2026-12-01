@@ -98,6 +98,10 @@ function row(edition: Reported, follow: string): ListedVolume {
   };
 }
 
+// One Volume of the list: its ISBN, else (an "Announced" Release Report with
+// no ISBN) its follow and number. `push_sent` keeps it (src/lib/server/push.ts).
+export const volumeKey = ({ isbn, follow, volume }: Pick<ListedVolume, 'isbn' | 'follow' | 'volume'>) => isbn ?? `${follow}|${volume}`;
+
 // The New Volumes a push lists: never one that only an Unconfirmed Release
 // Report says (ADR 0023).
 export function pushed(list: NewAndUpcoming): ListedVolume[] {

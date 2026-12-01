@@ -12,7 +12,7 @@ import { libraryBooks, volumeLine, type LibraryBook } from '../lib/library/brows
 import { ownedUnread, readingNow, yearCard, type YearCard } from '../lib/library/home';
 import { bookHref } from '../lib/library/model';
 import type { NewList } from '../lib/library/new-list';
-import { markedNew, type ListedVolume } from '../lib/library/new-volumes';
+import { markedNew, volumeKey, type ListedVolume } from '../lib/library/new-volumes';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
 import { useLibraryListing, type ListingSources } from './library-listing';
@@ -108,7 +108,7 @@ function NewVolumes({ volumes }: { volumes: ListedVolume[] }) {
         <span class="home-new-covers">
           {volumes.slice(0, 3).map((each) => (
             <Cover
-              key={each.isbn ?? `${each.follow}-${each.volume}`}
+              key={volumeKey(each)}
               class="home-new-cover"
               src={each.cover}
               title={each.title}

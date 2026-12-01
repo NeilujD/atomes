@@ -11,7 +11,7 @@ import { listFollows, saveFollow } from '../lib/library/follow';
 import { savedText } from '../lib/library/library';
 import { bookHref } from '../lib/library/model';
 import type { NewList } from '../lib/library/new-list';
-import { dismissVolume, type ListedVolume, type NewAndUpcoming } from '../lib/library/new-volumes';
+import { dismissVolume, volumeKey, type ListedVolume, type NewAndUpcoming } from '../lib/library/new-volumes';
 import { isNetworkFailure } from '../lib/network';
 import { spaceErrorMessage, type Space } from '../lib/space/queued-store';
 import { toast } from '../lib/toast';
@@ -60,7 +60,7 @@ export function NewVolumes({ sources }: { sources: Sources }) {
   async function dismiss(item: ListedVolume) {
     const own = space.current;
     if (!own || !shown || saving) return;
-    setSaving(keyOf(item));
+    setSaving(volumeKey(item));
     try {
       const follow = (await listFollows(own)).records.find(({ rkey }) => rkey === item.follow);
       if (!follow) return;
@@ -95,12 +95,12 @@ export function NewVolumes({ sources }: { sources: Sources }) {
       {list.new.length > 0 && (
         <Group id="new-volumes-new" title={t('new.new')}>
           {list.new.map((item) => (
-            <Row key={keyOf(item)} item={item} day={item.releaseDay ? dayText(item.releaseDay) : item.year ? String(item.year) : ''}>
+            <Row key={volumeKey(item)} item={item} day={item.releaseDay ? dayText(item.releaseDay) : item.year ? String(item.year) : ''}>
               <button
                 class="button button-quiet new-volumes-dismiss"
                 type="button"
-                aria-describedby={`new-${keyOf(item)}`}
-                aria-busy={saving === keyOf(item) ? 'true' : undefined}
+                aria-describedby={`new-${volumeKey(item)}`}
+                aria-busy={saving === volumeKey(item) ? 'true' : undefined}
                 disabled={saving !== undefined}
                 onClick={() => void dismiss(item)}
               >
@@ -113,7 +113,7 @@ export function NewVolumes({ sources }: { sources: Sources }) {
       {list.upcoming.length > 0 && (
         <Group id="new-volumes-upcoming" title={t('new.upcoming')}>
           {list.upcoming.map((item) => (
-            <Row key={keyOf(item)} item={item} day={item.releaseDay ? dayText(item.releaseDay) : t('new.date-not-known')} />
+            <Row key={volumeKey(item)} item={item} day={item.releaseDay ? dayText(item.releaseDay) : t('new.date-not-known')} />
           ))}
         </Group>
       )}
@@ -149,9 +149,6 @@ function Group({ id, title, children }: { id: string; title: string; children: C
   );
 }
 
-// A row: by its ISBN, else (an "Announced" Release Report with no ISBN) by its follow and Volume.
-const keyOf = (item: ListedVolume) => item.isbn ?? `${item.follow}-${item.volume}`;
-
 // The link covers the row (new-volumes.astro styles); Dismiss sits over it.
 // A Volume with no ISBN has no Book page: its text is not a link.
 function Row({ item, day, children }: { item: ListedVolume; day: string; children?: ComponentChildren }) {
@@ -168,11 +165,11 @@ function Row({ item, day, children }: { item: ListedVolume; day: string; childre
     <li class="new-volumes-item">
       <Cover class="new-volumes-cover" src={item.cover} title={item.title} series={item.series} volumeTitle={null} volume={volume} />
       {item.work && item.isbn ? (
-        <a class="new-volumes-text" id={`new-${keyOf(item)}`} href={bookHref(item.work, item.isbn)}>
+        <a class="new-volumes-text" id={`new-${volumeKey(item)}`} href={bookHref(item.work, item.isbn)}>
           {text}
         </a>
       ) : (
-        <span class="new-volumes-text" id={`new-${keyOf(item)}`}>
+        <span class="new-volumes-text" id={`new-${volumeKey(item)}`}>
           {text}
         </span>
       )}

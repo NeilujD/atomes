@@ -24,6 +24,7 @@ import { createCatalog } from '../src/lib/catalog/catalog.ts';
 import { catalogSteps } from '../src/lib/catalog/migrations.ts';
 import { politeFetch } from '../src/lib/catalog/sources.ts';
 import { createWatchLog, runWatch } from '../src/lib/catalog/watch.ts';
+import { isDay } from '../src/lib/library/day.ts';
 import { createLibraryStore } from '../src/lib/server/library-store.ts';
 import { openFile } from '../src/lib/server/migrate.ts';
 import { launchDay, newAndUpcomingOf } from '../src/lib/server/new-volumes-api.ts';
@@ -48,7 +49,7 @@ const { dataDir, appOrigin } = settings;
 
 const dayArg = process.argv.indexOf('--day');
 const day = dayArg === -1 ? undefined : process.argv[dayArg + 1];
-if (day !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(day) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day)))
+if (dayArg !== -1 && !isDay(day))
   stop(`--day takes a day as YYYY-MM-DD, for example --day 2026-11-27. Found: ${day ?? 'nothing'}`);
 
 // A file of DATA_DIR, once the server ran the steps of this version: this script runs none.

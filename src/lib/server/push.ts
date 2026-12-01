@@ -6,7 +6,7 @@
 // no import outside `node:` and relative `.ts` files that follow the same rule.
 import type { DatabaseSync } from 'node:sqlite';
 import { translator, type Language } from '../i18n/i18n.ts';
-import { pushed, type ListedVolume, type NewAndUpcoming } from '../library/new-volumes.ts';
+import { pushed, volumeKey, type ListedVolume, type NewAndUpcoming } from '../library/new-volumes.ts';
 import type { AccountId } from './accounts.ts';
 import { inTransaction } from './migrate.ts';
 import { sendPush, type PushSender, type PushSubscriptionKeys } from './web-push.ts';
@@ -15,7 +15,7 @@ export interface StoredSubscription extends PushSubscriptionKeys {
   // A name for the device, made by the browser ("Safari on iPhone").
   device: string;
   // The language of the push text: the device's, as the instance keeps no Account language.
-  language: 'en' | 'fr';
+  language: Language;
   createdDay: string;
 }
 
@@ -65,7 +65,7 @@ export function createPushSubscriptions(db: DatabaseSync): PushSubscriptions {
         p256dh: string;
         auth: string;
         device: string;
-        language: 'en' | 'fr';
+        language: Language;
         created_day: string;
       }[];
       return rows.map(({ endpoint, p256dh, auth, device, language, created_day }) => ({ endpoint, p256dh, auth, device, language, createdDay: created_day }));
@@ -97,10 +97,6 @@ export function pushText(volumes: ListedVolume[], language: Language): { title: 
   return { title: t('push.title', volumes.length), body: lines.join('\n'), url: '/new' };
 }
 
-// A New Volume, as push_sent keeps it: its ISBN, else (an "Announced" Release
-// Report with no ISBN) its follow and number.
-const keyOf = ({ isbn, follow, volume }: ListedVolume) => isbn ?? `${follow}|${volume}`;
-
 export interface NightDeps {
   subscriptions: PushSubscriptions;
   // The New and Upcoming Volumes of the Account (new-volumes-api.ts).
@@ -125,7 +121,7 @@ export async function sendNightPushes({ subscriptions, newAndUpcoming, sender, t
     const sent = subscriptions.sent(account);
     if (devices.length === 0 || (!manual && sent.lastNight === today)) continue;
     const volumes = pushed(await newAndUpcoming(account, devices[0].language));
-    const fresh = volumes.filter((each) => !sent.volumes.has(keyOf(each)));
+    const fresh = volumes.filter((each) => !sent.volumes.has(volumeKey(each)));
     let delivered = fresh.length === 0;
     for (const subscription of fresh.length > 0 ? devices : []) {
       const result = await sendPush(subscription, JSON.stringify(pushText(fresh, subscription.language)), sender);
@@ -135,7 +131,7 @@ export async function sendNightPushes({ subscriptions, newAndUpcoming, sender, t
         delivered = true;
       }
     }
-    if (delivered) subscriptions.markSent(account, volumes.map(keyOf), today, !manual);
+    if (delivered) subscriptions.markSent(account, volumes.map(volumeKey), today, !manual);
   }
   return count;
 }

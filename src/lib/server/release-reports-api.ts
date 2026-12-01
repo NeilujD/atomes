@@ -12,6 +12,7 @@
 // No answer holds the Account of a report (ADR 0017).
 import type { IpLimit } from '../catalog/access';
 import type { NewReport, ReleaseReports, ReportKind } from '../catalog/release-reports';
+import { isDay } from '../library/day';
 import { isIsbn13 } from '../library/ids';
 import type { AccountId } from './accounts';
 import type { LibraryStore } from './library-store';
@@ -74,10 +75,6 @@ export async function handleReportRequest(request: Request, { account, reports, 
   if (!/^[1-9]\d{0,15}$/.test(id)) return notFound();
   return reports.withdraw(account, Number(id)) ? reply(204) : notFound();
 }
-
-// A calendar day that exists, as YYYY-MM-DD.
-const isDay = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 
 // The report of the body, or undefined when it is not one.
 function readReport(body: unknown): NewReport | undefined {
