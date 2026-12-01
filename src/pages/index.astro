@@ -69,19 +69,25 @@ const t = translator(requestLanguage(Astro.request));
     height: calc(var(--glow-unit) * 18);
   }
 
+  /* Centred in the panel, as the other pages; covers fill up to --page-wide. */
   .home {
     display: flex;
     flex-direction: column;
     gap: var(--space-28);
+    max-width: var(--page-wide);
+    margin-inline: auto;
   }
 
   .home-message {
     color: var(--text-quiet);
   }
 
-  /* The card of the year stops at the page width: the shelves alone fill a wide panel. */
-  .home-year {
+  /* The cards of a few words stop at the page width, centred: the covers alone fill a wide page. */
+  .home-year,
+  .home-narrow {
+    width: 100%;
     max-width: var(--page-width);
+    margin-inline: auto;
   }
 
   .home-group {
@@ -209,7 +215,6 @@ const t = translator(requestLanguage(Astro.request));
     display: flex;
     align-items: center;
     gap: var(--space-14);
-    max-width: var(--page-width);
     color: var(--ink);
     text-decoration: none;
   }

@@ -100,7 +100,7 @@ export function Home({ sources }: { sources: Sources }) {
 // upcoming. Absent when there are none (CORE-101).
 function NewVolumes({ volumes }: { volumes: ListedVolume[] }) {
   return (
-    <section class="home-group" aria-labelledby="home-new">
+    <section class="home-group home-narrow" aria-labelledby="home-new">
       <h2 class="small-heading" id="home-new">
         {t('home.new')}
       </h2>
