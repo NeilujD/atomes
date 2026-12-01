@@ -1,7 +1,8 @@
 // E2E journeys in a browser (CORE-73): `bun run test:e2e`. They run on the dev
 // server, because /dev/sign-in-as answers 404 in a built server.
-import { createECDH, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
+import { makePushKeys } from './src/lib/server/web-push.ts';
 
 // Not 4321: never the dev server a developer has open, whose Catalog asks the
 // real book sources. 127.0.0.1, never `localhost` (src/middleware.ts). E2E_PORT
@@ -13,8 +14,7 @@ const phone = devices['iPhone 14'];
 
 // Web Push test keys (ADR 0023): New Volume alerts show in Settings. No push
 // is sent: the watch does not run here, and a push host is never called.
-const push = createECDH('prime256v1');
-push.generateKeys();
+const push = makePushKeys();
 
 export default defineConfig({
   testDir: 'e2e',
@@ -72,8 +72,8 @@ export default defineConfig({
       // An Admin adds an Account only on an instance that gives a contact: the mail names it (ADR 0020).
       LEGAL_CONTACT: 'operator@atomes.test',
       PORT: String(port),
-      PUSH_PUBLIC_KEY: push.getPublicKey().toString('base64url'),
-      PUSH_PRIVATE_KEY: push.getPrivateKey().toString('base64url'),
+      PUSH_PUBLIC_KEY: push.publicKey,
+      PUSH_PRIVATE_KEY: push.privateKey,
       SESSION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       ...(process.env.CI ? { DEBUG: 'vite:hmr' } : {}),
     },

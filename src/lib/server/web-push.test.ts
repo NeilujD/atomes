@@ -1,6 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
-import { encryptPush, isPushEndpoint, makePushKeys, sendPush, vapidAuthorization } from './web-push';
+import { encryptPush, isPushEndpoint, isVapidPair, makePushKeys, sendPush, vapidAuthorization } from './web-push';
 
 const fromBase64url = (text: string) => Buffer.from(text.replace(/\s+/g, ''), 'base64url');
 
@@ -143,4 +143,11 @@ describe('sendPush', () => {
     expect(await sendPush({ ...subscription, endpoint: 'https://169.254.169.254/latest' }, '{}', deps(fetch))).toBe('gone');
     expect(calls).toHaveLength(0);
   });
+});
+
+test('every pair makePushKeys gives is a valid VAPID pair, also a private key with leading zero bytes', () => {
+  for (let i = 0; i < 2000; i++) {
+    const { publicKey, privateKey } = makePushKeys();
+    expect(isVapidPair(publicKey, privateKey)).toBe(true);
+  }
 });
