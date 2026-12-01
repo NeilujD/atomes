@@ -30,11 +30,9 @@ export interface ListedVolume {
   year: number | null;
   // A path on the Atomes server.
   cover: string | null;
-  // Only Unconfirmed Release Reports say it (ADR 0023).
+  // Only Unconfirmed Release Reports say it (ADR 0023): New & upcoming lists
+  // it with a mark; Home, To Buy and pushes do not count it.
   unconfirmed?: true;
-  // And only those of other readers (the Experimental switch of Settings):
-  // New & upcoming lists it, Home and To Buy do not.
-  othersOnly?: true;
 }
 
 export interface NewAndUpcoming {
@@ -97,7 +95,6 @@ function row(edition: Reported, follow: string): ListedVolume {
     year: edition.year ?? null,
     cover: coverUrl(edition),
     ...(edition.unconfirmed ? { unconfirmed: true as const } : {}),
-    ...(edition.othersOnly ? { othersOnly: true as const } : {}),
   };
 }
 
@@ -108,9 +105,10 @@ export function pushed(list: NewAndUpcoming): ListedVolume[] {
 }
 
 // The New Volumes Home counts and To Buy marks: never one that only
-// Unconfirmed Release Reports of other readers say (the Experimental switch).
+// Unconfirmed Release Reports say, the reader's own or another reader's
+// (glossary: a report counts only once confirmed).
 export function markedNew(list: NewAndUpcoming): ListedVolume[] {
-  return list.new.filter(({ othersOnly }) => !othersOnly);
+  return list.new.filter(({ unconfirmed }) => !unconfirmed);
 }
 
 // Dismiss (glossary): the Volume is no longer New for the reader, on every device.

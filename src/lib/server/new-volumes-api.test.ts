@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Catalog, Edition } from '../catalog/catalog';
 import type { ReleaseReports, ShownReport } from '../catalog/release-reports';
 import { followCollection, type Follow } from '../library/follow';
-import { dismissVolume, pushed, type NewAndUpcoming } from '../library/new-volumes';
+import { dismissVolume, markedNew, pushed, type NewAndUpcoming } from '../library/new-volumes';
 import type { AccountId } from './accounts';
 import { createLibraryStore } from './library-store';
 import { openDatabase } from './migrate';
@@ -159,8 +159,8 @@ describe('Release Reports (ADR 0023)', () => {
     const theirs = (await ask(other)).body;
 
     expect(mine.new.find(({ volume }) => volume === 3)).toMatchObject({ unconfirmed: true });
-    expect(mine.new.find(({ volume }) => volume === 3)).not.toHaveProperty('othersOnly');
     expect(pushed(mine).map(({ volume }) => volume)).toEqual([2]);
+    expect(markedNew(mine).map(({ volume }) => volume)).toEqual([2]);
     expect(theirs.new.map(({ volume }) => volume)).toEqual([2]);
   });
 
@@ -172,7 +172,8 @@ describe('Release Reports (ADR 0023)', () => {
     const on = (await ask(reader, 'GET', { othersUnconfirmed: true })).body;
 
     expect(off.new.map(({ volume }) => volume)).toEqual([2]);
-    expect(on.new.find(({ volume }) => volume === 3)).toMatchObject({ unconfirmed: true, othersOnly: true });
+    expect(on.new.find(({ volume }) => volume === 3)).toMatchObject({ unconfirmed: true });
+    expect(markedNew(on).map(({ volume }) => volume)).toEqual([2]);
     expect(pushed(on).map(({ volume }) => volume)).toEqual([2]);
   });
 

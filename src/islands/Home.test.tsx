@@ -109,17 +109,18 @@ describe('New Volumes on Home (ADR 0023)', () => {
     expect(screen.getAllByRole('region')[0]).toBe(section);
   });
 
-  test('a Volume only Unconfirmed reports of other readers say (the Experimental switch) is not counted; the reader\'s own is', async () => {
-    const others = { ...fresh(4), unconfirmed: true as const, othersOnly: true as const };
-    const own = { ...fresh(3), unconfirmed: true as const };
-    await homeScreen([dune], [], [fresh(5), others, own]);
+  // A Release Report counts only once confirmed (glossary): New & upcoming and
+  // the Series page show an Unconfirmed one, with its mark.
+  test('a Volume only Unconfirmed reports say is not counted, the reader\'s own or another reader\'s', async () => {
+    const unconfirmed = { unconfirmed: true as const };
+    await homeScreen([dune], [], [fresh(5), { ...fresh(4), ...unconfirmed }, { ...fresh(3), ...unconfirmed }]);
 
     const section = await screen.findByRole('region', { name: 'New Volumes' });
-    expect(within(section).getByRole('link', { name: /2 New Volumes/ })).toBeTruthy();
+    expect(within(section).getByRole('link', { name: /1 New Volume\b/ })).toBeTruthy();
   });
 
-  test('only Volumes that Unconfirmed reports of other readers say: no section', async () => {
-    await homeScreen([dune], [], [{ ...fresh(4), unconfirmed: true, othersOnly: true }]);
+  test('only Volumes that Unconfirmed reports say: no section', async () => {
+    await homeScreen([dune], [], [{ ...fresh(4), unconfirmed: true }]);
 
     await screen.findByRole('region', { name: 'Owned, not read yet' });
     expect(screen.queryByRole('region', { name: 'New Volumes' })).toBeNull();
