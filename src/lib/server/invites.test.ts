@@ -14,7 +14,7 @@ let dir: string;
 let db: DatabaseSync;
 let accounts: Accounts;
 let alice: AccountId;
-const now = Date.parse('2026-11-17T10:00:00Z');
+const now = Date.now();
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'atomes-invites-'));
