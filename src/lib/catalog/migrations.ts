@@ -337,6 +337,13 @@ const releaseReports: Step = (db) =>
     create index if not exists release_report_account on release_report (account);
   `);
 
+// The pushes a watch run sent (ADR 0023, src/lib/server/push.ts). Only adds
+// the column if it is missing, as `pageCounts`.
+const watchPushes: Step = (db) => {
+  const columns = new Set((db.prepare('pragma table_info(watch_run)').all() as { name: string }[]).map(({ name }) => name));
+  if (!columns.has('pushes')) db.exec('alter table watch_run add column pushes integer');
+};
+
 // What the Catalog steps read of `library.sqlite`, after its own steps ran.
 export type DidAccounts = { findDid(did: Did): AccountId | undefined };
 
@@ -356,4 +363,5 @@ export const catalogSteps = (accounts: DidAccounts): readonly Step[] => [
   sourceAnswers,
   nightlyWatch,
   releaseReports,
+  watchPushes,
 ];

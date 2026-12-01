@@ -124,6 +124,7 @@ The server signs readers in as an OAuth confidential client and keeps their Priv
 - `LEGAL_PUBLISHER`, `LEGAL_CONTACT` and `LEGAL_HOST`: the owner's name, contact address and the host's company name, postal address and phone, for the Legal notice at `/legal`; the first two also name the operator in the Privacy notice. Set them on staging and production; until then the page says they are not given (CORE-162).
 - `PRIVACY_MAIL_PROCESSOR`: the SMTP provider, named in the Privacy notice. For this project: `Scaleway (Transactional Email, Paris, France)`. On production also `PRIVACY_BACKUP_PROCESSOR`: `Cloudflare R2 (Cloudflare, Inc., EU)` ([backups](backups.md)). Staging has no backups: its notice says no copy leaves the server.
 - `RYBBIT_SCRIPT_URL` and `RYBBIT_SITE_ID` (production only): the audience measurement. For this project: `https://analytics.neilujd.tech/api/script.js` and `61cbdf4317e7`. Leave them empty on staging, or its visits mix with production's. In Rybbit's site settings, keep Session Replay off: it would record the Library of each reader.
+- `PUSH_PUBLIC_KEY` and `PUSH_PRIVATE_KEY` (optional): New Volume alerts by Web Push (ADR 0023). Make one pair per instance with `node scripts/push-keys.ts` in the app **Terminal** (or `bun scripts/push-keys.ts` on a laptop) and paste both lines; mark `PUSH_PRIVATE_KEY` as a secret. Without them, push is off and its switches are hidden. Keep the pair: a new one ends every subscription, and each device must turn alerts on again.
 - `PREVIEW_ACCOUNT_EMAIL` (optional): your email address. Only pull request previews read it (step 11); staging ignores it.
 - Do not set `DATA_DIR`, `PORT` or `HOST`: the image defaults (`/data`, `4321`, `0.0.0.0`) are the right values.
 - After a change of settings only, **Restart** is enough. The PDS can keep the old client metadata for about 30 minutes.
@@ -255,7 +256,7 @@ Devices keep Catalog answers offline (`src/lib/catalog/device.ts`): Shelf Check 
 
 ## The nightly watch (New Volumes)
 
-Each night, `node scripts/watch.ts` asks BnF for the records it made on each day since the last successful run (at most 7 days), stores the Editions of known Edition Lines in the Catalog, and logs the run in `catalog.sqlite` (ADR 0023). Set it up once on **staging** and on **production**, after a deploy of this version has passed its first health check.
+Each night, `node scripts/watch.ts` asks BnF for the records it made on each day since the last successful run (at most 7 days), stores the Editions of known Edition Lines in the Catalog, sends each device with New Volume alerts on one push that lists its new New Volumes (with the `PUSH_*` keys only), and logs the run in `catalog.sqlite` (ADR 0023). Set it up once on **staging** and on **production**, after a deploy of this version has passed its first health check.
 
 1. In the app, open **Scheduled Tasks** and select **+ Add** ([create a task](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task)):
 
@@ -267,7 +268,7 @@ Each night, `node scripts/watch.ts` asks BnF for the records it made on each day
    | Timeout | `600` (one BnF day takes about 30 s; a catch-up asks up to 7) |
    | Container | empty (the app has one container) |
 
-2. Open the task and select **Execute now**. Under **Recent executions**, the output shows `Watch run done: days <yesterday>; <n> BnF records; <n> Editions stored or updated.`
+2. Open the task and select **Execute now**. Under **Recent executions**, the output shows `Watch run done: days <yesterday>; <n> BnF records; <n> Editions stored or updated; …; <n> pushes sent.` (`no push (no PUSH_* keys)` without the keys).
 3. A failed run exits with code 1 and prints `Watch run failed: <reason>`; the next night asks the same days again. Choose **Scheduled Task Failure** under **Notifications** (see [docs/backups.md](backups.md), step 8) to get a message.
 
 To ask one given day again (a check, or a repair), run `node scripts/watch.ts --day 2026-11-27` in the app **Terminal**: it does not change the days the next nightly run asks.

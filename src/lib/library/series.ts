@@ -5,8 +5,8 @@
 // `CatalogAsk`, so every rule here is tested alone.
 import type { Edition } from '../catalog/catalog';
 import type { Follow } from './follow';
-import { isSeries } from './ids';
-import { currentStatus, isOwned, type Editions, type Library } from './model';
+import { isSeries } from './ids.ts';
+import { currentStatus, isOwned, type Editions, type Library } from './model.ts';
 import type { Status } from './reading-status';
 
 // The Series page of the Series of an Edition: `/series?isbn=<ISBN>`. The page

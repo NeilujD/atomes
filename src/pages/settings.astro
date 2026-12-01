@@ -165,6 +165,29 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
       </div>
     </section>
 
+    <!-- New Volume alerts on this device (ADR 0023): src/lib/push/device.ts. Hidden until the script
+         knows the instance sends pushes (PUSH_* keys); the switch stays disabled until its script is attached. -->
+    <section class="group" aria-labelledby="alerts-title" data-alerts hidden>
+      <h2 class="small-heading" id="alerts-title">{t('settings.alerts')}</h2>
+      <div class="card group-card">
+        <div class="row" data-alerts-switch hidden>
+          <div>
+            <p class="row-label" id="alerts-label">{t('settings.alerts-device')}</p>
+            <p class="row-hint" id="alerts-hint" data-alerts-hint>{t('settings.alerts-hint')}</p>
+          </div>
+          <input class="switch" type="checkbox" role="switch" aria-labelledby="alerts-label" aria-describedby="alerts-hint" data-alerts-toggle disabled />
+        </div>
+        <!-- iOS and iPadOS give push only to the app on the Home Screen: no prompt there. -->
+        <div class="row" data-alerts-home-screen hidden>
+          <div>
+            <p class="row-label">{t('settings.alerts-home-screen')}</p>
+            <p class="row-hint">{t('settings.alerts-home-screen-hint')}</p>
+          </div>
+        </div>
+        <p class="row-error" data-alerts-error role="alert" hidden></p>
+      </div>
+    </section>
+
     <!-- The admin panel (ADR 0020): for an Admin only (the `admin` flag of the session). The panel checks the role itself. -->
     <section class="group" aria-labelledby="admin-title" data-admin-link hidden>
       <h2 class="small-heading" id="admin-title">{t('settings.admin')}</h2>
@@ -329,6 +352,7 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
   import { inviteDate, inviteStatus, makeInviteLink, readInvite, type InviteState } from '../lib/auth/invite';
   import { toast } from '../lib/toast';
   import { indexedDbLocalCopy } from '../lib/space/local-copy';
+  import { alertsSupport, currentSubscription, forgetAlerts, keepSubscription, pushKey, turnOnAlerts } from '../lib/push/device';
 
   const auth = document.querySelector<HTMLElement>('[data-auth]')!;
   const status = auth.querySelector<HTMLElement>('[data-auth-status]')!;
@@ -541,6 +565,49 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
   // The share sheet of the device. Closed with no choice: nothing to tell.
   inviteShare.addEventListener('click', () => {
     navigator.share({ title: t('invite.share-title'), url: inviteLink.value }).catch(() => undefined);
+  });
+
+  // New Volume alerts on this device: shown only when the instance sends pushes.
+  const alerts = document.querySelector<HTMLElement>('[data-alerts]')!;
+  const alertsToggle = alerts.querySelector<HTMLInputElement>('[data-alerts-toggle]')!;
+  const alertsHint = alerts.querySelector<HTMLElement>('[data-alerts-hint]')!;
+  const alertsError = alerts.querySelector<HTMLElement>('[data-alerts-error]')!;
+
+  function sayAlerts(message?: string) {
+    alertsError.textContent = message ?? '';
+    alertsError.hidden = !message;
+  }
+
+  void pushKey(send).then(async (publicKey) => {
+    if (!publicKey) return;
+    alerts.hidden = false;
+    const support = alertsSupport();
+    if (support === 'home-screen') {
+      alerts.querySelector<HTMLElement>('[data-alerts-home-screen]')!.hidden = false;
+      return;
+    }
+    alerts.querySelector<HTMLElement>('[data-alerts-switch]')!.hidden = false;
+    if (support === 'unsupported') {
+      alertsHint.textContent = t('settings.alerts-unsupported');
+      return;
+    }
+    const subscription = Notification.permission === 'granted' ? await currentSubscription().catch(() => null) : null;
+    alertsToggle.checked = subscription !== null;
+    // Kept again: the instance may have lost it, and the device language may have changed.
+    if (subscription) void keepSubscription(send, subscription);
+    alertsToggle.addEventListener('change', () => {
+      sayAlerts();
+      alertsToggle.disabled = true;
+      // Asked in the tap handler: the permission prompt needs the tap.
+      const done = alertsToggle.checked
+        ? turnOnAlerts(send, publicKey).then((result) => {
+            alertsToggle.checked = result === 'on';
+            if (result !== 'on') sayAlerts(t(result === 'denied' ? 'settings.alerts-denied' : 'settings.alerts-failed'));
+          })
+        : currentSubscription().then((current) => current && forgetAlerts(send, current));
+      void done.catch(() => sayAlerts(t('settings.alerts-failed'))).finally(() => (alertsToggle.disabled = false));
+    });
+    alertsToggle.disabled = false;
   });
 
   const storedAppearance = readAppearance();

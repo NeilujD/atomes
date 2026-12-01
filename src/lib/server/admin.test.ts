@@ -112,7 +112,7 @@ const deps = () => ({
   sendMail,
   limits: codes,
   contact: 'ada@atomes.test',
-  deletion: { accounts, library, sharing, auth, revoke: () => Promise.resolve(), catalog },
+  deletion: { accounts, library, sharing, auth, revoke: () => Promise.resolve(), catalog, push: { forget: () => undefined } },
 });
 
 function request(cookie: string | undefined, method: string, path: string, body?: unknown): Request {

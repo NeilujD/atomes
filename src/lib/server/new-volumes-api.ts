@@ -2,23 +2,30 @@
 //   GET /api/new   NewAndUpcoming (src/lib/library/new-volumes.ts)
 // The instance computes it from the Library it stores (ADR 0012), the
 // Edition Lines of the Catalog and the Release Reports the reader may see,
-// with no source asked.
+// with no source asked. The nightly watch computes the same list for its
+// pushes (push.ts).
+// Node runs it in the Docker image with type stripping alone (scripts/watch.ts):
+// no import outside `node:` and relative `.ts` files that follow the same rule.
 import type { DatabaseSync } from 'node:sqlite';
 import type { Catalog, Edition } from '../catalog/catalog';
 import type { ReleaseReports } from '../catalog/release-reports';
-import { requestLanguage } from '../i18n/i18n';
+import { requestLanguage, type Language } from '../i18n/i18n.ts';
 import type { Copy } from '../library/copy';
-import { followCollection, type Follow } from '../library/follow';
-import { isIsbn13 } from '../library/ids';
+import type { Follow } from '../library/follow';
+import { isIsbn13 } from '../library/ids.ts';
 import type { Library } from '../library/model';
-import { newAndUpcoming } from '../library/new-volumes';
-import { withReports } from '../library/release-reports';
+import { newAndUpcoming, type NewAndUpcoming } from '../library/new-volumes.ts';
+import { withReports } from '../library/release-reports.ts';
 import type { ReadingStatus } from '../library/reading-status';
 import type { Saved } from '../library/records';
 import type { AccountId } from './accounts';
 import type { LibraryStore } from './library-store';
 
 export const newPath = '/api/new';
+
+// The collections it reads: Node cannot load library/*.ts records modules,
+// which read the lexicons with import.meta.glob.
+const followCollection = 'app.atomes.follow';
 
 export interface NewVolumesDeps {
   account: AccountId;
@@ -33,6 +40,11 @@ const reply = (status: number, body: unknown) => Response.json(body, { status, h
 
 export async function handleNewRequest(request: Request, deps: NewVolumesDeps): Promise<Response> {
   if (request.method !== 'GET') return reply(405, { error: 'MethodNotAllowed', message: 'Use GET' });
+  return reply(200, await newAndUpcomingOf(deps, requestLanguage(request)));
+}
+
+// The New and Upcoming Volumes of the Account, from what the instance stores.
+export async function newAndUpcomingOf(deps: NewVolumesDeps, language: Language): Promise<NewAndUpcoming> {
   const list = <T>(collection: string) => deps.library.list(deps.account, collection) as Saved<T>[];
   const library: Library = {
     copies: list<Copy>('app.atomes.copy'),
@@ -50,7 +62,7 @@ export async function handleNewRequest(request: Request, deps: NewVolumesDeps): 
     lines.set(value.anchorIsbn, withReports(volumes, deps.catalog.reports.visible(value.anchorIsbn, { account: deps.account })));
   }
   const now = deps.now?.() ?? new Date();
-  return reply(200, newAndUpcoming(library, lines, { launchDay: deps.launchDay, now, language: requestLanguage(request) }));
+  return newAndUpcoming(library, lines, { launchDay: deps.launchDay, now, language });
 }
 
 // The day this instance started to compute New Volumes (`YYYY-MM-DD`): a

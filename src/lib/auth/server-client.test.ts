@@ -41,3 +41,36 @@ describe('a session check the server never answers', () => {
     expect(await clientWith(JSON.stringify(account)).init()).toEqual(account);
   });
 });
+
+// New Volume alerts (ADR 0023): no push reaches a device the reader signed out of.
+describe('sign-out on a device with New Volume alerts on', () => {
+  function clientWith(subscription: { endpoint: string; unsubscribe(): Promise<boolean> } | null) {
+    const calls: string[] = [];
+    const fetch = (input: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${input} ${typeof init?.body === 'string' ? init.body : ''}`.trim());
+      return Promise.resolve(new Response(null, { status: input === '/oauth/sign-out' ? 200 : 204 }));
+    };
+    const storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    const client = serverAuthClient({ fetch, storage, submitSignIn: () => {}, localCopy: memoryLocalCopy(), pushSubscription: () => Promise.resolve(subscription) });
+    return { client, calls };
+  }
+
+  test('the device deletes its push subscription on the server before the session ends, then in the browser', async () => {
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/phone';
+    let unsubscribed = false;
+    const { client, calls } = clientWith({ endpoint, unsubscribe: () => Promise.resolve((unsubscribed = true)) });
+
+    await client.signOut();
+
+    expect(calls).toEqual([`DELETE /api/push/subscription ${JSON.stringify({ endpoint })}`, 'POST /oauth/sign-out']);
+    expect(unsubscribed).toBe(true);
+  });
+
+  test('a device with no subscription only ends the session', async () => {
+    const { client, calls } = clientWith(null);
+
+    await client.signOut();
+
+    expect(calls).toEqual(['POST /oauth/sign-out']);
+  });
+});

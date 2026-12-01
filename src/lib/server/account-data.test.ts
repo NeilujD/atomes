@@ -17,6 +17,7 @@ import { makeInvite } from './invites';
 import { readerOf, sessionCookie, signInAs } from './auth';
 import { createAuthStore, type AuthStore } from './auth-store';
 import { createLibraryStore, type LibraryStore } from './library-store';
+import { createPushSubscriptions, type PushSubscriptions } from './push';
 import { openDatabase } from './migrate';
 import { authSteps, librarySteps } from './migrations';
 import { secretBox } from './secret-box';
@@ -40,6 +41,7 @@ let auth: AuthStore;
 let library: LibraryStore;
 let sharing: Sharing;
 let catalog: Catalog;
+let push: PushSubscriptions;
 // The reader's public repo on their PDS: none until a test gives one.
 let repoOf: RepoAccess['repoOf'];
 
@@ -51,6 +53,7 @@ function open() {
   catalog = createCatalog({ file: join(dir, 'catalog.sqlite'), fetch: () => Promise.reject(new TypeError('offline')), host: 'catalog.test', accounts });
   auth = createAuthStore({ db: openDatabase(join(dir, 'auth.sqlite'), authSteps(accounts)), box: secretBox(randomBytes(32)) });
   library = createLibraryStore(openDatabase(file, librarySteps));
+  push = createPushSubscriptions(openDatabase(file, librarySteps));
   sharing = createSharing({ db: openDatabase(file, librarySteps), library, access, didOf: (account) => accounts.identitiesOf(account).did });
 }
 
@@ -84,6 +87,7 @@ function request(cookie: string, method: string, path: string): Promise<Response
     auth,
     revoke: () => Promise.resolve(),
     catalog,
+    push,
   });
 }
 
@@ -131,8 +135,8 @@ function rowsHolding(values: readonly string[]): string[] {
 }
 
 // What alice has on the instance: the Invite she signed up with, records,
-// Shared choices, an email address, an OAuth session, a Series Correction and
-// a Release Report.
+// Shared choices, an email address, an OAuth session, a Series Correction,
+// a Release Report, and the push subscription of a device with a push sent.
 async function aliceEverywhere() {
   const invites = new DatabaseSync(join(dir, 'library.sqlite'));
   const { token: invite } = makeInvite(invites);
@@ -160,6 +164,8 @@ async function aliceEverywhere() {
     .prepare("insert into release_report (account, kind, anchor, volume, isbn, day, reported_at) values (?, 'announced', '9782723478991', 57, null, '2027-01-20', '2026-11-30T10:00:00.000Z')")
     .run(account);
   corrections.close();
+  push.save(account, { endpoint: 'https://fcm.googleapis.com/fcm/send/alice', p256dh: 'p', auth: 'a', device: 'Phone', language: 'en' }, '2026-11-30');
+  push.markSent(account, ['9782723478991'], '2026-11-30');
   expect(rowsHolding([account, email, alice]).length).toBeGreaterThan(0);
   return { a, b, account, email, invite };
 }

@@ -214,5 +214,29 @@ const libraryV9: Step = (db) =>
     insert into launch_day (feature, day) values ('new-volumes', date('now'));
   `);
 
-export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8, libraryV9];
+// Web Push (ADR 0023, push.ts): the subscription of each device that turned
+// New Volume alerts on, with the language of its push text (the instance
+// keeps no Account language), and the New Volumes a push already listed.
+// Not reader records: they stay out of the export.
+const libraryV10: Step = (db) =>
+  db.exec(`
+    create table push_subscription (
+      account text not null,
+      endpoint text not null,
+      p256dh text not null,
+      auth text not null,
+      device text not null,
+      language text not null,
+      created_day text not null,
+      primary key (account, endpoint)
+    );
+    create table push_sent (
+      account text not null,
+      volume text not null,
+      day text not null,
+      primary key (account, volume)
+    );
+  `);
+
+export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8, libraryV9, libraryV10];
 export const authSteps = (accounts: { ofDid(did: Did): AccountId }): readonly Step[] => [authV0, authV1(accounts), authV2];

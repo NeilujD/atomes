@@ -47,9 +47,9 @@ async function setup() {
   closing.push(catalog, db);
   for (const isbn of [shibaInuRooms1, rappa1]) expect(await catalog.lookup(isbn)).toHaveProperty('found');
   const log = createWatchLog(db);
-  const watch = (at: string, options: { day?: string; fetch?: SourceFetch } = {}) => {
+  const watch = (at: string, options: { day?: string; fetch?: SourceFetch; push?: (today: string) => Promise<number> } = {}) => {
     clock = new Date(at);
-    return runWatch({ catalog, log, fetch: options.fetch ?? recordedFetch().fetch, now }, options);
+    return runWatch({ catalog, log, fetch: options.fetch ?? recordedFetch().fetch, now, push: options.push }, options);
   };
   const at = (time: string) => (clock = new Date(time));
   return { catalog, log, watch, at };
@@ -162,6 +162,35 @@ describe('the days a run asks', () => {
     await watch('2026-10-22T03:00:00Z', { fetch: bnfDown });
 
     expect(log.last()).toMatchObject({ days: ['2026-10-21'], records: 0, editions: 0, error: 'catalogue.bnf.fr answered HTTP 503' });
+  });
+});
+
+// The push step (ADR 0023, src/lib/server/push.ts): after the Catalog step and
+// the Release Reports, so tonight's Editions and confirmations are in it.
+describe('the pushes of a run', () => {
+  test('the run log counts the pushes, sent after the Editions are stored', async () => {
+    const { catalog, log, watch } = await setup();
+    const stored: (string | undefined)[] = [];
+    const push = async (today: string) => {
+      stored.push(today, volume(await lineOf(catalog, rappa1), rappa2)?.isbn);
+      return 2;
+    };
+
+    const run = await watch('2026-11-28T03:00:00Z', { push });
+
+    expect(stored).toEqual(['2026-11-28', rappa2]);
+    expect(run.pushes).toBe(2);
+    expect(log.last()).toMatchObject({ pushes: 2, error: null });
+  });
+
+  test('no push when BnF failed: the next run sends them', async () => {
+    const { log, watch } = await setup();
+    let asked = 0;
+
+    await watch('2026-11-28T03:00:00Z', { fetch: recordedFetch(['catalogue.bnf.fr']).fetch, push: () => Promise.resolve(++asked) });
+
+    expect(asked).toBe(0);
+    expect(log.last()).toMatchObject({ pushes: 0 });
   });
 });
 

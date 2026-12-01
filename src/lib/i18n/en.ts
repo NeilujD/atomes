@@ -218,6 +218,16 @@ What this instance keeps: ${privacy}`,
   'settings.your-data': 'Your data',
   'settings.reading': 'Your reading',
   'settings.statistics-hint': 'What you read and added, by month and by year.',
+  // New Volume alerts on this device (ADR 0023, src/lib/push/device.ts).
+  'settings.alerts': 'New Volume alerts',
+  'settings.alerts-device': 'New Volume alerts on this device',
+  'settings.alerts-hint': 'One notification a night at most, with the New Volumes of the Series you follow.',
+  'settings.alerts-denied': 'This browser blocks notifications from Atomes. Allow them in its settings, then turn this on again.',
+  'settings.alerts-failed': 'Alerts could not be turned on here. Try again later.',
+  'settings.alerts-unsupported': 'This browser cannot show alerts.',
+  'settings.alerts-home-screen': 'Add to Home Screen',
+  'settings.alerts-home-screen-hint':
+    'On iPhone and iPad, alerts work only in the app on the Home Screen: tap Share, then Add to Home Screen, and open Atomes from there.',
   'settings.privacy': 'Privacy notice',
   'settings.privacy-hint': 'What this instance keeps, who can read it, and your rights.',
   'settings.export': 'Export my Library',
@@ -530,6 +540,10 @@ What this instance keeps: ${privacy}`,
   'new.as-of': (day: string) => `As of ${day}`,
   'new.empty': 'No New or Upcoming Volume in the Series you follow for now.',
   'new.offline': 'No connection, and this device has no list of New Volumes yet.',
+  // The push of the nightly watch (src/lib/server/push.ts, ADR 0023): its text, in the device's language.
+  'push.title': (count: number) => (count === 1 ? 'New Volume' : `${count} New Volumes`),
+  'push.volume': (series: string, volume: number) => `${series} · Volume ${volume}`,
+  'push.more': (count: number) => `and ${count} more`,
   // Release Reports (ADR 0023)
   'report.new': 'Report a Volume',
   'report.list': 'Upcoming and reported Volumes',
@@ -843,6 +857,12 @@ What this instance keeps: ${privacy}`,
   // Draft (Rybbit audience measurement): to be approved by the owner, with the new date.
   'privacy.processor-analytics': (host: string) =>
     `To see how the instance is used, ${host} counts the visits with Rybbit: for each page, its address and title, the page you came from, your screen size, your language and your country. It sets no cookie, does not keep your IP address, and never learns your Account.`,
+  // Web Push (ADR 0023, CORE-214): draft, to be approved by the owner with the new date.
+  'privacy.push-heading': 'New Volume alerts',
+  'privacy.push':
+    'When you turn on New Volume alerts on a device, the instance keeps for that device: the push address its browser gives, the keys that encrypt the alerts, a short device name (such as "Safari on iPhone"), its language and the day you turned them on. It also keeps which New Volumes an alert already listed. It deletes all of this when you turn the alerts off, sign out on that device or delete your Account, and when the push service says the address no longer works. None of it is in the export of your Library.',
+  'privacy.push-services':
+    'Each alert goes through the push service of your browser: Apple for Safari, Google for Chrome and most Android browsers, Mozilla for Firefox, Microsoft for Edge on Windows. That push service learns that your device gets a message from this instance, and when; it cannot read the message, which is encrypted for your device.',
   'privacy.shared-heading': 'What you share',
   'privacy.shared':
     'Shared records (Reading Statuses, Followed Series, Labels) go to your AT Protocol account, where anyone can read them, with no Atomes account, and see that they are yours. Other apps of the AT Protocol network can copy them. When you stop sharing, Atomes deletes them from your AT Protocol account, but it cannot delete those copies. Nothing is Shared until you turn it on. Copies, Loans and To Buy are never Shared.',
@@ -854,7 +874,7 @@ What this instance keeps: ${privacy}`,
     'In Settings, "Export my Library" gives one JSON file with every record of your Library, which any AT Protocol app can read. "Delete my account" removes your Library, your sharing choices, your Account and your sessions from the instance, and your Shared records from your AT Protocol account.',
   'privacy.rights-backups': 'The encrypted backups still hold it for up to 30 days.',
   'privacy.requests': 'For any other request, write to the contact above.',
-  'privacy.updated': 'Last change: 27 November 2026.',
+  'privacy.updated': 'Last change: 1 December 2026.',
   // Legal notice (src/pages/legal.astro, CORE-160), approved by the owner on
   // 2026-11-19 (CORE-162). A change to it needs the owner's approval and a new date.
   'legal.title': 'Legal notice',

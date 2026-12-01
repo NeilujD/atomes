@@ -2,14 +2,15 @@
 // shows out. Pure: no Space, no network, so every rule here is tested alone.
 import type { Edition } from '../catalog/catalog';
 import type { LineName } from '../catalog/lines';
-import { coverUrl } from '../catalog/client';
-import { bcp47 } from '../catalog/languages';
-import { pageLanguage, translator, type Language } from '../i18n/i18n';
+import { coverUrl } from '../catalog/client.ts';
+import { bcp47 } from '../catalog/languages.ts';
+import { pageLanguage, translator, type Language } from '../i18n/i18n.ts';
 import type { Copy } from './copy';
-import { dayOf, storedDay } from './day';
+import { dayOf, storedDay } from './day.ts';
 import type { Follow } from './follow';
 import type { Loan } from './loan';
-import { statuses, type ReadingStatus, type Status } from './reading-status';
+import type { ReadingStatus } from './reading-status';
+import { statuses, type Status } from './statuses.ts';
 import type { Saved } from './records';
 import type { ToBuy } from './to-buy';
 

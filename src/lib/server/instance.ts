@@ -14,6 +14,7 @@ import { devOutbox, smtpSender, type SendMail } from './mail';
 import { openDatabase, openFile } from './migrate';
 import { authSteps, librarySteps } from './migrations';
 import { createOAuthClient, oauthPort, repoAccess } from './oauth';
+import { createPushSubscriptions, type PushSubscriptions } from './push';
 import { createRoles, type Roles } from './roles';
 import { secretBox } from './secret-box';
 import { settings } from './settings';
@@ -23,6 +24,7 @@ import { createSignInCodes } from './sign-in-codes';
 let library: LibraryStore | undefined;
 let accounts: Accounts | undefined;
 let roles: Roles | undefined;
+let push: PushSubscriptions | undefined;
 let sharing: Promise<Sharing> | undefined;
 let auth: Promise<AuthDeps & { client: NodeOAuthClient }> | undefined;
 let migrated: string | undefined;
@@ -68,6 +70,12 @@ export function accountStore(): Accounts {
 export function roleStore(): Roles {
   roles ??= createRoles(open('library.sqlite'));
   return roles;
+}
+
+// The push subscriptions of the devices (ADR 0023), in `library.sqlite`.
+export function pushSubscriptions(): PushSubscriptions {
+  push ??= createPushSubscriptions(open('library.sqlite'));
+  return push;
 }
 
 // A new connection to `library.sqlite`, for a store of another module (admin-instance.ts).

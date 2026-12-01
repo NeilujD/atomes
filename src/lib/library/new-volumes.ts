@@ -1,15 +1,18 @@
 // New and Upcoming Volumes (glossary, ADR 0023): what the New & upcoming
 // screen, the Home section and the To Buy mark show. The server computes them
 // from the Library it stores (src/lib/server/new-volumes-api.ts, ADR 0012);
-// the device keeps the last answer (new-list.ts). Pure: no Space, no network.
+// the device keeps the last answer (new-list.ts); the nightly watch pushes
+// them (src/lib/server/push.ts). Pure: no Space, no network.
+// Node runs it in the Docker image with type stripping alone (scripts/watch.ts):
+// no import outside `node:` and relative `.ts` files that follow the same rule.
 import type { Edition } from '../catalog/catalog';
-import { coverUrl } from '../catalog/client';
-import { isUpcoming } from '../catalog/release';
-import { compareText, type Language } from '../i18n/i18n';
+import { coverUrl } from '../catalog/client.ts';
+import { isUpcoming } from '../catalog/release.ts';
+import { compareText, type Language } from '../i18n/i18n.ts';
 import type { Follow } from './follow';
 import type { Library } from './model';
 import type { Reported } from './release-reports';
-import { notOwnedVolumes, type EditionLines } from './series';
+import { notOwnedVolumes, type EditionLines } from './series.ts';
 
 // One row of the screen.
 export interface ListedVolume {

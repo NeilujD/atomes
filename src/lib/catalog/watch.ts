@@ -2,7 +2,7 @@
 // records BnF made that day, whose Editions the Catalog stores when they join
 // an Edition Line it has. `scripts/watch.ts` runs it once a night. Each run is
 // logged in `watch_run` of the Catalog file (start, end, days asked, records,
-// Editions, error), for the admin panel.
+// Editions, pushes, error), for the admin panel.
 // Node runs it in the Docker image with type stripping alone: no import
 // outside `node:` and relative `.ts` files that follow the same rule.
 import type { DatabaseSync } from 'node:sqlite';
@@ -22,6 +22,8 @@ export interface WatchRun {
   // Unconfirmed ones deleted after 60 days.
   confirmed: number;
   expired: number;
+  // The Web Pushes sent (ADR 0023): none when the instance has no push keys.
+  pushes: number;
   // Set when a source failed: the next nightly run asks these days again.
   error?: string;
 }
@@ -34,6 +36,7 @@ export interface LoggedRun {
   manual: boolean;
   records: number | null;
   editions: number | null;
+  pushes: number | null;
   error: string | null;
 }
 
@@ -41,7 +44,7 @@ export interface WatchLog {
   // The last day a nightly run asked with success; a manual run (`--day`) does not count.
   lastDay(): string | undefined;
   start(run: { startedAt: string; days: string[]; manual: boolean }): number;
-  finish(id: number, run: { finishedAt: string; records: number; editions: number; error?: string }): void;
+  finish(id: number, run: { finishedAt: string; records: number; editions: number; pushes: number; error?: string }): void;
   // The latest run; one with no `finishedAt` stopped before its end.
   last(): LoggedRun | undefined;
 }
@@ -62,12 +65,28 @@ export function createWatchLog(db: DatabaseSync): WatchLog {
       const result = db.prepare('insert into watch_run (started_at, days, manual) values (?, ?, ?)').run(startedAt, JSON.stringify(days), Number(manual));
       return Number(result.lastInsertRowid);
     },
-    finish(id, { finishedAt, records, editions, error }) {
-      db.prepare('update watch_run set finished_at = ?, records = ?, editions = ?, error = ? where id = ?').run(finishedAt, records, editions, error ?? null, id);
+    finish(id, { finishedAt, records, editions, pushes, error }) {
+      db.prepare('update watch_run set finished_at = ?, records = ?, editions = ?, pushes = ?, error = ? where id = ?').run(
+        finishedAt,
+        records,
+        editions,
+        pushes,
+        error ?? null,
+        id,
+      );
     },
     last() {
       const row = db.prepare('select * from watch_run order by id desc limit 1').get() as
-        | { started_at: string; finished_at: string | null; days: string; manual: number; records: number | null; editions: number | null; error: string | null }
+        | {
+            started_at: string;
+            finished_at: string | null;
+            days: string;
+            manual: number;
+            records: number | null;
+            editions: number | null;
+            pushes: number | null;
+            error: string | null;
+          }
         | undefined;
       return (
         row && {
@@ -77,6 +96,7 @@ export function createWatchLog(db: DatabaseSync): WatchLog {
           manual: row.manual === 1,
           records: row.records,
           editions: row.editions,
+          pushes: row.pushes,
           error: row.error,
         }
       );
@@ -97,17 +117,19 @@ export function watchDays(lastDay: string | undefined, today: string): string[] 
 }
 
 // One run, step by step (ADR 0023): the Catalog step, then the Release
-// Reports (confirm, then delete the Unconfirmed ones after 60 days). Later
-// steps (New Volumes, pushes) come after them, in this order. `day`: only that day
+// Reports (confirm, then delete the Unconfirmed ones after 60 days), then the
+// pushes: `push` computes the New Volumes of each Account with a push
+// subscription and sends them (src/lib/server/push.ts); none with no push
+// keys. When BnF fails, no push: the next run sends them. `day`: only that day
 // (`YYYY-MM-DD`), a manual run that leaves the next nightly run unchanged.
 export async function runWatch(
-  deps: { catalog: Catalog; log: WatchLog; fetch: SourceFetch; now: () => Date },
+  deps: { catalog: Catalog; log: WatchLog; fetch: SourceFetch; now: () => Date; push?: (today: string) => Promise<number> },
   options: { day?: string } = {},
 ): Promise<WatchRun> {
   const { catalog, log, fetch, now } = deps;
   const days = options.day ? [options.day] : watchDays(log.lastDay(), dayOf(now()));
   const id = log.start({ startedAt: now().toISOString(), days, manual: options.day !== undefined });
-  const run: WatchRun = { days, records: 0, editions: [], confirmed: 0, expired: 0 };
+  const run: WatchRun = { days, records: 0, editions: [], confirmed: 0, expired: 0, pushes: 0 };
   try {
     for (const day of days) {
       const { records, listed } = await bnfCreated(fetch, day);
@@ -120,9 +142,10 @@ export async function runWatch(
       today,
     );
     run.expired = catalog.reports.expire(today);
+    if (deps.push) run.pushes = await deps.push(today);
   } catch (error) {
     run.error = error instanceof Error ? error.message : String(error);
   }
-  log.finish(id, { finishedAt: now().toISOString(), records: run.records, editions: run.editions.length, error: run.error });
+  log.finish(id, { finishedAt: now().toISOString(), records: run.records, editions: run.editions.length, pushes: run.pushes, error: run.error });
   return run;
 }

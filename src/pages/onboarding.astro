@@ -150,6 +150,7 @@ const steppers = [
   import { lineName } from '../lib/catalog/lines';
   import { lineLabel, type Library } from '../lib/library/model';
   import { notNow } from '../lib/library/not-now';
+  import { offerAlerts, pushKey } from '../lib/push/device';
   import {
     answer,
     onboardingSave,
@@ -384,8 +385,15 @@ const steppers = [
     if (onboarding) render(onboarding);
   });
 
+  // New Volume alerts (ADR 0023): the VAPID key of the instance, known before
+  // a tap, since the permission prompt needs the tap. None: no push here.
+  let alertsKey: string | null = null;
+  void pushKey((input, init) => fetch(input, init)).then((key) => (alertsKey = key));
+  const offer = () => offerAlerts((input, init) => fetch(input, init), alertsKey, localStorage);
+
   followSwitch.addEventListener('change', () => {
     choices = { ...choices, follow: followSwitch.checked };
+    if (followSwitch.checked) offer();
   });
 
   // "Do you own Volumes 1–N?": the answer sets the range, then the ranges and the tiles show.
@@ -499,6 +507,8 @@ const steppers = [
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    // The switch is on from the start: saving with it on asks too, once per device.
+    if (onboarding && choices.follow) offer();
     if (onboarding) void save(onboarding);
   });
 

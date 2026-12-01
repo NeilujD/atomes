@@ -104,3 +104,35 @@ async function networkFirst(event, cacheName, fallback, key = event.request) {
     return (await cache.match(key)) ?? (fallback && (await cache.match(fallback))) ?? Response.error();
   }
 }
+
+// New Volume alerts (ADR 0023): the nightly watch sends one push a night,
+// whose text the server wrote in the device's language (src/lib/server/push.ts).
+// Every push shows a notification (`userVisibleOnly`).
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    // Not JSON: the notification still shows, with the app name.
+  }
+  const { title = 'Atomes', body = '', url = '/new' } = message;
+  event.waitUntil(self.registration.showNotification(title, { body, icon: '/icons/atomes-icon-192.png', tag: 'new-volumes', data: { url } }));
+});
+
+// A tap opens New & upcoming: in an open window of the app, else a new one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = new URL(event.notification.data?.url ?? '/new', self.location.origin);
+  const target = path.origin === self.location.origin ? path.href : new URL('/new', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((each) => new URL(each.url).origin === self.location.origin);
+      if (!open) return self.clients.openWindow(target);
+      // A window the worker does not control cannot navigate: a new one then.
+      return open
+        .focus()
+        .then((focused) => focused.navigate(target))
+        .catch(() => self.clients.openWindow(target));
+    }),
+  );
+});

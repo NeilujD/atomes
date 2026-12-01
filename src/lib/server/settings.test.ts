@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { appEnvironment, landingPage, publicOrigin, readSettings, rybbit, SettingsError } from './settings';
+import { appEnvironment, landingPage, publicOrigin, push, readSettings, rybbit, SettingsError } from './settings';
+import { makePushKeys } from './web-push';
 
 const sessionKey = Buffer.alloc(32, 7).toString('base64');
 const privateJwk = JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'private-part-of-the-key', kid: 'key-1' });
@@ -244,6 +245,42 @@ describe('RYBBIT_SCRIPT_URL and RYBBIT_SITE_ID', () => {
   ])('a start refuses %s, and the pages load no script', (_, env, problems) => {
     expect(problemsOf({ ...local, ...env })).toEqual(problems);
     expect(rybbit(env)).toBeUndefined();
+  });
+});
+
+// Web Push (ADR 0023): optional, a pair of VAPID keys (scripts/push-keys.ts).
+describe('PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY', () => {
+  const keys = makePushKeys();
+  const other = makePushKeys();
+  const pair = { PUSH_PUBLIC_KEY: ` ${keys.publicKey} `, PUSH_PRIVATE_KEY: ` ${keys.privateKey} ` };
+  const together = 'PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY go together: set both, or neither (bun scripts/push-keys.ts makes them).';
+  const wrong = 'PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY must be a pair that bun scripts/push-keys.ts made: two base64url P-256 keys, the public one of the private one.';
+
+  test('both keys: push is on', () => {
+    expect(problemsOf({ ...local, ...pair })).toEqual([]);
+    expect(push(pair)).toEqual(keys);
+  });
+
+  test('no keys: push is off, and the start goes on', () => {
+    expect(problemsOf(local)).toEqual([]);
+    expect(push({})).toBeUndefined();
+  });
+
+  test.each([
+    ['only the public key', { PUSH_PUBLIC_KEY: keys.publicKey }, [together]],
+    ['only the private key', { PUSH_PRIVATE_KEY: keys.privateKey }, [together]],
+    ['a malformed public key', { PUSH_PUBLIC_KEY: 'not-a-key', PUSH_PRIVATE_KEY: keys.privateKey }, [wrong]],
+    ['a private key of the wrong length', { PUSH_PUBLIC_KEY: keys.publicKey, PUSH_PRIVATE_KEY: Buffer.alloc(31, 1).toString('base64url') }, [wrong]],
+    ['two keys of different pairs', { PUSH_PUBLIC_KEY: keys.publicKey, PUSH_PRIVATE_KEY: other.privateKey }, [wrong]],
+  ])('a start refuses %s, and push stays off', (_, env, problems) => {
+    expect(problemsOf({ ...local, ...env })).toEqual(problems);
+    expect(push(env)).toBeUndefined();
+  });
+
+  test('the message never holds the private key', () => {
+    const [problem] = problemsOf({ ...local, PUSH_PUBLIC_KEY: keys.publicKey, PUSH_PRIVATE_KEY: other.privateKey });
+
+    expect(problem).not.toContain(other.privateKey);
   });
 });
 
