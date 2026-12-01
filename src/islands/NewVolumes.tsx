@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { reportNetwork } from '../lib/connection';
 import { pageLanguage, t } from '../lib/i18n/i18n';
+import { releaseDayText } from '../lib/library/day';
 import { listFollows, saveFollow } from '../lib/library/follow';
 import { savedText } from '../lib/library/library';
 import { bookHref } from '../lib/library/model';
@@ -59,7 +60,7 @@ export function NewVolumes({ sources }: { sources: Sources }) {
   async function dismiss(item: ListedVolume) {
     const own = space.current;
     if (!own || !shown || saving) return;
-    setSaving(item.isbn);
+    setSaving(keyOf(item));
     try {
       const follow = (await listFollows(own)).records.find(({ rkey }) => rkey === item.follow);
       if (!follow) return;
@@ -94,12 +95,12 @@ export function NewVolumes({ sources }: { sources: Sources }) {
       {list.new.length > 0 && (
         <Group id="new-volumes-new" title={t('new.new')}>
           {list.new.map((item) => (
-            <Row key={item.isbn} item={item} day={item.releaseDay ? dayText(item.releaseDay) : item.year ? String(item.year) : ''}>
+            <Row key={keyOf(item)} item={item} day={item.releaseDay ? dayText(item.releaseDay) : item.year ? String(item.year) : ''}>
               <button
                 class="button button-quiet new-volumes-dismiss"
                 type="button"
-                aria-describedby={`new-${item.isbn}`}
-                aria-busy={saving === item.isbn ? 'true' : undefined}
+                aria-describedby={`new-${keyOf(item)}`}
+                aria-busy={saving === keyOf(item) ? 'true' : undefined}
                 disabled={saving !== undefined}
                 onClick={() => void dismiss(item)}
               >
@@ -112,7 +113,7 @@ export function NewVolumes({ sources }: { sources: Sources }) {
       {list.upcoming.length > 0 && (
         <Group id="new-volumes-upcoming" title={t('new.upcoming')}>
           {list.upcoming.map((item) => (
-            <Row key={item.isbn} item={item} day={item.releaseDay ? dayText(item.releaseDay) : t('new.date-not-known')} />
+            <Row key={keyOf(item)} item={item} day={item.releaseDay ? dayText(item.releaseDay) : t('new.date-not-known')} />
           ))}
         </Group>
       )}
@@ -121,7 +122,7 @@ export function NewVolumes({ sources }: { sources: Sources }) {
 }
 
 // A release day (`YYYY-MM-DD`), as the page language writes it.
-const dayText = (day: string) => new Intl.DateTimeFormat(pageLanguage(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+const dayText = (day: string) => releaseDayText(day, pageLanguage());
 
 function AsOf({ at }: { at: string }) {
   return <p class="new-volumes-as-of">{t('new.as-of', new Intl.DateTimeFormat(pageLanguage(), { dateStyle: 'medium' }).format(new Date(at)))}</p>;
@@ -148,17 +149,33 @@ function Group({ id, title, children }: { id: string; title: string; children: C
   );
 }
 
+// A row: by its ISBN, else (an "Announced" Release Report with no ISBN) by its follow and Volume.
+const keyOf = (item: ListedVolume) => item.isbn ?? `${item.follow}-${item.volume}`;
+
 // The link covers the row (new-volumes.astro styles); Dismiss sits over it.
+// A Volume with no ISBN has no Book page: its text is not a link.
 function Row({ item, day, children }: { item: ListedVolume; day: string; children?: ComponentChildren }) {
   const volume = t('book.volume', item.volume);
+  const text = (
+    <>
+      <span class="new-volumes-series">{item.series}</span>
+      <span class="new-volumes-volume">{volume}</span>
+      {day && <span class="new-volumes-day">{day}</span>}
+      {item.unconfirmed && <span class="chip new-volumes-unconfirmed">{t('report.unconfirmed')}</span>}
+    </>
+  );
   return (
     <li class="new-volumes-item">
       <Cover class="new-volumes-cover" src={item.cover} title={item.title} series={item.series} volumeTitle={null} volume={volume} />
-      <a class="new-volumes-text" id={`new-${item.isbn}`} href={bookHref(item.work, item.isbn)}>
-        <span class="new-volumes-series">{item.series}</span>
-        <span class="new-volumes-volume">{volume}</span>
-        {day && <span class="new-volumes-day">{day}</span>}
-      </a>
+      {item.work && item.isbn ? (
+        <a class="new-volumes-text" id={`new-${keyOf(item)}`} href={bookHref(item.work, item.isbn)}>
+          {text}
+        </a>
+      ) : (
+        <span class="new-volumes-text" id={`new-${keyOf(item)}`}>
+          {text}
+        </span>
+      )}
       {children}
     </li>
   );

@@ -18,3 +18,8 @@ export function dateFieldValue(stored: string | undefined): string {
 export function storedDay(value: string): string | undefined {
   return value ? `${value}T00:00:00.000Z` : undefined;
 }
+
+// A release day (`YYYY-MM-DD`), as `language` writes it (New & upcoming, Release Reports).
+export function releaseDayText(day: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+}

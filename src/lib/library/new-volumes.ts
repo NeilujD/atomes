@@ -8,13 +8,15 @@ import { isUpcoming } from '../catalog/release';
 import { compareText, type Language } from '../i18n/i18n';
 import type { Follow } from './follow';
 import type { Library } from './model';
+import type { Reported } from './release-reports';
 import { notOwnedVolumes, type EditionLines } from './series';
 
 // One row of the screen.
 export interface ListedVolume {
-  isbn: string;
-  // Its Work, for the Book page.
-  work: string;
+  // None for a Volume only an "Announced" Release Report with no ISBN knows.
+  isbn: string | null;
+  // Its Work, for the Book page; none with no ISBN.
+  work: string | null;
   title: string;
   series: string;
   volume: number;
@@ -25,6 +27,8 @@ export interface ListedVolume {
   year: number | null;
   // A path on the Atomes server.
   cover: string | null;
+  // Only the reader's own Unconfirmed Release Report says it (ADR 0023).
+  unconfirmed?: true;
 }
 
 export interface NewAndUpcoming {
@@ -36,7 +40,8 @@ export interface NewAndUpcoming {
   upcoming: ListedVolume[];
 }
 
-// `lines`: the followed Edition Lines, by anchor ISBN. `launchDay`
+// `lines`: the followed Edition Lines, by anchor ISBN, with the Release
+// Reports the reader may see laid over them (release-reports.ts). `launchDay`
 // (`YYYY-MM-DD`): the day this instance started to compute New Volumes, for a
 // follow with no `since`, so existing readers get no flood of old Volumes.
 export function newAndUpcoming(library: Library, lines: EditionLines, options: { launchDay: string; now: Date; language: Language }): NewAndUpcoming {
@@ -74,10 +79,10 @@ function isNew(edition: Edition, follow: Follow, launchDay: string): boolean {
   return !(follow.dismissed ?? []).includes(String(edition.volume));
 }
 
-function row(edition: Edition, follow: string): ListedVolume {
+function row(edition: Reported, follow: string): ListedVolume {
   return {
-    isbn: edition.isbn,
-    work: edition.work.id,
+    isbn: edition.isbn || null,
+    work: edition.isbn ? edition.work.id : null,
     title: edition.title,
     series: edition.series?.title ?? edition.title,
     volume: edition.volume ?? 0,
@@ -85,7 +90,14 @@ function row(edition: Edition, follow: string): ListedVolume {
     releaseDay: edition.releaseDay ?? null,
     year: edition.year ?? null,
     cover: coverUrl(edition),
+    ...(edition.unconfirmed ? { unconfirmed: true as const } : {}),
   };
+}
+
+// The New Volumes a push lists: never one that only an Unconfirmed Release
+// Report says (ADR 0023).
+export function pushed(list: NewAndUpcoming): ListedVolume[] {
+  return list.new.filter(({ unconfirmed }) => !unconfirmed);
 }
 
 // Dismiss (glossary): the Volume is no longer New for the reader, on every device.

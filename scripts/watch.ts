@@ -1,6 +1,7 @@
 // The nightly watch (ADR 0023): asks BnF for the records it made on each day
 // since the last successful run (at most 7 days), stores in the Catalog the
-// Editions that join an Edition Line it has, and logs the run in
+// Editions that join an Edition Line it has, confirms the Release Reports
+// they match, deletes the Unconfirmed ones after 60 days, and logs the run in
 // catalog.sqlite (src/lib/catalog/watch.ts). A scheduled task runs it once a
 // night: a Coolify Scheduled Task (docs/staging-coolify.md), cron elsewhere
 // (README). `node scripts/watch.ts` in the Docker image, which has Node and
@@ -63,6 +64,6 @@ catalog.close();
 db!.close();
 
 const days = run.days.length ? run.days.join(', ') : 'none (the last run asked them)';
-const summary = `days ${days}; ${run.records} BnF records; ${run.editions.length} Editions stored or updated`;
+const summary = `days ${days}; ${run.records} BnF records; ${run.editions.length} Editions stored or updated; ${run.confirmed} Release Reports confirmed, ${run.expired} deleted after 60 days`;
 if (run.error) stop(`Watch run failed: ${run.error} (${summary}). The next nightly run asks these days again.`);
 console.log(`Watch run done: ${summary}.`);

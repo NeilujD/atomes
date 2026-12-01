@@ -18,6 +18,10 @@ export interface WatchRun {
   // The BnF records read, and the Editions the Catalog stored or updated.
   records: number;
   editions: Edition[];
+  // Release Reports (ADR 0023): those these Editions confirmed, and the
+  // Unconfirmed ones deleted after 60 days.
+  confirmed: number;
+  expired: number;
   // Set when a source failed: the next nightly run asks these days again.
   error?: string;
 }
@@ -92,8 +96,9 @@ export function watchDays(lastDay: string | undefined, today: string): string[] 
   return days;
 }
 
-// One run, step by step. Later steps (Release Reports, New Volumes, pushes)
-// come after the Catalog step, in this order (ADR 0023). `day`: only that day
+// One run, step by step (ADR 0023): the Catalog step, then the Release
+// Reports (confirm, then delete the Unconfirmed ones after 60 days). Later
+// steps (New Volumes, pushes) come after them, in this order. `day`: only that day
 // (`YYYY-MM-DD`), a manual run that leaves the next nightly run unchanged.
 export async function runWatch(
   deps: { catalog: Catalog; log: WatchLog; fetch: SourceFetch; now: () => Date },
@@ -102,13 +107,19 @@ export async function runWatch(
   const { catalog, log, fetch, now } = deps;
   const days = options.day ? [options.day] : watchDays(log.lastDay(), dayOf(now()));
   const id = log.start({ startedAt: now().toISOString(), days, manual: options.day !== undefined });
-  const run: WatchRun = { days, records: 0, editions: [] };
+  const run: WatchRun = { days, records: 0, editions: [], confirmed: 0, expired: 0 };
   try {
     for (const day of days) {
       const { records, listed } = await bnfCreated(fetch, day);
       run.records += records;
       run.editions.push(...(await catalog.watched(listed)));
     }
+    const today = dayOf(now());
+    run.confirmed = catalog.reports.confirm(
+      run.editions.map(({ isbn }) => isbn),
+      today,
+    );
+    run.expired = catalog.reports.expire(today);
   } catch (error) {
     run.error = error instanceof Error ? error.message : String(error);
   }

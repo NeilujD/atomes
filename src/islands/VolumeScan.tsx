@@ -10,8 +10,8 @@ import { correctEdition, lookupEdition, refreshCorrected, uncorrectEdition } fro
 import { t } from '../lib/i18n/i18n';
 import { readIsbn } from '../lib/library/ids';
 import { isNetworkFailure } from '../lib/network';
-import { cameraProblem, loadReader, openCamera, watchBarcodes } from '../lib/scan/barcode';
 import { toast } from '../lib/toast';
+import { IsbnCamera, useIsbnCamera } from './IsbnCamera';
 
 export interface VolumeScanSources {
   lookup: typeof lookupEdition;
@@ -44,79 +44,28 @@ export interface VolumeScanProps {
   sources?: VolumeScanSources;
 }
 
-type Camera = 'off' | 'starting' | 'looking';
-
 export function VolumeScan({ volume, anchor, onChanged, onClose, sources = liveVolumeScan }: VolumeScanProps) {
   const sheet = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  // Aborted when the camera stops, for any reason (a book read, the sheet closed).
-  const scanning = useRef(new AbortController());
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [camera, setCamera] = useState<Camera>('off');
+  // As on Check a book: the first good ISBN read is sent.
+  const { camera, video, scan, stop: stopCamera } = useIsbnCamera({
+    onIsbn: (isbn) => {
+      setTyped(isbn);
+      void send(isbn);
+    },
+    onMisread: setProblem,
+    onFailed: (reason) => {
+      setProblem(reason);
+      field.current?.focus();
+    },
+  });
 
   useEffect(() => {
     sheet.current?.showModal();
-    return () => scanning.current.abort();
   }, []);
-
-  function stopCamera() {
-    scanning.current.abort();
-    setCamera('off');
-  }
-
-  function typeInstead(reason: string) {
-    stopCamera();
-    setProblem(reason);
-    field.current?.focus();
-  }
-
-  // As on Check a book: the first good ISBN read is sent.
-  async function scan() {
-    setProblem(undefined);
-    scanning.current.abort();
-    const controller = new AbortController();
-    scanning.current = controller;
-    const { signal } = controller;
-    setCamera('starting');
-    let stream: MediaStream;
-    try {
-      stream = await openCamera();
-    } catch (error) {
-      return typeInstead(t(`camera.${cameraProblem(error)}`));
-    }
-    const stop = () => stream.getTracks().forEach((track) => track.stop());
-    if (signal.aborted) return stop();
-    signal.addEventListener('abort', stop);
-    const shown = video.current!;
-    shown.srcObject = stream;
-    signal.addEventListener('abort', () => (shown.srcObject = null));
-    try {
-      await shown.play();
-      await loadReader();
-      if (signal.aborted) return;
-      setCamera('looking');
-      await watchBarcodes(shown, found, signal);
-    } catch {
-      if (!signal.aborted) typeInstead(t('scan.no-barcodes'));
-    }
-  }
-
-  // A wrong check digit is a misread: keep reading without a word.
-  function found(text: string): boolean {
-    const read = readIsbn(text);
-    if (!('isbn' in read)) {
-      if (read.problem !== 'check-digit') setProblem(t(`isbn.${read.problem}`));
-      return false;
-    }
-    navigator.vibrate?.(40);
-    stopCamera();
-    setTyped(read.isbn);
-    void send(read.isbn);
-    return true;
-  }
 
   function submit(event: Event) {
     event.preventDefault();
@@ -174,21 +123,15 @@ export function VolumeScan({ volume, anchor, onChanged, onClose, sources = liveV
           </button>
         </div>
         <p class="hint">{t('scan-volume.hint', volume)}</p>
-        {/* Only where the browser can open a camera (HTTPS or loopback); it needs a tap. */}
-        {'mediaDevices' in navigator && camera === 'off' && (
-          <button class="button" type="button" onClick={() => void scan()}>
-            {t('add.scan')}
-          </button>
-        )}
-        <div class="volume-scan-camera" hidden={camera === 'off'}>
-          <video class="volume-scan-video" ref={video} muted playsInline />
-          <p class="hint" aria-live="polite">
-            {camera === 'starting' ? t('add.camera-starting') : t('scan.looking')}
-          </p>
-          <button class="button button-quiet" type="button" onClick={stopCamera}>
-            {t('add.type-isbn')}
-          </button>
-        </div>
+        <IsbnCamera
+          camera={camera}
+          video={video}
+          onScan={() => {
+            setProblem(undefined);
+            void scan();
+          }}
+          onStop={stopCamera}
+        />
         <form class="correction-form" onSubmit={submit} noValidate>
           <label class="correction-field">
             <span class="label">{t('add.isbn')}</span>

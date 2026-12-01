@@ -104,3 +104,19 @@ describe('New & upcoming screen', () => {
     expect(screen.queryAllByRole('region')).toEqual([]);
   });
 });
+
+describe('Release Reports (ADR 0023)', () => {
+  test('a Volume only the reader\'s own report says is marked "Unconfirmed"; one with no ISBN opens no Book page', async () => {
+    await newScreen({
+      list: { ...list, new: [row(5, { unconfirmed: true, releaseDay: '2026-11-30' })], upcoming: [row(8, { isbn: null, work: null, releaseDay: '2027-01-20', unconfirmed: true })] },
+      kept: false,
+    });
+
+    const fresh = await screen.findByRole('region', { name: 'New' });
+    expect(within(fresh).getByText('Unconfirmed')).toBeTruthy();
+    const upcoming = screen.getByRole('region', { name: 'Upcoming' });
+    expect(within(upcoming).queryByRole('link')).toBeNull();
+    expect(within(upcoming).getByRole('listitem').textContent).toContain('Volume 8');
+    expect(within(upcoming).getByText('Unconfirmed')).toBeTruthy();
+  });
+});

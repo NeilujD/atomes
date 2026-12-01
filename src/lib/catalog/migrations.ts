@@ -312,6 +312,31 @@ const nightlyWatch: Step = (db) => {
   `);
 };
 
+// Release Reports (ADR 0023, CORE-215): a reader's "It's out" or "Announced"
+// for a Volume of an Edition Line, kept with the Account that made it, as a
+// Series Correction (ADR 0017). `anchor` is an Edition of the line: the
+// report is in the line where the Catalog shows the anchor, so a fill or a
+// Series merge that moves the line keeps it. `day`: the release day the reader
+// gives; `reported_at`: when they made it. Unconfirmed until a BnF record
+// matches it (the nightly watch) or the Admin approves it.
+const releaseReports: Step = (db) =>
+  db.exec(`
+    create table if not exists release_report (
+      id integer primary key,
+      account text not null,
+      kind text not null check (kind in ('out', 'announced')),
+      anchor text not null,
+      volume real not null,
+      isbn text,
+      day text not null,
+      state text not null default 'unconfirmed' check (state in ('unconfirmed', 'confirmed', 'approved')),
+      reported_at text not null,
+      check (kind = 'announced' or isbn is not null)
+    );
+    create index if not exists release_report_anchor on release_report (anchor);
+    create index if not exists release_report_account on release_report (account);
+  `);
+
 // What the Catalog steps read of `library.sqlite`, after its own steps ran.
 export type DidAccounts = { findDid(did: Did): AccountId | undefined };
 
@@ -330,4 +355,5 @@ export const catalogSteps = (accounts: DidAccounts): readonly Step[] => [
   pageCounts,
   sourceAnswers,
   nightlyWatch,
+  releaseReports,
 ];

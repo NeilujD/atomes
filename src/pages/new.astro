@@ -143,6 +143,11 @@ const t = translator(requestLanguage(Astro.request));
     font-variant-numeric: tabular-nums;
   }
 
+  /* Only the reader's own Release Report says it (ADR 0023). */
+  .new-volumes-unconfirmed {
+    align-self: flex-start;
+  }
+
   .new-volumes-dismiss {
     position: relative;
     flex: none;

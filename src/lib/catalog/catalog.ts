@@ -25,6 +25,7 @@ import {
 } from './lines.ts';
 import { inTransaction, migrate, openFile } from '../server/migrate.ts';
 import { catalogSteps, type DidAccounts } from './migrations.ts';
+import { createReleaseReports, type ReleaseReports } from './release-reports.ts';
 import { dropSharedWorks, losesWork } from './shared-works.ts';
 import {
   answerCache,
@@ -216,8 +217,11 @@ export interface Catalog {
   // The Account that made the Correction of this Edition, if any.
   correctionAccount(isbn: string): string | undefined;
   // A deleted Account (CORE-55): its Series Corrections stay, for every
-  // reader, with no author.
+  // reader, with no author; its Release Reports go.
   forgetAuthor(account: string): void;
+  // Release Reports (ADR 0023): "It's out" and "Announced", Unconfirmed until
+  // BnF or the Admin confirms them.
+  reports: ReleaseReports;
   // The Series Corrections of each author, and those made since `since`
   // (admin panel, ADR 0020): counts only.
   correctionCounts(since: Date): Map<string, { total: number; recent: number }>;
@@ -991,8 +995,11 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     return row?.account ?? undefined;
   }
 
+  const reports = createReleaseReports(db, now);
+
   function forgetAuthor(account: string) {
     db.prepare('update series_correction set account = null where account = ?').run(account);
+    reports.forget(account);
   }
 
   function correctionCounts(since: Date) {
@@ -1060,6 +1067,7 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     uncorrect,
     correctionAccount,
     forgetAuthor,
+    reports,
     correctionCounts,
     findSeries,
     link,

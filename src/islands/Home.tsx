@@ -108,7 +108,7 @@ function NewVolumes({ volumes }: { volumes: ListedVolume[] }) {
         <span class="home-new-covers">
           {volumes.slice(0, 3).map((each) => (
             <Cover
-              key={each.isbn}
+              key={each.isbn ?? `${each.follow}-${each.volume}`}
               class="home-new-cover"
               src={each.cover}
               title={each.title}

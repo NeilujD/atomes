@@ -173,3 +173,60 @@ test('a refetch keeps the day the Catalog learned of an Edition', async () => {
 
   expect(again).toMatchObject({ found: { knownAt: '2026-11-01', fetchedAt: '2026-12-15T12:00:00.000Z' } });
 });
+
+describe('Release Reports in the run (ADR 0023)', () => {
+  const reporter = 'account-reporter';
+  const follower = 'account-follower';
+  const states = (catalog: Catalog, anchor: string, account = reporter) => catalog.reports.visible(anchor, { account }).map(({ volume, state }) => ({ volume, state }));
+
+  test('a BnF record of the night confirms "It\'s out" by ISBN: every follower then sees it', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-27T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: rappa1, kind: 'out', volume: 2, isbn: rappa2, day: '2026-11-27' });
+
+    const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(run.confirmed).toBe(1);
+    expect(states(catalog, rappa1)).toEqual([{ volume: 2, state: 'confirmed' }]);
+    expect(states(catalog, rappa1, follower)).toEqual([{ volume: 2, state: 'confirmed' }]);
+  });
+
+  test('"Announced" with no ISBN is confirmed by its Edition Line and Volume number', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-20T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: shibaInuRooms1, kind: 'announced', volume: 5, isbn: null, day: '2026-12-02' });
+    catalog.reports.report(reporter, { anchor: shibaInuRooms1, kind: 'announced', volume: 6, isbn: null, day: '2027-03-02' });
+
+    await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(states(catalog, shibaInuRooms1)).toEqual([
+      { volume: 5, state: 'confirmed' },
+      { volume: 6, state: 'unconfirmed' },
+    ]);
+  });
+
+  test('"It\'s out" with a day after today stays Unconfirmed, even with a matching record', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-27T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: shibaInuRooms1, kind: 'out', volume: 5, isbn: shibaInuRooms5, day: '2026-12-02' });
+
+    const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(run.confirmed).toBe(0);
+    expect(states(catalog, shibaInuRooms1)).toEqual([{ volume: 5, state: 'unconfirmed' }]);
+    expect(states(catalog, shibaInuRooms1, follower)).toEqual([]);
+  });
+
+  test('an Unconfirmed report made more than 60 days before is deleted; a confirmed one stays', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-09-20T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: rappa1, kind: 'out', volume: 2, isbn: rappa2, day: '2026-09-20' });
+    catalog.reports.report(reporter, { anchor: shibaInuRooms1, kind: 'announced', volume: 6, isbn: null, day: '2027-03-02' });
+
+    const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(run).toMatchObject({ confirmed: 1, expired: 1 });
+    expect(states(catalog, rappa1)).toEqual([{ volume: 2, state: 'confirmed' }]);
+    expect(states(catalog, shibaInuRooms1)).toEqual([]);
+  });
+});

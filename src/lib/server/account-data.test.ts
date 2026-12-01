@@ -131,7 +131,8 @@ function rowsHolding(values: readonly string[]): string[] {
 }
 
 // What alice has on the instance: the Invite she signed up with, records,
-// Shared choices, an email address, an OAuth session, and a Series Correction.
+// Shared choices, an email address, an OAuth session, a Series Correction and
+// a Release Report.
 async function aliceEverywhere() {
   const invites = new DatabaseSync(join(dir, 'library.sqlite'));
   const { token: invite } = makeInvite(invites);
@@ -155,6 +156,9 @@ async function aliceEverywhere() {
   );
   correct.run('9780000000001', account);
   correct.run('9780000000003', accounts.ofDid(bob));
+  corrections
+    .prepare("insert into release_report (account, kind, anchor, volume, isbn, day, reported_at) values (?, 'announced', '9782723478991', 57, null, '2027-01-20', '2026-11-30T10:00:00.000Z')")
+    .run(account);
   corrections.close();
   expect(rowsHolding([account, email, alice]).length).toBeGreaterThan(0);
   return { a, b, account, email, invite };

@@ -109,7 +109,7 @@ export function ToBuy({ sources }: { sources: Sources }) {
     start().catch(fail);
     sources
       .newList()
-      .then((answer) => setFresh(new Set(answer?.list.new.map(({ isbn }) => isbn))))
+      .then((answer) => setFresh(new Set(answer?.list.new.flatMap(({ isbn }) => (isbn ? [isbn] : [])))))
       .catch(() => undefined);
   }, [sources]);
 
