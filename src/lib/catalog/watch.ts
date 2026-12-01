@@ -18,8 +18,8 @@ export interface WatchRun {
   // The BnF records read, and the Editions the Catalog stored or updated.
   records: number;
   editions: Edition[];
-  // Release Reports (ADR 0023): those these Editions confirmed, and the
-  // Unconfirmed ones deleted after 60 days.
+  // Release Reports (ADR 0023): those a BnF record confirmed (tonight's or
+  // one stored before), and the Unconfirmed ones deleted after 60 days.
   confirmed: number;
   expired: number;
   // The Web Pushes sent (ADR 0023): none when the instance has no push keys.
@@ -153,10 +153,7 @@ export async function runWatch(
       run.editions.push(...(await catalog.watched(listed)));
     }
     const today = dayOf(now());
-    run.confirmed = catalog.reports.confirm(
-      run.editions.map(({ isbn }) => isbn),
-      today,
-    );
+    run.confirmed = catalog.reports.confirm(today);
     run.expired = catalog.reports.expire(today);
     if (deps.push) run.pushes = await deps.push(today);
   } catch (error) {

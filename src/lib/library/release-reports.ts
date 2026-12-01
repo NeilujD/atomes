@@ -10,10 +10,11 @@ import type { ShownReport } from '../catalog/release-reports';
 export type Reported = Edition & { unconfirmed?: true; othersOnly?: true };
 
 // The Volumes of the line with the reports laid over them. A report is about
-// the Edition of its ISBN, else of its Volume number. The BnF release day
-// wins; with none, the day of the latest report. A confirmed or approved
-// report counts before Unconfirmed ones. A report of a Volume the Catalog
-// does not have yet adds it to the line (an ISBN-less "Announced" has no ISBN).
+// the Edition of its ISBN, else of its Volume number. A Volume the Catalog
+// stores is never Unconfirmed: only a confirmed or approved report changes
+// it, and only its day when BnF gave none (the latest report wins). A report
+// of a Volume the Catalog does not have yet adds it to the line, Unconfirmed
+// until a report of it is confirmed (an ISBN-less "Announced" has no ISBN).
 export function withReports(line: Edition[], reports: ShownReport[]): Reported[] {
   const about = new Map<Edition | number, ShownReport[]>();
   for (const report of reports) {
@@ -29,7 +30,7 @@ export function withReports(line: Edition[], reports: ShownReport[]): Reported[]
     const othersOnly = each.some(({ mine }) => mine) ? {} : { othersOnly: true as const };
     const unconfirmed = counted.length > 0 ? {} : { unconfirmed: true as const, ...othersOnly };
     if (typeof target !== 'number') {
-      if (!target.releaseDay) reported.set(target, { ...target, releaseDay: latest.day, ...unconfirmed });
+      if (!target.releaseDay && counted.length > 0) reported.set(target, { ...target, releaseDay: latest.day });
       continue;
     }
     const isbn = tier.find((report) => report.isbn)?.isbn ?? '';

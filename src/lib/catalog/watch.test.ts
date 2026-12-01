@@ -304,6 +304,25 @@ describe('Release Reports in the run (ADR 0023)', () => {
     expect(states(catalog, shibaInuRooms1, follower)).toEqual([]);
   });
 
+  test('a Volume the Catalog stored before confirms a report too, with the same ISBN rule', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-20T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: rappa1, kind: 'out', volume: 1, isbn: rappa1, day: '2026-11-20' });
+    catalog.reports.report(reporter, { anchor: shibaInuRooms1, kind: 'announced', volume: 1, isbn: null, day: '2026-11-20' });
+    catalog.reports.report(follower, { anchor: shibaInuRooms1, kind: 'out', volume: 1, isbn: '9782723478991', day: '2026-11-20' });
+
+    // That night BnF records nothing of Rappa 1 or Shiba Inu Rooms 1.
+    const run = await watch('2026-11-21T03:00:00Z', { day: '2026-10-21' });
+
+    expect(run.confirmed).toBe(2);
+    expect(states(catalog, rappa1, follower)).toEqual([{ volume: 1, state: 'confirmed' }]);
+    expect(states(catalog, shibaInuRooms1)).toEqual([{ volume: 1, state: 'confirmed' }]);
+    expect(states(catalog, shibaInuRooms1, follower)).toEqual([
+      { volume: 1, state: 'confirmed' },
+      { volume: 1, state: 'unconfirmed' },
+    ]);
+  });
+
   test('an Unconfirmed report made more than 60 days before is deleted; a confirmed one stays', async () => {
     const { catalog, log, watch, at } = await setup();
     at('2026-09-20T18:00:00Z');

@@ -72,11 +72,12 @@ export interface ReleaseReports {
   withdraw(account: string, id: number): boolean;
   // The reports of the Edition Line of `anchor` that the viewer may see, by Volume.
   visible(anchor: string, viewer: Viewer): ShownReport[];
-  // The watch step: confirms each Unconfirmed report that one of these
-  // Editions (BnF records of the night) matches, by ISBN, else by Edition Line
-  // and Volume number. "It's out" also needs a reported day `today` or earlier,
-  // since BnF announces some Volumes before release. Gives how many.
-  confirm(isbns: string[], today: string): number;
+  // The watch step, after it stored the BnF records of the night: confirms
+  // each Unconfirmed report that an Edition of a BnF record matches, tonight's
+  // or one the Catalog stored before: by ISBN, else by Edition Line and Volume
+  // number. "It's out" also needs a reported day `today` or earlier, since BnF
+  // announces some Volumes before release. Gives how many.
+  confirm(today: string): number;
   // The watch step: deletes the Unconfirmed reports made more than 60 days
   // before `today` (`YYYY-MM-DD`). Gives how many.
   expire(today: string): number;
@@ -154,28 +155,19 @@ export function createReleaseReports(db: DatabaseSync, now: () => Date): Release
         .all(line, account, Number(othersUnconfirmed)) as ReportRow[];
       return rows.map((row) => shown(row, account));
     },
-    confirm(isbns, today) {
-      const records = db
-        .prepare(`select isbn, edition_line as line, volumes from ${shownEditions} shown where shown.isbn in (select value from json_each(?))`)
-        .all(JSON.stringify(isbns)) as { isbn: string; line: string | null; volumes: string }[];
-      const waiting = db
+    confirm(today) {
+      // A report with an ISBN needs that ISBN: a wrong one must not reach
+      // every follower on the strength of the line and number.
+      const matched = db
         .prepare(
-          `select report.id, report.kind, report.isbn, report.volume, report.day, shown.edition_line as line
-            from release_report report join ${shownEditions} shown on shown.isbn = report.anchor where report.state = 'unconfirmed'`,
+          `select report.id from release_report report join ${shownEditions} anchor on anchor.isbn = report.anchor
+            where report.state = 'unconfirmed' and (report.kind = 'announced' or report.day <= ?)
+              and exists (select 1 from ${shownEditions} record
+                where exists (select 1 from json_each(record.sources) where value = 'BnF')
+                  and iif(report.isbn is not null, record.isbn = report.isbn,
+                    record.edition_line = anchor.edition_line and exists (select 1 from json_each(record.volumes) where value = report.volume)))`,
         )
-        .all() as { id: number; kind: ReportKind; isbn: string | null; volume: number; day: string; line: string | null }[];
-      const matched = waiting.filter(
-        (report) =>
-          (report.kind === 'announced' || report.day <= today) &&
-          records.some(
-            (record) =>
-              // A report with an ISBN needs that ISBN: a wrong one must not
-              // reach every follower on the strength of the line and number.
-              report.isbn !== null
-                ? record.isbn === report.isbn
-                : record.line !== null && record.line === report.line && (JSON.parse(record.volumes) as number[]).includes(report.volume),
-          ),
-      );
+        .all(today) as { id: number }[];
       const confirm = db.prepare("update release_report set state = 'confirmed' where id = ?");
       for (const { id } of matched) confirm.run(id);
       return matched.length;

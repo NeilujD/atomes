@@ -32,7 +32,8 @@ const volume = (n: number, change: Partial<Edition> = {}): Edition => ({
   ...change,
 });
 // Volume 1 was in the Catalog before the watch; Volume 2 came out on 27 November.
-const line = [volume(1), volume(2, { releaseDay: '2026-11-27', knownAt: '2026-11-28' })];
+const stored = [volume(1), volume(2, { releaseDay: '2026-11-27', knownAt: '2026-11-28' })];
+const line: Edition[] = [];
 // The Release Reports of the line, each with the Account that made it; an
 // Unconfirmed one shows only to its reporter, and to a reader who turned on
 // the Experimental switch (release-reports.test.ts).
@@ -72,6 +73,7 @@ const follow = (change: Partial<Follow> = {}): Follow => ({
 
 function setup(launch = '2026-11-15') {
   keptReports.splice(0);
+  line.splice(0, line.length, ...stored);
   const db = openDatabase(':memory:', librarySteps);
   const library = createLibraryStore(db);
   const ask = async (account: AccountId, method = 'GET', { othersUnconfirmed = false } = {}) => {
@@ -190,6 +192,35 @@ describe('Release Reports (ADR 0023)', () => {
     );
 
     expect((await ask(reader)).body.new.find(({ volume }) => volume === 3)).toMatchObject({ releaseDay: '2026-11-28', isbn: isbns[2] });
+  });
+
+  // The watch stored Volume 4 on 29 November, with only its year.
+  const yearOnly = () => line.push(volume(4, { knownAt: '2026-11-29' }));
+
+  test('an Unconfirmed report never marks Unconfirmed, hides or moves a Volume the Catalog stores', async () => {
+    const { ask } = following();
+    yearOnly();
+    keptReports.push(
+      report({ state: 'unconfirmed', account: reader, volume: 4, isbn: isbns[3], day: '2026-11-29' }),
+      report({ state: 'unconfirmed', account: other, kind: 'announced', volume: 4, isbn: null, day: '2027-02-01', reportedAt: '2026-11-30T12:00:00.000Z' }),
+    );
+
+    const { body } = await ask(reader, 'GET', { othersUnconfirmed: true });
+
+    expect(body.upcoming).toEqual([]);
+    expect(body.new.map(({ volume: n, releaseDay, unconfirmed }) => ({ volume: n, releaseDay, unconfirmed }))).toEqual([
+      { volume: 4, releaseDay: null, unconfirmed: undefined },
+      { volume: 2, releaseDay: '2026-11-27', unconfirmed: undefined },
+    ]);
+    expect(pushed(body).map(({ volume: n }) => n)).toEqual([4, 2]);
+  });
+
+  test('with no BnF day, a confirmed report gives its day to a Volume the Catalog stores', async () => {
+    const { ask } = following();
+    yearOnly();
+    keptReports.push(report({ state: 'confirmed', volume: 4, isbn: isbns[3], day: '2026-11-28' }));
+
+    expect((await ask(reader)).body.new.find(({ volume: n }) => n === 4)).toEqual(expect.objectContaining({ isbn: isbns[3], releaseDay: '2026-11-28' }));
   });
 
   test('a confirmed report of a Volume the reader owns makes nothing New', async () => {
