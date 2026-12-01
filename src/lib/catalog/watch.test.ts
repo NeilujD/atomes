@@ -98,6 +98,9 @@ describe('one recorded BnF day', () => {
     expect(shiba4).toMatchObject({ volume: 4, announced: true });
     expect(shiba4?.releaseDay).toBeUndefined();
     expect(isUpcoming(shiba4!, '2026-10-22')).toBe(true);
+    // 90 days after the Catalog learned of it, it is no longer Upcoming.
+    expect(isUpcoming(shiba4!, '2027-01-20')).toBe(true);
+    expect(isUpcoming(shiba4!, '2027-01-21')).toBe(false);
   });
 
   test('a record of a Series this Catalog does not know stores nothing', async () => {

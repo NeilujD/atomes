@@ -79,3 +79,7 @@ Series Onboarding already asks "Tell me when a new Volume is out", and a Followe
 ## Amendment 2026-12-01: the 2 days before are asked again
 
 Each run asks again the 2 days before the last successful day, because BnF adds records to a day after it ends (80 records of a day at noon the next day, 761 a day later). Still at most 7 days a run; storing a day twice changes nothing.
+
+## Amendment 2026-12-01: an announcement with no day ends after 90 days
+
+A BnF announcement with no release day stays an Upcoming Volume for at most 90 days after the Catalog learned of it. Then it shows as in shops (To Buy, Series page), but it is not a New Volume: it becomes New only when a BnF record gives it a release day, so no push comes months after the fact.

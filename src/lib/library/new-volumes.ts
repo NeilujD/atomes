@@ -73,8 +73,11 @@ export function newAndUpcoming(library: Library, lines: EditionLines, options: {
 const dayOf = (edition: Edition) => edition.releaseDay ?? edition.knownAt;
 
 // Out on or after the day the reader followed, and not a Volume of an earlier
-// year that BnF records late (One Piece 13), and not dismissed.
+// year that BnF records late (One Piece 13), and not dismissed. An
+// announcement with no day, past its Upcoming time, waits for a BnF record
+// with a day: no push months after the fact.
 function isNew(edition: Edition, follow: Follow, launchDay: string): boolean {
+  if (edition.announced && !edition.releaseDay) return false;
   const day = dayOf(edition);
   const since = follow.since?.slice(0, 10) ?? launchDay;
   const year = edition.releaseDay ? Number(edition.releaseDay.slice(0, 4)) : edition.year;

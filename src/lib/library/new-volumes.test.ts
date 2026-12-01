@@ -130,6 +130,16 @@ describe('Upcoming Volumes', () => {
     expect(newVolumes(library(), new Date('2026-12-10T08:00:00.000Z'), withUpcoming)).toEqual([6, 5, 4]);
   });
 
+  test('an announcement with no day leaves Upcoming 90 days after the Catalog learned of it, and is still not New', () => {
+    // Learned on 30 November: day 90 is 28 February.
+    expect(listed(library(), new Date('2027-02-28T12:00:00.000Z'), withUpcoming).upcoming.map(({ volume: n }) => n)).toEqual([7]);
+
+    const later = listed(library(), new Date('2027-03-01T12:00:00.000Z'), withUpcoming);
+
+    expect(later.upcoming).toEqual([]);
+    expect(later.new.map(({ volume: n }) => n)).not.toContain(7);
+  });
+
   test('a Dropped Series shows no Upcoming Volume', () => {
     expect(listed(library({ follows: [follow({ status: 'dropped' })] }), now, withUpcoming).upcoming).toEqual([]);
   });
