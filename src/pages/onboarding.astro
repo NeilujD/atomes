@@ -389,7 +389,12 @@ const steppers = [
   // a tap, since the permission prompt needs the tap. None: no push here.
   let alertsKey: string | null = null;
   void pushKey((input, init) => fetch(input, init)).then((key) => (alertsKey = key));
-  const offer = () => offerAlerts((input, init) => fetch(input, init), alertsKey, localStorage);
+  // The ask in progress: Save waits for the answer before it leaves the page,
+  // since leaving closes the permission prompt.
+  let asking: Promise<unknown> = Promise.resolve();
+  const offer = () => {
+    asking = Promise.all([asking, offerAlerts((input, init) => fetch(input, init), alertsKey, localStorage)]);
+  };
 
   followSwitch.addEventListener('change', () => {
     choices = { ...choices, follow: followSwitch.checked };
@@ -496,7 +501,7 @@ const steppers = [
       progressText.textContent = text;
       // The Series page says it again, with Undo for exactly these Copies.
       handOverAddedCopies(sessionStorage, { rkeys, text });
-      setTimeout(() => location.replace(done), state === 'waiting' ? doneMs * 2 : doneMs);
+      setTimeout(() => void asking.then(() => location.replace(done)), state === 'waiting' ? doneMs * 2 : doneMs);
     } catch (error) {
       toast(spaceErrorMessage(error), { error: true });
     } finally {

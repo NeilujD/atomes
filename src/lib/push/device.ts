@@ -92,9 +92,14 @@ export async function forgetAlerts(send: Send, subscription: Pick<PushSubscripti
 }
 
 // Series Onboarding, "Tell me when a new Volume is out" on: the permission is
-// asked once per device, never where push cannot work.
-export function offerAlerts(send: Send, publicKey: string | null, storage: Pick<Storage, 'getItem' | 'setItem'>): void {
-  if (!publicKey || storage.getItem(askedKey) || alertsSupport() !== 'available' || Notification.permission === 'denied') return;
+// asked once per device, never where push cannot work. Resolves once the
+// reader has answered (and the device has subscribed), at once when nothing
+// is asked: a page that leaves before that closes the prompt.
+export function offerAlerts(send: Send, publicKey: string | null, storage: Pick<Storage, 'getItem' | 'setItem'>): Promise<void> {
+  if (!publicKey || storage.getItem(askedKey) || alertsSupport() !== 'available' || Notification.permission === 'denied') return Promise.resolve();
   storage.setItem(askedKey, 'yes');
-  void turnOnAlerts(send, publicKey);
+  return turnOnAlerts(send, publicKey).then(
+    () => undefined,
+    () => undefined,
+  );
 }

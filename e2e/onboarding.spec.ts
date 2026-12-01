@@ -84,3 +84,33 @@ test('a fill of the Edition Line that failed says so; Try again gets the other V
   await expect(page.getByRole('button', { name: "Volume 1, L'armée du Nécromant, owned, not read" })).toBeVisible();
   await expect(page.getByRole('button', { name: 'All (up to 9)' })).toBeHidden();
 });
+
+// New Volume alerts (ADR 0023): Save with "Tell me when a new Volume is out"
+// on asks for the permission, and the page stays until the reader answers,
+// since leaving closes the prompt (CORE-214). Chromium only: the WebKit
+// project is an iPhone tab, where nothing is asked (Add to Home Screen).
+test('Save asks for New Volume alerts and leaves only once the reader has answered', async ({ page, signIn, browserName }) => {
+  test.skip(browserName !== 'chromium', 'An iPhone tab asks for no permission.');
+  // A browser never asked, as desktop Chrome (headless Chromium says `denied`),
+  // and a prompt the test answers: `answer('denied')` gives the reader's answer.
+  await page.addInitScript(() => {
+    let answer: (permission: NotificationPermission) => void = () => undefined;
+    Object.assign(window, { answer: (permission: NotificationPermission) => answer(permission) });
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' });
+    Notification.requestPermission = () => new Promise((resolve) => (answer = resolve));
+  });
+  await signIn();
+  const key = page.waitForResponse('**/api/push');
+  // Naruto 50, Kana: a Volume no other journey of this reader adds.
+  await quickAdd(page, '9782505009566');
+  await key;
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  // Longer than the done card stays with no prompt (1.4 s).
+  await page.waitForTimeout(2500);
+  await expect(page).toHaveURL(/\/onboarding/);
+
+  await page.evaluate(() => (window as unknown as { answer: (permission: string) => void }).answer('denied'));
+  await expect(page).toHaveURL(/\/series\?isbn=9782505009566/);
+});
