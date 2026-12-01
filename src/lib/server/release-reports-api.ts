@@ -4,7 +4,8 @@
 //          with the Experimental switch on, and `line` the anchor of a
 //          Followed Series, the Unconfirmed reports of other readers too.
 //   POST   /api/reports  { line, kind, volume, isbn?, day }  201 { report },
-//          400 InvalidReport, 404 UnknownLine, 429 TooManyRequests (the write
+//          400 InvalidReport, 404 UnknownLine, 409 VolumeInShops (the line
+//          already holds this Volume, not Upcoming), 429 TooManyRequests (the write
 //          limit per Account of Series Corrections, shared). `line`: an Edition
 //          of the line; `kind`: "out" (needs `isbn`) or "announced"; `day`: YYYY-MM-DD.
 //   DELETE /api/reports/<id>  204; 404 when the reader has no report with
@@ -65,6 +66,7 @@ export async function handleReportRequest(request: Request, { account, reports, 
         });
       const made = reports.report(account, report);
       if ('unknownLine' in made) return reply(404, { error: 'UnknownLine', message: 'This Catalog has no Edition Line for this ISBN.' });
+      if ('inShops' in made) return reply(409, { error: 'VolumeInShops', message: `Volume ${report.volume} is already in this Edition Line.` });
       return reply(201, made);
     }
     return reply(405, { error: 'MethodNotAllowed', message: 'Use GET or POST' });

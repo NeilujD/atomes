@@ -12,7 +12,8 @@ export interface ReportSent {
   day: string;
 }
 
-export type ReportAnswer = { report: ShownReport } | { signedOut: true } | { failed: true };
+// `inShops`: the Edition Line already holds this Volume, in shops (409).
+export type ReportAnswer = { report: ShownReport } | { signedOut: true } | { inShops: true } | { failed: true };
 
 export interface ReportSources {
   // The reports of the Edition Line the reader may see; undefined when the server cannot say.
@@ -30,7 +31,8 @@ export const liveReports: ReportSources = {
   async send(report) {
     const response = await fetch(reportsPath, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(report) });
     if (response.ok) return (await response.json()) as { report: ShownReport };
-    return response.status === 401 ? { signedOut: true } : { failed: true };
+    if (response.status === 401) return { signedOut: true };
+    return response.status === 409 ? { inShops: true } : { failed: true };
   },
   async withdraw(id) {
     const response = await fetch(`${reportsPath}/${id}`, { method: 'DELETE' }).catch(() => undefined);

@@ -98,7 +98,7 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   const [scanning, setScanning] = useState<number>();
   // The Release Reports of the Edition Line the reader may see, and the report sheet when open.
   const [reports, setReports] = useState<ShownReport[]>([]);
-  const [reporting, setReporting] = useState<{ kind: ReportKind; volume: number; isbn?: string }>();
+  const [reporting, setReporting] = useState<{ kind: ReportKind; volume: number; isbn?: string; last?: number }>();
   const reportSources = sources.reports ?? liveReports;
 
   const space = useRef<Space | undefined>(undefined);
@@ -590,7 +590,7 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
             </li>
           ))}
           <li class="series-report">
-            <button class="button series-report-new" type="button" aria-haspopup="dialog" onClick={() => setReporting({ kind: 'out', volume: nextVolume })}>
+            <button class="button series-report-new" type="button" aria-haspopup="dialog" onClick={() => setReporting({ kind: 'out', volume: nextVolume, last: nextVolume - 1 })}>
               {t('report.new')}
             </button>
           </li>
@@ -603,6 +603,8 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
           kind={reporting.kind}
           volume={reporting.volume}
           isbn={reporting.isbn}
+          inShops={inShops(anchorLine, today).flatMap((each) => each.volumes)}
+          last={reporting.last}
           onSent={(report) =>
             setReports((shown) => [...shown.filter((each) => !(each.mine && each.volume === report.volume)), report].sort((a, b) => a.volume - b.volume))
           }

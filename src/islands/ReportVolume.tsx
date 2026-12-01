@@ -20,12 +20,16 @@ export interface ReportVolumeProps {
   kind: ReportKind;
   volume: number;
   isbn?: string;
+  // The Volume numbers the Edition Line holds in shops: a report of one would change nothing.
+  inShops: number[];
+  // "Report a Volume": the last Volume the line knows, the number before the one proposed.
+  last?: number;
   onSent: (report: ShownReport) => unknown;
   onClose: () => void;
   sources: ReportSources;
 }
 
-export function ReportVolume({ line, kind: firstKind, volume: firstVolume, isbn: firstIsbn = '', onSent, onClose, sources }: ReportVolumeProps) {
+export function ReportVolume({ line, kind: firstKind, volume: firstVolume, isbn: firstIsbn = '', inShops, last, onSent, onClose, sources }: ReportVolumeProps) {
   const sheet = useRef<HTMLDialogElement>(null);
   const isbnField = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<ReportKind>(firstKind);
@@ -51,6 +55,7 @@ export function ReportVolume({ line, kind: firstKind, volume: firstVolume, isbn:
   function read(): ReportSent | string {
     const number = Number(volume);
     if (!volume.trim() || !Number.isFinite(number) || number < 1 || number >= 10_000) return t('report.bad-volume');
+    if (inShops.includes(number)) return t('report.in-line', number);
     let isbn: string | null = null;
     if (typed.trim()) {
       const found = readIsbn(typed);
@@ -70,6 +75,7 @@ export function ReportVolume({ line, kind: firstKind, volume: firstVolume, isbn:
     setProblem(undefined);
     try {
       const answer = await sources.send(report);
+      if ('inShops' in answer) return setProblem(t('report.in-line', report.volume));
       if (!('report' in answer)) return setProblem(t('signedOut' in answer ? 'auth.session-ended' : 'report.failed'));
       sheet.current?.close();
       toast(t('report.sent'));
@@ -112,10 +118,26 @@ export function ReportVolume({ line, kind: firstKind, volume: firstVolume, isbn:
               </label>
             ))}
           </fieldset>
-          <label class="correction-field">
-            <span class="label">{t('report.volume')}</span>
-            <input class="field" type="number" inputMode="numeric" min={1} max={9999} value={volume} onInput={(event) => setVolume(event.currentTarget.value)} />
-          </label>
+          <div class="correction-field">
+            <label class="correction-field">
+              <span class="label">{t('report.volume')}</span>
+              <input
+                class="field"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={9999}
+                value={volume}
+                aria-describedby={last ? 'report-volume-hint' : undefined}
+                onInput={(event) => setVolume(event.currentTarget.value)}
+              />
+            </label>
+            {last ? (
+              <span class="hint" id="report-volume-hint">
+                {t('report.last-known', last)}
+              </span>
+            ) : null}
+          </div>
           <label class="correction-field">
             <span class="label">{t(kind === 'out' ? 'add.isbn' : 'report.isbn-optional')}</span>
             <input

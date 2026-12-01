@@ -7,6 +7,7 @@
 // Node runs it in the Docker image with type stripping alone (scripts/watch.ts):
 // no import outside `node:` and relative `.ts` files that follow the same rule.
 import type { DatabaseSync } from 'node:sqlite';
+import { isUpcoming } from './release.ts';
 import { shownEditions } from './shown.ts';
 
 export type ReportKind = 'out' | 'announced';
@@ -66,8 +67,10 @@ export const unconfirmedDays = 60;
 export const reviewedConfirmed = 20;
 
 export interface ReleaseReports {
-  // A later report of the same Volume by the same reader replaces the earlier one.
-  report(account: string, report: NewReport): { report: ShownReport } | { unknownLine: true };
+  // A later report of the same Volume by the same reader replaces the earlier
+  // one. `inShops`: the Edition Line already holds this Volume, in shops; a
+  // report would change nothing (an Upcoming Volume can still get one).
+  report(account: string, report: NewReport): { report: ShownReport } | { unknownLine: true } | { inShops: true };
   // Only the reporter's own report; false when there is none of theirs with this id.
   withdraw(account: string, id: number): boolean;
   // The reports of the Edition Line of `anchor` that the viewer may see, by Volume.
@@ -131,6 +134,16 @@ export function createReleaseReports(db: DatabaseSync, now: () => Date): Release
     report(account, { anchor, kind, volume, isbn, day }) {
       const line = lineAt(anchor);
       if (!line) return { unknownLine: true };
+      const held = db
+        .prepare(
+          `select release_day as releaseDay, known_at as knownAt, announced from ${shownEditions} shown
+            where shown.edition_line = ? and exists (select 1 from json_each(shown.volumes) where value = ?)`,
+        )
+        .all(line, volume) as { releaseDay: string | null; knownAt: string | null; announced: number | null }[];
+      const today = now().toISOString().slice(0, 10);
+      const upcoming = ({ releaseDay, knownAt, announced }: (typeof held)[number]) =>
+        isUpcoming({ ...(releaseDay ? { releaseDay } : {}), ...(knownAt ? { knownAt } : {}), ...(announced ? { announced: true as const } : {}) }, today);
+      if (held.some((edition) => !upcoming(edition))) return { inShops: true };
       db.prepare(`delete from release_report where account = ? and volume = ? and anchor in (select isbn from ${shownEditions} shown where shown.edition_line = ?)`).run(
         account,
         volume,

@@ -50,6 +50,14 @@ describe('a Release Report', () => {
     expect(catalog.reports.visible('9791099999993', { account: reporter })).toEqual([]);
   });
 
+  test('is refused for a Volume the Edition Line already holds in shops: it would change nothing', async () => {
+    const { catalog } = await setup();
+
+    expect(catalog.reports.report(reporter, { ...itsOut, volume: 1, isbn: rappa1 })).toEqual({ inShops: true });
+    expect(catalog.reports.report(reporter, { ...itsOut, kind: 'announced', volume: 1, isbn: null, day: '2027-01-15' })).toEqual({ inShops: true });
+    expect(catalog.reports.visible(rappa1, { account: reporter })).toEqual([]);
+  });
+
   test('a later report of the same Volume by the same reader replaces the earlier one', async () => {
     const { catalog } = await setup();
     catalog.reports.report(reporter, itsOut);

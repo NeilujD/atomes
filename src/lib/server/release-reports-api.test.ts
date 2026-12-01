@@ -89,6 +89,15 @@ describe('POST /api/reports', () => {
     expect(await listed(reader)).toEqual([]);
   });
 
+  test('refuses, with 409, a Volume the Edition Line already holds in shops', async () => {
+    const { ask, listed } = await setup();
+
+    const answer = await ask(reader, 'POST', '/api/reports', { ...itsOut, volume: 1, isbn: rappa1 });
+
+    expect(answer).toMatchObject({ status: 409, body: { error: 'VolumeInShops', message: 'Volume 1 is already in this Edition Line.' } });
+    expect(await listed(reader)).toEqual([]);
+  });
+
   test('refuses an Edition Line this Catalog does not have', async () => {
     const { ask } = await setup();
 
