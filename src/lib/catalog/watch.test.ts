@@ -205,6 +205,17 @@ describe('Release Reports in the run (ADR 0023)', () => {
     ]);
   });
 
+  test('"It\'s out" with a wrong ISBN stays Unconfirmed, even when the line and number match a record', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-27T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: rappa1, kind: 'out', volume: 2, isbn: '9782723478991', day: '2026-11-27' });
+
+    const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(run.confirmed).toBe(0);
+    expect(states(catalog, rappa1, follower)).toEqual([]);
+  });
+
   test('"It\'s out" with a day after today stays Unconfirmed, even with a matching record', async () => {
     const { catalog, watch, at } = await setup();
     at('2026-11-27T18:00:00Z');

@@ -9,6 +9,7 @@ import type { ReleaseReports } from '../catalog/release-reports';
 import { requestLanguage } from '../i18n/i18n';
 import type { Copy } from '../library/copy';
 import { followCollection, type Follow } from '../library/follow';
+import { isIsbn13 } from '../library/ids';
 import type { Library } from '../library/model';
 import { newAndUpcoming } from '../library/new-volumes';
 import { withReports } from '../library/release-reports';
@@ -22,7 +23,7 @@ export const newPath = '/api/new';
 export interface NewVolumesDeps {
   account: AccountId;
   library: LibraryStore;
-  catalog: Pick<Catalog, 'lookup' | 'volumes'> & { reports: Pick<ReleaseReports, 'visible'> };
+  catalog: Pick<Catalog, 'stored' | 'volumes'> & { reports: Pick<ReleaseReports, 'visible'> };
   // `YYYY-MM-DD`: launchDay below.
   launchDay: string;
   now?: () => Date;
@@ -42,9 +43,10 @@ export async function handleNewRequest(request: Request, deps: NewVolumesDeps): 
   };
   const lines = new Map<string, Edition[]>();
   for (const { value } of library.follows.filter(({ value: each }) => each.status === 'following')) {
-    const anchor = await deps.catalog.lookup(value.anchorIsbn);
-    if (!('found' in anchor)) continue;
-    const { volumes } = await deps.catalog.volumes(anchor.found, { fill: false });
+    // Only what the Catalog stores: a GET never makes a source call.
+    const anchor = isIsbn13(value.anchorIsbn) ? deps.catalog.stored(value.anchorIsbn) : undefined;
+    if (!anchor) continue;
+    const { volumes } = await deps.catalog.volumes(anchor, { fill: false });
     lines.set(value.anchorIsbn, withReports(volumes, deps.catalog.reports.visible(value.anchorIsbn, { account: deps.account })));
   }
   const now = deps.now?.() ?? new Date();

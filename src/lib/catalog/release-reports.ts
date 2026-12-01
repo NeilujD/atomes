@@ -135,8 +135,11 @@ export function createReleaseReports(db: DatabaseSync, now: () => Date): Release
           (report.kind === 'announced' || report.day <= today) &&
           records.some(
             (record) =>
-              (report.isbn !== null && record.isbn === report.isbn) ||
-              (record.line !== null && record.line === report.line && (JSON.parse(record.volumes) as number[]).includes(report.volume)),
+              // A report with an ISBN needs that ISBN: a wrong one must not
+              // reach every follower on the strength of the line and number.
+              report.isbn !== null
+                ? record.isbn === report.isbn
+                : record.line !== null && record.line === report.line && (JSON.parse(record.volumes) as number[]).includes(report.volume),
           ),
       );
       const confirm = db.prepare("update release_report set state = 'confirmed' where id = ?");

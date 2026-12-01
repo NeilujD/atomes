@@ -171,6 +171,8 @@ export type CoverLookup = { found: Cover } | { notFound: true } | { unavailable:
 
 export interface Catalog {
   lookup(isbn: string): Promise<Lookup>;
+  // The Edition this Catalog stores for the ISBN, if any. Asks no source.
+  stored(isbn: string): Edition | undefined;
   // The Volumes of the Edition Line of `anchor` (ADR 0010), by Volume number.
   // Only `anchor` when it has no Series. With `fill`, asks BnF for the whole
   // Edition Line at most once a week; the Volumes known so far without `fill`
@@ -1046,6 +1048,10 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
 
   return {
     lookup,
+    stored: (isbn) => {
+      const row = editionRow(isbn);
+      return row && toEdition(row);
+    },
     cover,
     watched,
     search,

@@ -18,7 +18,7 @@ export const sourceUrls = {
   // The Editions BnF lists under a title and a publisher, 50 at a time.
   bnfSearch: (title: string, publisher: Publisher, start: number) =>
     `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${encodeURIComponent(bnfTitleQuery(title, publisher))}&recordSchema=unimarcxchange&maximumRecords=50&startRecord=${start}`,
-  sudocPpns: (isbn: string) => `https://www.sudoc.fr/services/isbn2ppn/${isbn}&format=text/json`,
+  sudocPpns: (isbn: string) => `https://www.sudoc.fr/services/isbn2ppn/${encodeURIComponent(isbn)}&format=text/json`,
   sudocRecord: (ppn: string) => `https://www.sudoc.fr/${ppn}.xml`,
   inventaire: (uri: string) => `https://inventaire.io/api/entities?action=by-uris&uris=${encodeURIComponent(uri)}`,
   // Search (ADR 0021): the Works and Authors Inventaire finds under the words,
@@ -40,7 +40,7 @@ export const sourceUrls = {
   bnfQuery: (query: string) =>
     `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${encodeURIComponent(query)}&recordSchema=unimarcxchange&maximumRecords=100&startRecord=1`,
   openLibrary: (isbn: string) =>
-    `https://openlibrary.org/search.json?isbn=${isbn}&fields=key,title,cover_i,series_key,series_name,series_position,number_of_pages_median`,
+    `https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=key,title,cover_i,series_key,series_name,series_position,number_of_pages_median`,
 };
 
 function bnfIsbnQuery(isbn: string): string {

@@ -43,8 +43,8 @@ const reports: Pick<ReleaseReports, 'visible'> = {
       .filter(({ state, account }) => state !== 'unconfirmed' || account === viewer.account)
       .map(({ account, ...each }) => ({ ...each, mine: account === viewer.account })),
 };
-const catalog: Pick<Catalog, 'lookup' | 'volumes'> & { reports: typeof reports } = {
-  lookup: (isbn) => Promise.resolve(line.some((each) => each.isbn === isbn) ? { found: line.find((each) => each.isbn === isbn)! } : { notFound: true }),
+const catalog: Pick<Catalog, 'stored' | 'volumes'> & { reports: typeof reports } = {
+  stored: (isbn) => line.find((each) => each.isbn === isbn),
   volumes: () => Promise.resolve({ volumes: line, fillFailed: false }),
   reports,
 };
