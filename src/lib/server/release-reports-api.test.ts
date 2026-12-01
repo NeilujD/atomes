@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import { createIpLimit } from '../catalog/access';
 import type { Catalog } from '../catalog/catalog';
 import { createCatalog } from '../catalog/catalog';
 import { recordedFetch } from '../catalog/recorded.fake';
@@ -19,7 +20,10 @@ const other = 'account-other' as AccountId;
 const open: Catalog[] = [];
 afterEach(() => open.splice(0).forEach((each) => each.close()));
 
+// `writes`: the limit per Account of Series Corrections, which reports share
+// (src/lib/catalog/instance.ts); 3 an hour here.
 async function setup() {
+  const writes = createIpLimit({ max: 3, windowMs: 3600_000 });
   const catalog = createCatalog({ file: ':memory:', fetch: recordedFetch().fetch, host: 'reports.test', accounts: { findDid: () => undefined } });
   open.push(catalog);
   expect(await catalog.lookup(rappa1)).toHaveProperty('found');
@@ -27,8 +31,8 @@ async function setup() {
   // `othersUnconfirmed`: the Experimental switch of the reader is on.
   const ask = async (account: AccountId, method: string, path: string, body?: unknown, othersUnconfirmed = false) => {
     const request = new Request(`http://atomes.test${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
-    const response = await handleReportRequest(request, { account, reports: catalog.reports, library, othersUnconfirmed });
-    return { status: response.status, body: response.status === 204 ? undefined : ((await response.json()) as { report?: ShownReport; reports?: ShownReport[]; error?: string }) };
+    const response = await handleReportRequest(request, { account, reports: catalog.reports, library, othersUnconfirmed, writes });
+    return { status: response.status, retryAfter: response.headers.get('retry-after'), body: response.status === 204 ? undefined : ((await response.json()) as { report?: ShownReport; reports?: ShownReport[]; error?: string }) };
   };
   const listed = async (account: AccountId, othersUnconfirmed = false) => (await ask(account, 'GET', `/api/reports?line=${rappa1}`, undefined, othersUnconfirmed)).body?.reports;
   const follows = (account: AccountId, status: 'following' | 'dropped' = 'following') =>
@@ -47,6 +51,17 @@ describe('POST /api/reports', () => {
     expect(made).toMatchObject({ status: 201, body: { report: { kind: 'out', volume: 2, isbn: rappa2, day: '2026-11-30', state: 'unconfirmed', mine: true } } });
     expect(await listed(reader)).toEqual([made.body?.report]);
     expect(await listed(other)).toEqual([]);
+  });
+
+  test('over the write limit of the Account, the answer is 429 with Retry-After; another Account is not limited', async () => {
+    const { ask } = await setup();
+    for (const volume of [2, 3, 4]) expect((await ask(reader, 'POST', '/api/reports', { ...itsOut, volume })).status).toBe(201);
+
+    const over = await ask(reader, 'POST', '/api/reports', { ...itsOut, volume: 5 });
+
+    expect(over).toMatchObject({ status: 429, body: { error: 'TooManyRequests' } });
+    expect(Number(over.retryAfter)).toBeGreaterThan(0);
+    expect((await ask(other, 'POST', '/api/reports', itsOut)).status).toBe(201);
   });
 
   test('"Announced" needs no ISBN', async () => {

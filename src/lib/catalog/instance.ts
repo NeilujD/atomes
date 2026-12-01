@@ -23,8 +23,8 @@ let instance: Catalog | undefined;
 let access: Promise<CatalogAccess> | undefined;
 
 // One request per second on average for each signed-out IP address. 200
-// Series Corrections an hour for each Account: a long Series moved at once
-// fits (bulk select, CORE-109), a runaway script does not.
+// Series Corrections and Release Reports an hour for each Account: a long
+// Series moved at once fits (bulk select, CORE-109), a runaway script does not.
 export function catalogAccess(): Promise<CatalogAccess> {
   access ??= authDeps().then((deps) => ({
     limit: createIpLimit({ max: 60, windowMs: 60_000 }),

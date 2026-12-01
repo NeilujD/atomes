@@ -4,11 +4,13 @@
 //          with the Experimental switch on, and `line` the anchor of a
 //          Followed Series, the Unconfirmed reports of other readers too.
 //   POST   /api/reports  { line, kind, volume, isbn?, day }  201 { report },
-//          400 InvalidReport, 404 UnknownLine. `line`: an Edition of the line;
-//          `kind`: "out" (needs `isbn`) or "announced"; `day`: YYYY-MM-DD.
+//          400 InvalidReport, 404 UnknownLine, 429 TooManyRequests (the write
+//          limit per Account of Series Corrections, shared). `line`: an Edition
+//          of the line; `kind`: "out" (needs `isbn`) or "announced"; `day`: YYYY-MM-DD.
 //   DELETE /api/reports/<id>  204; 404 when the reader has no report with
 //          this id (another reader's report gets the same answer).
 // No answer holds the Account of a report (ADR 0017).
+import type { IpLimit } from '../catalog/access';
 import type { NewReport, ReleaseReports, ReportKind } from '../catalog/release-reports';
 import { isIsbn13 } from '../library/ids';
 import type { AccountId } from './accounts';
@@ -23,6 +25,9 @@ export interface ReportDeps {
   library: Pick<LibraryStore, 'list'>;
   // The Experimental switch of Settings (experimental.ts).
   othersUnconfirmed: boolean;
+  // The write limit per Account of Series Corrections (catalog/access.ts):
+  // a report also writes to the Catalog every reader of the instance reads.
+  writes: IpLimit;
 }
 
 const reply = (status: number, body?: unknown) =>
@@ -36,7 +41,7 @@ const follows = (library: ReportDeps['library'], account: AccountId, anchor: str
     return follow.status === 'following' && follow.anchorIsbn === anchor;
   });
 
-export async function handleReportRequest(request: Request, { account, reports, library, othersUnconfirmed }: ReportDeps): Promise<Response> {
+export async function handleReportRequest(request: Request, { account, reports, library, othersUnconfirmed, writes }: ReportDeps): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === reportsPath) {
     if (request.method === 'GET') {
@@ -45,6 +50,12 @@ export async function handleReportRequest(request: Request, { account, reports, 
       return reply(200, { reports: reports.visible(line, { account, othersUnconfirmed: othersUnconfirmed && follows(library, account, line) }) });
     }
     if (request.method === 'POST') {
+      const wait = writes.take(account);
+      if (wait !== undefined)
+        return Response.json(
+          { error: 'TooManyRequests', message: 'Too many Release Reports. Try again later.' },
+          { status: 429, headers: { 'cache-control': 'no-store', 'retry-after': String(wait) } },
+        );
       const report = readReport(await request.json().catch(() => undefined));
       if (!report)
         return reply(400, {
