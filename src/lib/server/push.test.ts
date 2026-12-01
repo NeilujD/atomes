@@ -83,13 +83,15 @@ function setup() {
     pushes.push({ url, body: init.body as Uint8Array });
     return Promise.resolve(new Response(null, { status: answers.get(url) ?? 201 }));
   };
-  const night = (day: string) =>
+  // `manual`: a run of `scripts/watch.ts --day`, not the nightly one.
+  const night = (day: string, { manual = false } = {}) =>
     sendNightPushes({
       subscriptions,
       newAndUpcoming: (account, language) =>
         newAndUpcomingOf({ account, library, catalog, launchDay: '2026-11-01', now: () => new Date(`${day}T03:00:00Z`) }, language),
       sender: { vapid: makePushKeys(), subject: 'https://atomes.example.org', fetch, now: () => new Date(`${day}T03:00:00Z`) },
       today: day,
+      manual,
     });
   return { subscriptions, library, reports, answers, pushes, night, setLine: (editions: Edition[]) => (line = editions) };
 }
@@ -138,6 +140,31 @@ describe('sendNightPushes', () => {
     setLine([volume(1), volume(2, { knownAt: '2026-11-30' }), volume(3, { knownAt: '2026-12-01' })]);
     expect(await night('2026-12-01')).toBe(0);
     expect(await night('2026-12-02')).toBe(1);
+    expect(pushes).toHaveLength(2);
+  });
+
+  test('a manual run after the nightly push the same day sends what no push listed yet (an Admin approval)', async () => {
+    const { subscriptions, pushes, night, setLine } = setup();
+    const phone = device('phone');
+    subscriptions.save(reader, phone.subscription, '2026-11-25');
+    setLine([volume(1), volume(2, { knownAt: '2026-11-30' })]);
+    await night('2026-12-01');
+
+    setLine([volume(1), volume(2, { knownAt: '2026-11-30' }), volume(3, { knownAt: '2026-12-01' })]);
+    expect(await night('2026-12-01', { manual: true })).toBe(1);
+    expect(await night('2026-12-01', { manual: true })).toBe(0);
+
+    expect(read(pushes[1].body, phone.ecdh, phone.auth)).toMatchObject({ title: 'New Volume', body: 'Blacksad · Volume 3' });
+  });
+
+  test('a manual run does not count as the push of the night: the nightly run later that day still sends', async () => {
+    const { subscriptions, pushes, night, setLine } = setup();
+    subscriptions.save(reader, device('phone').subscription, '2026-11-25');
+    setLine([volume(1), volume(2, { knownAt: '2026-11-30' })]);
+    expect(await night('2026-12-01', { manual: true })).toBe(1);
+
+    setLine([volume(1), volume(2, { knownAt: '2026-11-30' }), volume(3, { knownAt: '2026-12-01' })]);
+    expect(await night('2026-12-01')).toBe(1);
     expect(pushes).toHaveLength(2);
   });
 

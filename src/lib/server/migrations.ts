@@ -250,5 +250,24 @@ const libraryV11: Step = (db) =>
     );
   `);
 
-export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8, libraryV9, libraryV10, libraryV11];
+// The once-a-night cap of Web Push counts only the nightly watch (push.ts):
+// a manual run (`scripts/watch.ts --day`) sends what no push listed yet,
+// and leaves the push of the night to come.
+const libraryV12: Step = (db) => db.exec('alter table push_sent add column nightly integer not null default 1');
+
+export const librarySteps: readonly Step[] = [
+  libraryV0,
+  libraryV1,
+  libraryV2,
+  libraryV3,
+  libraryV4,
+  libraryV5,
+  libraryV6,
+  libraryV7,
+  libraryV8,
+  libraryV9,
+  libraryV10,
+  libraryV11,
+  libraryV12,
+];
 export const authSteps = (accounts: { ofDid(did: Did): AccountId }): readonly Step[] => [authV0, authV1(accounts), authV2];

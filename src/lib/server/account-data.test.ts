@@ -170,7 +170,7 @@ async function aliceEverywhere() {
     .run(account);
   corrections.close();
   push.save(account, { endpoint: 'https://fcm.googleapis.com/fcm/send/alice', p256dh: 'p', auth: 'a', device: 'Phone', language: 'en' }, '2026-11-30');
-  push.markSent(account, ['9782723478991'], '2026-11-30');
+  push.markSent(account, ['9782723478991'], '2026-11-30', true);
   experimental.setOthersUnconfirmed(account, true);
   expect(rowsHolding([account, email, alice]).length).toBeGreaterThan(0);
   return { a, b, account, email, invite };

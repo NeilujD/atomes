@@ -49,7 +49,7 @@ async function setup() {
   closing.push(catalog, db);
   for (const isbn of [shibaInuRooms1, rappa1]) expect(await catalog.lookup(isbn)).toHaveProperty('found');
   const log = createWatchLog(db);
-  const watch = (at: string, options: { day?: string; fetch?: SourceFetch; push?: (today: string) => Promise<number> } = {}) => {
+  const watch = (at: string, options: { day?: string; fetch?: SourceFetch; push?: (today: string, manual: boolean) => Promise<number> } = {}) => {
     clock = new Date(at);
     return runWatch({ catalog, log, fetch: options.fetch ?? recordedFetch().fetch, now, push: options.push }, options);
   };
@@ -194,6 +194,17 @@ describe('the pushes of a run', () => {
     expect(stored).toEqual(['2026-11-28', rappa2]);
     expect(run.pushes).toBe(2);
     expect(log.last()).toMatchObject({ pushes: 2, error: null });
+  });
+
+  test('the push step knows a --day run from a nightly one: only the nightly one counts as the push of the night', async () => {
+    const { watch } = await setup();
+    const asked: boolean[] = [];
+    const push = (_today: string, manual: boolean) => Promise.resolve(asked.push(manual));
+
+    await watch('2026-11-28T03:00:00Z', { push });
+    await watch('2026-11-28T10:00:00Z', { day: '2026-11-27', push });
+
+    expect(asked).toEqual([false, true]);
   });
 
   test('no push when BnF failed: the next run sends them', async () => {

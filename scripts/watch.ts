@@ -60,8 +60,8 @@ const opened = (name: string, ready: (db: DatabaseSync) => boolean) => {
 const file = join(dataDir, 'catalog.sqlite');
 // Every step has run, so the Catalog runs none here and reads no Account of library.sqlite.
 const db = opened('catalog.sqlite', (each) => (each.prepare('pragma user_version').get() as { user_version: number }).user_version >= catalogSteps({ findDid: () => undefined }).length);
-// The steps of library.sqlite import modules Node cannot load here: its newest table says they ran.
-const libraryDb = opened('library.sqlite', (each) => each.prepare("select 1 from sqlite_master where name = 'push_sent'").get() !== undefined);
+// The steps of library.sqlite import modules Node cannot load here: its newest column says they ran.
+const libraryDb = opened('library.sqlite', (each) => each.prepare("select 1 from pragma_table_info('push_sent') where name = 'nightly'").get() !== undefined);
 
 // Sources ask for a contact URL, never an email (spike 0002). One BnF day takes about 30 s (spike 0007).
 const fetch = politeFetch(`Atomes/${packageJson.version} (+${appOrigin ?? sourceCodeUrl})`, 1100, 120_000);
@@ -77,12 +77,13 @@ const vapid = push(process.env);
 const library = createLibraryStore(libraryDb);
 const subscriptions = createPushSubscriptions(libraryDb);
 const sendPushes = vapid
-  ? (today: string) =>
+  ? (today: string, manual: boolean) =>
       sendNightPushes({
         subscriptions,
         newAndUpcoming: (account, language) => newAndUpcomingOf({ account, library, catalog, launchDay: launchDay(libraryDb, new Date()) }, language),
         sender: { vapid, subject: appOrigin ?? sourceCodeUrl, fetch: (url, init) => globalThis.fetch(url, init), now: () => new Date() },
         today,
+        manual,
       })
   : undefined;
 const run = await runWatch({ catalog, log: createWatchLog(db), fetch, now: () => new Date(), push: sendPushes }, { day });

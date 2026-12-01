@@ -137,9 +137,10 @@ export function watchDays(lastDay: string | undefined, today: string): string[] 
 // pushes: `push` computes the New Volumes of each Account with a push
 // subscription and sends them (src/lib/server/push.ts); none with no push
 // keys. When BnF fails, no push: the next run sends them. `day`: only that day
-// (`YYYY-MM-DD`), a manual run that leaves the next nightly run unchanged.
+// (`YYYY-MM-DD`), a manual run that leaves the next nightly run unchanged, and
+// whose pushes do not count as the push of the night.
 export async function runWatch(
-  deps: { catalog: Catalog; log: WatchLog; fetch: SourceFetch; now: () => Date; push?: (today: string) => Promise<number> },
+  deps: { catalog: Catalog; log: WatchLog; fetch: SourceFetch; now: () => Date; push?: (today: string, manual: boolean) => Promise<number> },
   options: { day?: string } = {},
 ): Promise<WatchRun> {
   const { catalog, log, fetch, now } = deps;
@@ -155,7 +156,7 @@ export async function runWatch(
     const today = dayOf(now());
     run.confirmed = catalog.reports.confirm(today);
     run.expired = catalog.reports.expire(today);
-    if (deps.push) run.pushes = await deps.push(today);
+    if (deps.push) run.pushes = await deps.push(today, options.day !== undefined);
   } catch (error) {
     run.error = error instanceof Error ? error.message : String(error);
   }
