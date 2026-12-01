@@ -12,7 +12,7 @@ import { libraryBooks, volumeLine, type LibraryBook } from '../lib/library/brows
 import { ownedUnread, readingNow, yearCard, type YearCard } from '../lib/library/home';
 import { bookHref } from '../lib/library/model';
 import type { NewList } from '../lib/library/new-list';
-import type { ListedVolume } from '../lib/library/new-volumes';
+import { markedNew, type ListedVolume } from '../lib/library/new-volumes';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
 import { useLibraryListing, type ListingSources } from './library-listing';
@@ -41,7 +41,7 @@ export function Home({ sources }: { sources: Sources }) {
   useEffect(() => {
     sources
       .newList()
-      .then((answer) => setFresh(answer?.list.new ?? []))
+      .then((answer) => setFresh(answer ? markedNew(answer.list) : []))
       .catch(() => setFresh([]));
   }, [sources]);
 

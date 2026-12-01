@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro';
 import { catalog } from '../../../lib/catalog/instance';
 import { handleAccountRequest } from '../../../lib/server/account-data';
 import { readerOf, signedOut } from '../../../lib/server/auth';
-import { accountStore, authDeps, libraryStore, pushSubscriptions, sharingService } from '../../../lib/server/instance';
+import { accountStore, authDeps, experimentalSettings, libraryStore, pushSubscriptions, sharingService } from '../../../lib/server/instance';
 
 export const ALL: APIRoute = async ({ request }) => {
   const deps = await authDeps();
@@ -19,5 +19,6 @@ export const ALL: APIRoute = async ({ request }) => {
     revoke: (did) => deps.oauth.revoke(did),
     catalog: catalog(),
     push: pushSubscriptions(),
+    experimental: experimentalSettings(),
   });
 };

@@ -109,6 +109,22 @@ describe('New Volumes on Home (ADR 0023)', () => {
     expect(screen.getAllByRole('region')[0]).toBe(section);
   });
 
+  test('a Volume only Unconfirmed reports of other readers say (the Experimental switch) is not counted; the reader\'s own is', async () => {
+    const others = { ...fresh(4), unconfirmed: true as const, othersOnly: true as const };
+    const own = { ...fresh(3), unconfirmed: true as const };
+    await homeScreen([dune], [], [fresh(5), others, own]);
+
+    const section = await screen.findByRole('region', { name: 'New Volumes' });
+    expect(within(section).getByRole('link', { name: /2 New Volumes/ })).toBeTruthy();
+  });
+
+  test('only Volumes that Unconfirmed reports of other readers say: no section', async () => {
+    await homeScreen([dune], [], [{ ...fresh(4), unconfirmed: true, othersOnly: true }]);
+
+    await screen.findByRole('region', { name: 'Owned, not read yet' });
+    expect(screen.queryByRole('region', { name: 'New Volumes' })).toBeNull();
+  });
+
   test('none: no section', async () => {
     await homeScreen([dune]);
 

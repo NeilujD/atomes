@@ -2,7 +2,7 @@
 import type { APIRoute } from 'astro';
 import { catalog } from '../../lib/catalog/instance';
 import { readerOf, signedOut } from '../../lib/server/auth';
-import { authDeps, libraryDatabase, libraryStore } from '../../lib/server/instance';
+import { authDeps, experimentalSettings, libraryDatabase, libraryStore } from '../../lib/server/instance';
 import { handleNewRequest, launchDay } from '../../lib/server/new-volumes-api';
 
 export const ALL: APIRoute = async ({ request }) => {
@@ -15,5 +15,11 @@ export const ALL: APIRoute = async ({ request }) => {
   } finally {
     db.close();
   }
-  return handleNewRequest(request, { account: reader.account, library: libraryStore(), catalog: catalog(), launchDay: day });
+  return handleNewRequest(request, {
+    account: reader.account,
+    library: libraryStore(),
+    catalog: catalog(),
+    launchDay: day,
+    othersUnconfirmed: experimentalSettings().othersUnconfirmed(reader.account),
+  });
 };

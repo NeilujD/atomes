@@ -34,13 +34,14 @@ const volume = (n: number, change: Partial<Edition> = {}): Edition => ({
 // Volume 1 was in the Catalog before the watch; Volume 2 came out on 27 November.
 const line = [volume(1), volume(2, { releaseDay: '2026-11-27', knownAt: '2026-11-28' })];
 // The Release Reports of the line, each with the Account that made it; an
-// Unconfirmed one shows only to its reporter (release-reports.test.ts).
+// Unconfirmed one shows only to its reporter, and to a reader who turned on
+// the Experimental switch (release-reports.test.ts).
 type Kept = Omit<ShownReport, 'mine'> & { account: AccountId };
 const keptReports: Kept[] = [];
 const reports: Pick<ReleaseReports, 'visible'> = {
   visible: (_anchor, viewer) =>
     keptReports
-      .filter(({ state, account }) => state !== 'unconfirmed' || account === viewer.account)
+      .filter(({ state, account }) => state !== 'unconfirmed' || account === viewer.account || viewer.othersUnconfirmed)
       .map(({ account, ...each }) => ({ ...each, mine: account === viewer.account })),
 };
 const catalog: Pick<Catalog, 'stored' | 'volumes'> & { reports: typeof reports } = {
@@ -73,8 +74,8 @@ function setup(launch = '2026-11-15') {
   keptReports.splice(0);
   const db = openDatabase(':memory:', librarySteps);
   const library = createLibraryStore(db);
-  const ask = async (account: AccountId, method = 'GET') => {
-    const response = await handleNewRequest(new Request('http://atomes.test/api/new', { method }), { account, library, catalog, launchDay: launch, now });
+  const ask = async (account: AccountId, method = 'GET', { othersUnconfirmed = false } = {}) => {
+    const response = await handleNewRequest(new Request('http://atomes.test/api/new', { method }), { account, library, catalog, launchDay: launch, now, othersUnconfirmed });
     return { status: response.status, body: (await response.json()) as NewAndUpcoming };
   };
   return { db, library, ask };
@@ -156,8 +157,21 @@ describe('Release Reports (ADR 0023)', () => {
     const theirs = (await ask(other)).body;
 
     expect(mine.new.find(({ volume }) => volume === 3)).toMatchObject({ unconfirmed: true });
+    expect(mine.new.find(({ volume }) => volume === 3)).not.toHaveProperty('othersOnly');
     expect(pushed(mine).map(({ volume }) => volume)).toEqual([2]);
     expect(theirs.new.map(({ volume }) => volume)).toEqual([2]);
+  });
+
+  test('with the Experimental switch on, another reader\'s Unconfirmed report shows to a follower, marked, and sends no push', async () => {
+    const { ask } = following();
+    keptReports.push(report({ state: 'unconfirmed', account: other }));
+
+    const off = (await ask(reader)).body;
+    const on = (await ask(reader, 'GET', { othersUnconfirmed: true })).body;
+
+    expect(off.new.map(({ volume }) => volume)).toEqual([2]);
+    expect(on.new.find(({ volume }) => volume === 3)).toMatchObject({ unconfirmed: true, othersOnly: true });
+    expect(pushed(on).map(({ volume }) => volume)).toEqual([2]);
   });
 
   test('the BnF release day wins over a reported day', async () => {

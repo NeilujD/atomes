@@ -13,6 +13,7 @@ import { saveCopy } from '../lib/library/copy';
 import { loadLibrary, savedText, sendWhenOnline, waitingCount, worstState } from '../lib/library/library';
 import type { Library } from '../lib/library/model';
 import type { NewList } from '../lib/library/new-list';
+import { markedNew } from '../lib/library/new-volumes';
 import { askCollected, seriesHref, type CatalogAsk } from '../lib/library/series';
 import { bought, bySeries, deleteToBuy, toBuyList, type SeriesGroup, type ToBuyItem } from '../lib/library/to-buy';
 import { isNetworkFailure } from '../lib/network';
@@ -109,7 +110,7 @@ export function ToBuy({ sources }: { sources: Sources }) {
     start().catch(fail);
     sources
       .newList()
-      .then((answer) => setFresh(new Set(answer?.list.new.flatMap(({ isbn }) => (isbn ? [isbn] : [])))))
+      .then((answer) => setFresh(new Set(answer ? markedNew(answer.list).flatMap(({ isbn }) => (isbn ? [isbn] : [])) : [])))
       .catch(() => undefined);
   }, [sources]);
 

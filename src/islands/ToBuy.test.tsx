@@ -31,8 +31,9 @@ const dune = '9782266320481';
 
 // The reader follows Blacksad and owns Volumes `owned`: by default 1 and 3, so
 // 2, 4 and 5 are to buy. Dune was added by hand, unless `byHand` is false.
-// The server lists the Volumes `fresh` as New.
-async function screenWithLibrary(owned = [1, 3], byHand = true, fresh: number[] = []) {
+// The server lists the Volumes `fresh` as New; of these, only Unconfirmed
+// reports of other readers say `othersOnly` (the Experimental switch).
+async function screenWithLibrary(owned = [1, 3], byHand = true, fresh: number[] = [], othersOnly: number[] = []) {
   const { space, stored } = memorySpace();
   await saveFollow(space, { series: series.id, anchorIsbn: isbns[0], status: 'following', updatedAt: '2026-11-06T11:00:00.000Z' });
   for (const n of owned) await saveCopy(space, { isbn: isbns[n - 1], works: [volume(n).work.id], createdAt: '2026-11-06T11:00:00.000Z' });
@@ -46,7 +47,18 @@ async function screenWithLibrary(owned = [1, 3], byHand = true, fresh: number[] 
       Promise.resolve({
         list: {
           asOf: '2026-12-01T12:00:00.000Z',
-          new: fresh.map((n) => ({ isbn: isbns[n - 1], work: volume(n).work.id, title: 'Blacksad', series: 'Blacksad', volume: n, follow: series.id, releaseDay: null, year: 2026, cover: null })),
+          new: fresh.map((n) => ({
+            isbn: isbns[n - 1],
+            work: volume(n).work.id,
+            title: 'Blacksad',
+            series: 'Blacksad',
+            volume: n,
+            follow: series.id,
+            releaseDay: null,
+            year: 2026,
+            cover: null,
+            ...(othersOnly.includes(n) ? { unconfirmed: true as const, othersOnly: true as const } : {}),
+          })),
           upcoming: [],
         },
         kept: false,
@@ -92,6 +104,14 @@ describe('To Buy screen', () => {
 
     expect(await within(row(followed, 'Volume 5')).findByText('New')).toBeTruthy();
     expect(within(row(followed, 'Volume 2')).queryByText('New')).toBeNull();
+  });
+
+  test('no "New" mark for a Volume only Unconfirmed reports of other readers say (the Experimental switch)', async () => {
+    await screenWithLibrary([1, 3], false, [5, 4], [4]);
+    await openSeries('Blacksad · 3 Volumes (2, 4–5)');
+
+    expect(await within(row(followed, 'Volume 5')).findByText('New')).toBeTruthy();
+    expect(within(row(followed, 'Volume 4')).queryByText('New')).toBeNull();
   });
 
   test('a Series group shows its count and range, and opens to its Volumes', async () => {

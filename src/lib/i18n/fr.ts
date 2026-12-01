@@ -225,6 +225,13 @@ Ce que cette instance garde : ${privacy}`,
   'settings.alerts-home-screen-hint':
     'Sur iPhone et iPad, les alertes ne fonctionnent que dans l’app sur l’écran d’accueil : touchez Partager, puis « Sur l’écran d’accueil », et ouvrez Atomes depuis là.',
   'settings.your-data': 'Vos données',
+  // The Experimental group of Settings (ADR 0023, src/islands/Experimental.tsx).
+  'settings.experimental': 'Expérimental',
+  'settings.experimental-unconfirmed': 'Afficher les signalements de parution non confirmés',
+  'settings.experimental-unconfirmed-hint':
+    'Aussi les signalements de parution d’autres lecteurs que la BnF et l’administrateur n’ont pas encore confirmés, dans Nouveautés et à paraître et sur la page des séries que vous suivez. Ils peuvent être faux et n’envoient aucune alerte.',
+  'settings.experimental-failed': 'Ce choix n’a pas pu être enregistré. Réessayez.',
+  'settings.experimental-load-failed': 'Ce choix n’a pas pu être chargé. Réessayez plus tard.',
   'settings.privacy': 'Politique de confidentialité',
   'settings.privacy-hint': 'Ce que cette instance garde, qui peut le lire, et vos droits.',
   'settings.export': 'Exporter ma bibliothèque',

@@ -33,6 +33,9 @@ export interface NewVolumesDeps {
   catalog: Pick<Catalog, 'stored' | 'volumes'> & { reports: Pick<ReleaseReports, 'visible'> };
   // `YYYY-MM-DD`: launchDay below.
   launchDay: string;
+  // The Experimental switch of Settings (experimental.ts): also the
+  // Unconfirmed Release Reports of other readers. Never for a push.
+  othersUnconfirmed?: boolean;
   now?: () => Date;
 }
 
@@ -59,7 +62,7 @@ export async function newAndUpcomingOf(deps: NewVolumesDeps, language: Language)
     const anchor = isIsbn13(value.anchorIsbn) ? deps.catalog.stored(value.anchorIsbn) : undefined;
     if (!anchor) continue;
     const { volumes } = await deps.catalog.volumes(anchor, { fill: false });
-    lines.set(value.anchorIsbn, withReports(volumes, deps.catalog.reports.visible(value.anchorIsbn, { account: deps.account })));
+    lines.set(value.anchorIsbn, withReports(volumes, deps.catalog.reports.visible(value.anchorIsbn, { account: deps.account, othersUnconfirmed: deps.othersUnconfirmed })));
   }
   const now = deps.now?.() ?? new Date();
   return newAndUpcoming(library, lines, { launchDay: deps.launchDay, now, language });

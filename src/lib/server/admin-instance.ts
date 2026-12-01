@@ -6,7 +6,7 @@ import { createWatchLog, type WatchLog } from '../catalog/watch';
 import type { AdminDeps } from './admin';
 import { createAdminStore, type AdminStore } from './admin-store';
 import { openFile } from './migrate';
-import { accountStore, authDeps, emailSignInDeps, libraryDatabase, libraryStore, pushSubscriptions, roleStore, sharingService } from './instance';
+import { accountStore, authDeps, emailSignInDeps, experimentalSettings, libraryDatabase, libraryStore, pushSubscriptions, roleStore, sharingService } from './instance';
 import { legalFacts } from './settings';
 
 let adminStore: AdminStore | undefined;
@@ -42,6 +42,7 @@ export async function adminDeps(): Promise<AdminDeps> {
       revoke: (did) => oauth.revoke(did),
       catalog: catalog(),
       push: pushSubscriptions(),
+      experimental: experimentalSettings(),
     },
     watch: watch(),
   };

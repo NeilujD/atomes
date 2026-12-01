@@ -228,6 +228,13 @@ What this instance keeps: ${privacy}`,
   'settings.alerts-home-screen': 'Add to Home Screen',
   'settings.alerts-home-screen-hint':
     'On iPhone and iPad, alerts work only in the app on the Home Screen: tap Share, then Add to Home Screen, and open Atomes from there.',
+  // The Experimental group of Settings (ADR 0023, src/islands/Experimental.tsx).
+  'settings.experimental': 'Experimental',
+  'settings.experimental-unconfirmed': 'Show Unconfirmed Release Reports',
+  'settings.experimental-unconfirmed-hint':
+    'Also the Release Reports of other readers that BnF and the Admin have not confirmed yet, on New & upcoming and on the page of the Series you follow. They may be wrong, and send no alert.',
+  'settings.experimental-failed': 'This choice could not be saved. Try again.',
+  'settings.experimental-load-failed': 'This choice could not be loaded. Try again later.',
   'settings.privacy': 'Privacy notice',
   'settings.privacy-hint': 'What this instance keeps, who can read it, and your rights.',
   'settings.export': 'Export my Library',

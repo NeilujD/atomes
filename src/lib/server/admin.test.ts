@@ -121,7 +121,7 @@ const deps = () => ({
   sendMail,
   limits: codes,
   contact: 'ada@atomes.test',
-  deletion: { accounts, library, sharing, auth, revoke: () => Promise.resolve(), catalog, push: { forget: () => undefined } },
+  deletion: { accounts, library, sharing, auth, revoke: () => Promise.resolve(), catalog, push: { forget: () => undefined }, experimental: { forget: () => undefined } },
   watch: createWatchLog(watchDb),
 });
 

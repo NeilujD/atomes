@@ -4,8 +4,10 @@ import type { Edition } from '../catalog/catalog';
 import type { ShownReport } from '../catalog/release-reports';
 
 // An Edition of the line as the reports leave it. `unconfirmed`: only
-// Unconfirmed reports say it (the reporter's own); it sends no push.
-export type Reported = Edition & { unconfirmed?: true };
+// Unconfirmed reports say it; it sends no push. `othersOnly`: and none of them
+// is the reader's own (the Experimental switch of Settings shows them): only
+// New & upcoming lists it, never Home or To Buy.
+export type Reported = Edition & { unconfirmed?: true; othersOnly?: true };
 
 // The Volumes of the line with the reports laid over them. A report is about
 // the Edition of its ISBN, else of its Volume number. The BnF release day
@@ -24,7 +26,8 @@ export function withReports(line: Edition[], reports: ShownReport[]): Reported[]
     const counted = each.filter(({ state }) => state !== 'unconfirmed');
     const tier = [...(counted.length > 0 ? counted : each)].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt) || b.id - a.id);
     const latest = tier[0];
-    const unconfirmed = counted.length === 0 ? { unconfirmed: true as const } : {};
+    const othersOnly = each.some(({ mine }) => mine) ? {} : { othersOnly: true as const };
+    const unconfirmed = counted.length > 0 ? {} : { unconfirmed: true as const, ...othersOnly };
     if (typeof target !== 'number') {
       if (!target.releaseDay) reported.set(target, { ...target, releaseDay: latest.day, ...unconfirmed });
       continue;

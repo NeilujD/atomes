@@ -238,5 +238,17 @@ const libraryV10: Step = (db) =>
     );
   `);
 
-export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8, libraryV9, libraryV10];
+// The switches of an Account that every device shares (experimental.ts): a
+// row is a switch the reader turned on. Not reader records: they stay out of
+// the export.
+const libraryV11: Step = (db) =>
+  db.exec(`
+    create table account_setting (
+      account text not null,
+      name text not null,
+      primary key (account, name)
+    );
+  `);
+
+export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8, libraryV9, libraryV10, libraryV11];
 export const authSteps = (accounts: { ofDid(did: Did): AccountId }): readonly Step[] => [authV0, authV1(accounts), authV2];

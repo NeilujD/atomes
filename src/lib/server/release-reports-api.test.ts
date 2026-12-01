@@ -3,7 +3,11 @@ import type { Catalog } from '../catalog/catalog';
 import { createCatalog } from '../catalog/catalog';
 import { recordedFetch } from '../catalog/recorded.fake';
 import type { ShownReport } from '../catalog/release-reports';
+import { followCollection } from '../library/follow';
 import type { AccountId } from './accounts';
+import { createLibraryStore } from './library-store';
+import { openDatabase } from './migrate';
+import { librarySteps } from './migrations';
 import { handleReportRequest } from './release-reports-api';
 
 // Recorded: Rappa 1 and its Edition Line (catalog fixtures/README.md).
@@ -19,13 +23,17 @@ async function setup() {
   const catalog = createCatalog({ file: ':memory:', fetch: recordedFetch().fetch, host: 'reports.test', accounts: { findDid: () => undefined } });
   open.push(catalog);
   expect(await catalog.lookup(rappa1)).toHaveProperty('found');
-  const ask = async (account: AccountId, method: string, path: string, body?: unknown) => {
+  const library = createLibraryStore(openDatabase(':memory:', librarySteps));
+  // `othersUnconfirmed`: the Experimental switch of the reader is on.
+  const ask = async (account: AccountId, method: string, path: string, body?: unknown, othersUnconfirmed = false) => {
     const request = new Request(`http://atomes.test${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
-    const response = await handleReportRequest(request, { account, reports: catalog.reports });
+    const response = await handleReportRequest(request, { account, reports: catalog.reports, library, othersUnconfirmed });
     return { status: response.status, body: response.status === 204 ? undefined : ((await response.json()) as { report?: ShownReport; reports?: ShownReport[]; error?: string }) };
   };
-  const listed = async (account: AccountId) => (await ask(account, 'GET', `/api/reports?line=${rappa1}`)).body?.reports;
-  return { ask, listed };
+  const listed = async (account: AccountId, othersUnconfirmed = false) => (await ask(account, 'GET', `/api/reports?line=${rappa1}`, undefined, othersUnconfirmed)).body?.reports;
+  const follows = (account: AccountId, status: 'following' | 'dropped' = 'following') =>
+    library.put(account, followCollection, 'rappa', { $type: followCollection, series: 'rappa', anchorIsbn: rappa1, status, updatedAt: '2026-11-20T09:00:00.000Z' });
+  return { ask, listed, follows };
 }
 
 const itsOut = { line: rappa1, kind: 'out', volume: 2, isbn: rappa2, day: '2026-11-30' };
@@ -90,6 +98,26 @@ describe('DELETE /api/reports/{id}', () => {
     expect(await ask(other, 'DELETE', '/api/reports/999')).toMatchObject({ status: 404, body: { error: 'NotFound' } });
     expect(await ask(other, 'DELETE', '/api/reports/one')).toMatchObject({ status: 404, body: { error: 'NotFound' } });
     expect(await listed(reader)).toHaveLength(1);
+  });
+});
+
+describe('GET /api/reports with the Experimental switch on', () => {
+  test('a reader who follows the Series lists the Unconfirmed reports of other readers too, marked and not theirs', async () => {
+    const { ask, listed, follows } = await setup();
+    follows(other);
+    const made = await ask(reader, 'POST', '/api/reports', itsOut);
+
+    expect(await listed(other)).toEqual([]);
+    expect(await listed(other, true)).toEqual([{ ...made.body?.report, mine: false }]);
+  });
+
+  test('a reader who does not follow the Series, or dropped it, lists only their own', async () => {
+    const { ask, listed, follows } = await setup();
+    await ask(reader, 'POST', '/api/reports', itsOut);
+
+    expect(await listed(other, true)).toEqual([]);
+    follows(other, 'dropped');
+    expect(await listed(other, true)).toEqual([]);
   });
 });
 

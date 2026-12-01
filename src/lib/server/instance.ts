@@ -8,6 +8,7 @@ import { createAccounts, type AccountId, type Accounts } from './accounts';
 import type { AuthDeps } from './auth';
 import { createAuthStore } from './auth-store';
 import type { EmailSignInDeps } from './email-sign-in';
+import { createExperimental, type Experimental } from './experimental';
 import type { LinkEmailDeps } from './link-email';
 import { createLibraryStore, type LibraryStore } from './library-store';
 import { devOutbox, smtpSender, type SendMail } from './mail';
@@ -25,6 +26,7 @@ let library: LibraryStore | undefined;
 let accounts: Accounts | undefined;
 let roles: Roles | undefined;
 let push: PushSubscriptions | undefined;
+let experimental: Experimental | undefined;
 let sharing: Promise<Sharing> | undefined;
 let auth: Promise<AuthDeps & { client: NodeOAuthClient }> | undefined;
 let migrated: string | undefined;
@@ -76,6 +78,12 @@ export function roleStore(): Roles {
 export function pushSubscriptions(): PushSubscriptions {
   push ??= createPushSubscriptions(open('library.sqlite'));
   return push;
+}
+
+// The Experimental switch of each Account (Settings), in `library.sqlite`.
+export function experimentalSettings(): Experimental {
+  experimental ??= createExperimental(open('library.sqlite'));
+  return experimental;
 }
 
 // A new connection to `library.sqlite`, for a store of another module (admin-instance.ts).

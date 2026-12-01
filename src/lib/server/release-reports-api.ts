@@ -1,6 +1,8 @@
 // Release Reports (ADR 0023), always for the Account of the browser session:
 //   GET    /api/reports?line=<ISBN>  200 { reports: ShownReport[] }: the
-//          reports of the Edition Line of that Edition the reader may see.
+//          reports of the Edition Line of that Edition the reader may see:
+//          with the Experimental switch on, and `line` the anchor of a
+//          Followed Series, the Unconfirmed reports of other readers too.
 //   POST   /api/reports  { line, kind, volume, isbn?, day }  201 { report },
 //          400 InvalidReport, 404 UnknownLine. `line`: an Edition of the line;
 //          `kind`: "out" (needs `isbn`) or "announced"; `day`: YYYY-MM-DD.
@@ -10,25 +12,37 @@
 import type { NewReport, ReleaseReports, ReportKind } from '../catalog/release-reports';
 import { isIsbn13 } from '../library/ids';
 import type { AccountId } from './accounts';
+import type { LibraryStore } from './library-store';
 
 export const reportsPath = '/api/reports';
 
 export interface ReportDeps {
   account: AccountId;
   reports: Pick<ReleaseReports, 'report' | 'withdraw' | 'visible'>;
+  // For the follows of the reader.
+  library: Pick<LibraryStore, 'list'>;
+  // The Experimental switch of Settings (experimental.ts).
+  othersUnconfirmed: boolean;
 }
 
 const reply = (status: number, body?: unknown) =>
   body === undefined ? new Response(null, { status, headers: { 'cache-control': 'no-store' } }) : Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const notFound = () => reply(404, { error: 'NotFound', message: 'You have no Release Report with this id.' });
 
-export async function handleReportRequest(request: Request, { account, reports }: ReportDeps): Promise<Response> {
+// The follow record keys a Followed Series by the ISBN of its anchor, which the Series page sends as `line`.
+const follows = (library: ReportDeps['library'], account: AccountId, anchor: string) =>
+  library.list(account, 'app.atomes.follow').some(({ value }) => {
+    const follow = value as { anchorIsbn?: unknown; status?: unknown };
+    return follow.status === 'following' && follow.anchorIsbn === anchor;
+  });
+
+export async function handleReportRequest(request: Request, { account, reports, library, othersUnconfirmed }: ReportDeps): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === reportsPath) {
     if (request.method === 'GET') {
       const line = url.searchParams.get('line') ?? '';
       if (!isIsbn13(line)) return reply(400, { error: 'InvalidIsbn', message: 'Send the ISBN-13 of an Edition of the Edition Line.' });
-      return reply(200, { reports: reports.visible(line, { account }) });
+      return reply(200, { reports: reports.visible(line, { account, othersUnconfirmed: othersUnconfirmed && follows(library, account, line) }) });
     }
     if (request.method === 'POST') {
       const report = readReport(await request.json().catch(() => undefined));
