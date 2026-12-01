@@ -314,6 +314,30 @@ describe('Release Reports in the run (ADR 0023)', () => {
     expect(states(catalog, rappa1, follower)).toEqual([]);
   });
 
+  test('"It\'s out" with the ISBN of a BnF book of another Edition Line stays Unconfirmed', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-27T18:00:00Z');
+    catalog.reports.report(reporter, { anchor: rappa1, kind: 'out', volume: 2, isbn: shibaInuRooms5, day: '2026-11-27' });
+
+    const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(run.confirmed).toBe(0);
+    expect(states(catalog, rappa1, follower)).toEqual([]);
+  });
+
+  test('a Series Correction that moves a BnF book into the line does not confirm a report', async () => {
+    const { catalog, watch, at } = await setup();
+    at('2026-11-27T18:00:00Z');
+    await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+    await catalog.correct(shibaInuRooms5, { anchor: rappa1, volume: 7 }, reporter);
+    catalog.reports.report(reporter, { anchor: rappa1, kind: 'announced', volume: 7, isbn: null, day: '2027-01-15' });
+
+    const run = await watch('2026-11-28T04:00:00Z', { day: '2026-11-27' });
+
+    expect(run.confirmed).toBe(0);
+    expect(states(catalog, rappa1, follower)).toEqual([]);
+  });
+
   test('"It\'s out" with a day after today stays Unconfirmed, even with a matching record', async () => {
     const { catalog, watch, at } = await setup();
     at('2026-11-27T18:00:00Z');

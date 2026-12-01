@@ -74,8 +74,9 @@ export interface ReleaseReports {
   visible(anchor: string, viewer: Viewer): ShownReport[];
   // The watch step, after it stored the BnF records of the night: confirms
   // each Unconfirmed report that an Edition of a BnF record matches, tonight's
-  // or one the Catalog stored before: by ISBN, else by Edition Line and Volume
-  // number. "It's out" also needs a reported day `today` or earlier, since BnF
+  // or one the Catalog stored before, as the sources gave it (no Series
+  // Correction): same Edition Line and Volume number, and the ISBN when the
+  // report has one. "It's out" also needs a reported day `today` or earlier, since BnF
   // announces some Volumes before release. Gives how many.
   confirm(today: string): number;
   // The watch step: deletes the Unconfirmed reports made more than 60 days
@@ -156,16 +157,19 @@ export function createReleaseReports(db: DatabaseSync, now: () => Date): Release
       return rows.map((row) => shown(row, account));
     },
     confirm(today) {
-      // A report with an ISBN needs that ISBN: a wrong one must not reach
-      // every follower on the strength of the line and number.
+      // The evidence is the source data only (`edition`, no Series
+      // Correction laid over it): a reader's Correction must not confirm a
+      // report. The record is in the reported Edition Line and holds the
+      // Volume; a report with an ISBN also needs that ISBN.
       const matched = db
         .prepare(
           `select report.id from release_report report join ${shownEditions} anchor on anchor.isbn = report.anchor
             where report.state = 'unconfirmed' and (report.kind = 'announced' or report.day <= ?)
-              and exists (select 1 from ${shownEditions} record
+              and exists (select 1 from edition record
                 where exists (select 1 from json_each(record.sources) where value = 'BnF')
-                  and iif(report.isbn is not null, record.isbn = report.isbn,
-                    record.edition_line = anchor.edition_line and exists (select 1 from json_each(record.volumes) where value = report.volume)))`,
+                  and record.edition_line = anchor.edition_line
+                  and exists (select 1 from json_each(record.volumes) where value = report.volume)
+                  and (report.isbn is null or record.isbn = report.isbn))`,
         )
         .all(today) as { id: number }[];
       const confirm = db.prepare("update release_report set state = 'confirmed' where id = ?");
