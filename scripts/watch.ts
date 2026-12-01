@@ -1,5 +1,6 @@
 // The nightly watch (ADR 0023): asks BnF for the records it made on each day
-// since the last successful run (at most 7 days), stores in the Catalog the
+// since the last successful run, and again on the 2 days before, since BnF
+// adds records to a day after it ends (at most 7 days), stores in the Catalog the
 // Editions that join an Edition Line it has, confirms the Release Reports
 // they match, deletes the Unconfirmed ones after 60 days, sends each device
 // with New Volume alerts on one push that lists its new New Volumes (when the

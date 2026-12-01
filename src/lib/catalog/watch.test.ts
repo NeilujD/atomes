@@ -119,7 +119,7 @@ describe('the days a run asks', () => {
     expect((await watch('2026-10-22T03:00:00Z')).days).toEqual(['2026-10-21']);
   });
 
-  test('after two failed nights, the next run asks the three days', async () => {
+  test('after two failed nights, the next run asks the three days, and the 2 days before the last successful day again', async () => {
     const { log, watch } = await setup();
     await watch('2026-10-22T03:00:00Z');
 
@@ -127,9 +127,10 @@ describe('the days a run asks', () => {
     const next = await watch('2026-10-25T03:00:00Z');
 
     expect(failed.map((run) => run.error)).toEqual(['catalogue.bnf.fr answered HTTP 503', 'catalogue.bnf.fr answered HTTP 503']);
-    expect(next).toMatchObject({ days: ['2026-10-22', '2026-10-23', '2026-10-24'] });
+    const days = ['2026-10-19', '2026-10-20', '2026-10-22', '2026-10-23', '2026-10-24'];
+    expect(next).toMatchObject({ days });
     expect(next.error).toBeUndefined();
-    expect(log.last()).toMatchObject({ days: ['2026-10-22', '2026-10-23', '2026-10-24'], manual: false, error: null, finishedAt: '2026-10-25T03:00:00.000Z' });
+    expect(log.last()).toMatchObject({ days, manual: false, error: null, finishedAt: '2026-10-25T03:00:00.000Z' });
   });
 
   test('the last success is the end of the latest nightly run with no error; a failed or manual run leaves it', async () => {
@@ -143,6 +144,16 @@ describe('the days a run asks', () => {
     expect(log.lastSuccess()).toBe('2026-10-22T03:00:00.000Z');
   });
 
+  // BnF adds records to a day after it ends: 80 records of a day at noon the
+  // next day, 761 a day later.
+  test('each run asks again the 2 days before the last successful day', async () => {
+    const { watch } = await setup();
+    await watch('2026-10-22T03:00:00Z');
+    await watch('2026-10-23T03:00:00Z');
+
+    expect((await watch('2026-10-24T03:00:00Z')).days).toEqual(['2026-10-20', '2026-10-21', '2026-10-23']);
+  });
+
   test('never more than 7 days, the latest ones', async () => {
     const { watch } = await setup();
     await watch('2026-10-22T03:00:00Z');
@@ -150,11 +161,11 @@ describe('the days a run asks', () => {
     expect((await watch('2026-11-28T03:00:00Z')).days).toEqual(['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
   });
 
-  test('a run asks nothing when the days are done', async () => {
+  test('a run when the days are done asks only the 2 days before the last successful day again', async () => {
     const { watch } = await setup();
     await watch('2026-10-22T03:00:00Z');
 
-    expect((await watch('2026-10-22T09:00:00Z')).days).toEqual([]);
+    expect((await watch('2026-10-22T09:00:00Z')).days).toEqual(['2026-10-19', '2026-10-20']);
   });
 
   test('--day runs only that day and does not move the last successful day', async () => {
@@ -165,7 +176,7 @@ describe('the days a run asks', () => {
     const next = await watch('2026-10-23T03:00:00Z');
 
     expect(manual).toMatchObject({ days: ['2026-11-27'], records: 4 });
-    expect(next.days).toEqual(['2026-10-22']);
+    expect(next.days).toEqual(['2026-10-19', '2026-10-20', '2026-10-22']);
     expect(log.last()).toMatchObject({ manual: false });
   });
 

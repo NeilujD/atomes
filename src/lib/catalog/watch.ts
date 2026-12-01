@@ -123,13 +123,21 @@ export function createWatchLog(db: DatabaseSync): WatchLog {
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 const addDays = (day: string, count: number) => dayOf(new Date(Date.parse(`${day}T00:00:00Z`) + count * 24 * 3600 * 1000));
 
-// The days a nightly run asks: each whole day after the last day asked with
-// success, up to yesterday, at most `maxDays`. Only yesterday the first time.
+// BnF adds records to a day after it ends (80 records of a day at noon the
+// next day, 761 a day later): each run asks again this many days before the
+// last day asked with success. Storing a day twice changes nothing.
+export const askedAgain = 2;
+
+// The days a nightly run asks: the `askedAgain` days before the last day
+// asked with success, then each whole day after it up to yesterday; the
+// latest `maxDays` of them. Only yesterday the first time.
 export function watchDays(lastDay: string | undefined, today: string): string[] {
   const yesterday = addDays(today, -1);
   const days: string[] = [];
   for (let day = yesterday; days.length < maxDays && (lastDay === undefined ? days.length < 1 : day > lastDay); day = addDays(day, -1)) days.unshift(day);
-  return days;
+  if (lastDay === undefined) return days;
+  const again = Array.from({ length: askedAgain }, (_, index) => addDays(lastDay, index - askedAgain));
+  return [...again, ...days].slice(-maxDays);
 }
 
 // One run, step by step (ADR 0023): the Catalog step, then the Release
