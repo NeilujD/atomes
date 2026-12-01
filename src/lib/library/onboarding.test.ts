@@ -284,7 +284,7 @@ describe('Series Onboarding choices', () => {
       [volume(2).work.id, isbns[1], 'read'],
       [volume(3).work.id, isbns[2], 'read'],
     ]);
-    expect(saved.follow).toEqual({ series: series.id, anchorIsbn: isbns[0], status: 'following', updatedAt: now.toISOString() });
+    expect(saved.follow).toEqual({ series: series.id, anchorIsbn: isbns[0], status: 'following', updatedAt: now.toISOString(), since: now.toISOString() });
 
     // Each record is valid for its lexicon.
     const valid = (collection: string, value: object | undefined) =>
@@ -356,6 +356,17 @@ describe('Series Onboarding choices', () => {
     const saved = onboardingSave(onboarding, afterQuickAdd, choose({ follow: false }), now);
 
     expect(saved.follow?.status).toBe('dropped');
+  });
+
+  test('following in Series Onboarding starts today, and a Dropped Series followed again keeps its dismissed Volumes', () => {
+    const dropped = { ...followOf('dropped'), value: { ...followOf('dropped').value, since: '2025-01-01T00:00:00.000Z', dismissed: ['2'] } };
+
+    expect(onboardingSave(onboarding, afterQuickAdd, onboarding.start, now).follow).toMatchObject({ status: 'following', since: now.toISOString() });
+    expect(onboardingSave(onboarding, library({ ...afterQuickAdd, follows: [dropped] }), onboarding.start, now).follow).toMatchObject({
+      status: 'following',
+      since: now.toISOString(),
+      dismissed: ['2'],
+    });
   });
 
   test('the follow record is not written again when it already says the same', () => {
@@ -497,6 +508,7 @@ describe('A Series becomes followed when a Volume is marked read', () => {
       anchorIsbn: isbns[2],
       status: 'following',
       updatedAt: now.toISOString(),
+      since: now.toISOString(),
     });
   });
 

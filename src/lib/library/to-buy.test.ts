@@ -170,6 +170,15 @@ describe('Volumes of the Followed Series on To Buy', () => {
     expect(items.map(({ volume: n }) => n)).toEqual([5]);
   });
 
+  test('an Upcoming Volume is not on To Buy until its release day: not in shops yet', () => {
+    const upcoming = [volume(6, { isbn: '9791099999061', releaseDay: '2026-12-10' }), volume(7, { isbn: '9791099999078', announced: true })];
+    const each = library({ follows: [follow('following')], copies: owns(1, 2, 3, 4, 5) });
+    const withUpcoming = new Map([[isbns[0], [...line, ...upcoming]]]);
+
+    expect(toBuyList(each, withUpcoming, new Map(), 'en', '2026-12-01').followed).toEqual([]);
+    expect(toBuyList(each, withUpcoming, new Map(), 'en', '2026-12-10').followed.map(({ volume: n }) => n)).toEqual([6]);
+  });
+
   test('a Followed Series whose Edition Line the Catalog could not give shows nothing', () => {
     const each = library({ follows: [follow('following')], copies: owns(1, 4) });
 

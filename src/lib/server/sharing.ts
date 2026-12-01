@@ -82,8 +82,12 @@ function publicValue(collection: string, rkey: string, value: unknown, privateWo
       const shared = works.filter((work) => !privateWorks.has(String(work)));
       return works.length > 0 && shared.length === 0 ? undefined : { ...record, works: shared };
     }
-    case categories.follows:
-      return record;
+    case categories.follows: {
+      // Dismiss is Private (ADR 0023).
+      const shown = { ...record };
+      delete shown.dismissed;
+      return shown;
+    }
     default:
       return undefined;
   }

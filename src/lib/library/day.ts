@@ -4,6 +4,11 @@ export function dayOf(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T00:00:00.000Z`;
 }
 
+// Today on the reader's device, `YYYY-MM-DD`.
+export function deviceToday(now: Date = new Date()): string {
+  return dateFieldValue(dayOf(now));
+}
+
 // The value of a date field (`YYYY-MM-DD`) for a stored day; empty for no day.
 export function dateFieldValue(stored: string | undefined): string {
   return stored?.slice(0, 10) ?? '';

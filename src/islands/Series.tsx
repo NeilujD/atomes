@@ -9,10 +9,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
 import type { Edition, LineSummary } from '../lib/catalog/catalog';
 import { coverUrl, lookupEditions, lookupVolumes } from '../lib/catalog/client';
+import { inShops } from '../lib/catalog/release';
 import { reportNetwork, reportWaiting } from '../lib/connection';
 import { pageLanguage, t } from '../lib/i18n/i18n';
 import { takeAddedCopies } from '../lib/library/added-copies';
 import { deleteCopy, saveCopy } from '../lib/library/copy';
+import { deviceToday } from '../lib/library/day';
 import { saveFollow, type Follow } from '../lib/library/follow';
 import { isSeries, readIsbn } from '../lib/library/ids';
 import { loadLibrary, savedText, sendWhenOnline, waitingCount, worstState } from '../lib/library/library';
@@ -280,7 +282,8 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   if (!edition.series) return <Message text={t('series.no-series')} />;
 
   const follow = followOf(library, edition);
-  const volumes = (follow && collectedVolumes(follow, library, lines.current, editions.current)) ?? lines.current.get(isbn) ?? [];
+  // Upcoming Volumes are not in shops: no spine, not Missing (glossary: To Buy).
+  const volumes = inShops((follow && collectedVolumes(follow, library, lines.current, editions.current)) ?? lines.current.get(isbn) ?? [], deviceToday());
   const anchor = follow ? (lines.current.get(follow.anchorIsbn)?.find((each) => each.isbn === follow.anchorIsbn) ?? edition) : edition;
   const anchorLine = lines.current.get(anchor.isbn) ?? volumes;
   const otherLines = seriesLines.filter((line) => !anchorLine.some(({ isbn: one }) => one === line.anchor));

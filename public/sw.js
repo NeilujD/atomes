@@ -13,6 +13,7 @@ const SHELL = [
   '/check',
   '/book',
   '/library',
+  '/new',
   '/settings',
   '/statistics',
   '/sign-in',

@@ -207,6 +207,13 @@ const t = translator(requestLanguage(Astro.request));
     gap: var(--space-4);
   }
 
+  /* "New" (ADR 0023) before "Not owned". */
+  .to-buy-marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+  }
+
   .to-buy-title {
     font-size: var(--type-body);
     font-weight: 600;

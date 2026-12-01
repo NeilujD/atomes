@@ -98,8 +98,8 @@ export function earlierAnchor(follow: Follow, library: Library, line: Edition[],
 // filled = owned and read, outlined on a grey fill = owned not read, outlined with the read
 // mark = read not owned (borrowed, given away), dashed grey = not owned. A
 // Volume after the latest one owned looks like a Missing Volume; the counts
-// tell them apart. New and Upcoming Volumes (cobalt) need release dates the
-// Catalog does not have yet.
+// tell them apart. Upcoming Volumes get no spine (the page leaves them out,
+// release.ts `inShops`); their tile comes with Release Reports (CORE-215).
 export type SpineState = 'read' | 'owned' | 'read-not-owned' | 'not-owned';
 
 export interface Spine {
@@ -216,8 +216,8 @@ export function missingVolumes(volumes: Edition[], library: Library): Edition[] 
 
 // The numbered Volumes of an Edition Line that the reader does not own and has
 // not read (To Buy): the Missing Volumes and every Volume after the latest one
-// owned. A Volume read and not owned goes on To Buy only by hand. A
-// Volume the Catalog lists counts as in shops: it has no release dates yet.
+// owned. A Volume read and not owned goes on To Buy only by hand. The caller
+// leaves out the Upcoming Volumes first (release.ts `inShops`).
 // One Edition per Volume, as for missingVolumes.
 export function notOwnedVolumes(volumes: Edition[], library: Library): Edition[] {
   return notOwnedNorRead(volumes, library, false);
@@ -244,11 +244,13 @@ function byVolume<Volume extends Edition>(volumes: Volume[]): [number, Volume[]]
 
 // The follow to save when the reader follows the Series of `edition`, in its
 // Edition Line. A dropped Series followed again keeps its Edition Line and
-// its switch. Undefined when the Edition is in no Series.
+// its switch, and starts again now (`since`). Undefined when the Edition is in no Series.
 export function followSeries(edition: Edition, current: Follow | undefined, now: Date): Follow | undefined {
   if (!edition.series) return undefined;
-  if (current) return { ...current, status: 'following', updatedAt: now.toISOString() };
-  return { series: edition.series.id, anchorIsbn: edition.isbn, status: 'following', updatedAt: now.toISOString() };
+  const at = now.toISOString();
+  // Followed again: Volumes out while it was dropped are not New (ADR 0023).
+  if (current) return { ...current, status: 'following', updatedAt: at, since: current.status === 'following' ? current.since : at };
+  return { series: edition.series.id, anchorIsbn: edition.isbn, status: 'following', updatedAt: at, since: at };
 }
 
 // Dropped Series (glossary): the record stays, with its Edition Line.
@@ -268,6 +270,8 @@ export function switchLine(current: Follow, edition: Edition | undefined, line: 
   if (edition.volume === null) return { problem: 'no-volume' };
   const follow: Follow = { series: current.series, anchorIsbn: edition.isbn, status: 'following', updatedAt: now.toISOString() };
   if (edition.volume > 1) follow.fromVolume = String(edition.volume);
+  if (current.since) follow.since = current.since;
+  if (current.dismissed) follow.dismissed = current.dismissed;
   return { follow };
 }
 

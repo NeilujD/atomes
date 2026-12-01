@@ -105,6 +105,15 @@ describe('Series page', () => {
     expect(['Volume 1: read', 'Volume 2: not owned', 'Volume 3: owned, not read', 'Volume 4: not owned'].map((name) => screen.getByText(name))).toHaveLength(4);
   });
 
+  test('an Upcoming Volume gets no spine: only New & upcoming shows it (ADR 0023)', async () => {
+    const upcoming = volume(6, 'A', { releaseDay: '2999-01-01', announced: true });
+
+    await seriesPage('following', [...all, upcoming], blacksad.id, [[...lineA, upcoming], lineB]);
+
+    expect(screen.getByText('Volume 5: not owned')).toBeTruthy();
+    expect(screen.queryByText('Volume 6: not owned')).toBeNull();
+  });
+
   test('the Series title is the one level-1 heading: the view title of the frame', async () => {
     // AppShell's view title (src/layouts/AppShell.astro).
     document.body.insertAdjacentHTML('afterbegin', '<h1 data-view-title>Series</h1>');

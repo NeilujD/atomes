@@ -34,6 +34,25 @@ describe('Follow records', () => {
     ]);
   });
 
+  test('a follow with the day it started and the Volumes dismissed matches its lexicon (ADR 0023)', async () => {
+    const { space, stored } = memorySpace();
+
+    await saveFollow(space, { ...onePiece, since: '2026-12-01T09:00:00.000Z', dismissed: ['113', '114'] });
+
+    const [record] = stored(followCollection);
+    expect(record.value).toMatchObject({ since: '2026-12-01T09:00:00.000Z', dismissed: ['113', '114'] });
+    expect(() => lexicons.assertValidRecord(followCollection, record.value)).not.toThrow();
+  });
+
+  test('an old follow with no since and no dismissed still reads, and saves again as it is', async () => {
+    const { space } = memorySpace();
+    await space.put(followCollection, 'wd:Q673', { $type: followCollection, ...onePiece });
+
+    const { records } = await listFollows(space);
+    expect(records.map(({ value }) => value)).toEqual([{ $type: followCollection, ...onePiece }]);
+    await expect(saveFollow(space, { ...records[0].value, status: 'dropped' })).resolves.toBe('sent');
+  });
+
   test.each<[string, Partial<Follow>]>([
     ['a Series that is an Edition', { series: 'isbn:9782723478991' }],
     ['a Series that is not a Catalog identifier', { series: 'One Piece' }],

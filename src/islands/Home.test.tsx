@@ -4,6 +4,8 @@ import { afterEach, describe, expect, test } from 'vitest';
 import type { Edition } from '../lib/catalog/catalog';
 import { saveCopy } from '../lib/library/copy';
 import { memorySpace } from '../lib/library/memory-space.fake';
+import type { NewList } from '../lib/library/new-list';
+import type { ListedVolume } from '../lib/library/new-volumes';
 import { saveReadingStatus, type Status } from '../lib/library/reading-status';
 import { Home, type Sources } from './Home';
 
@@ -30,13 +32,15 @@ const fondation = edition('9782070360536', 'Fondation');
 const catalog = [dune, horde, asterix, fondation];
 
 // The reader owns `owned`, added one day apart in this order, and gives `statuses` to some Works.
-async function homeScreen(owned: Edition[], statuses: [Edition, Status][] = []) {
+// `fresh`: the New Volumes the server lists.
+async function homeScreen(owned: Edition[], statuses: [Edition, Status][] = [], fresh: ListedVolume[] = []) {
   const { space } = memorySpace();
   for (const [day, each] of owned.entries()) await saveCopy(space, { isbn: each.isbn, works: [each.work.id], createdAt: `2026-11-0${day + 1}T00:00:00.000Z` });
   for (const [each, status] of statuses) await saveReadingStatus(space, { work: each.work.id, isbn: each.isbn, status, updatedAt: '2026-11-09T00:00:00.000Z' });
   const sources: Sources = {
     open: () => Promise.resolve(space),
     editions: (isbns) => Promise.resolve(new Map(catalog.filter((each) => isbns.includes(each.isbn)).map((each) => [each.isbn, each]))),
+    newList: (): Promise<NewList> => Promise.resolve({ list: { asOf: '2026-12-01T12:00:00.000Z', new: fresh, upcoming: [] }, kept: false }),
   };
   render(<Home sources={sources} />);
 }
@@ -82,6 +86,37 @@ describe('Home screen', () => {
   });
 });
 
+describe('New Volumes on Home (ADR 0023)', () => {
+  const fresh = (volume: number): ListedVolume => ({
+    isbn: `979109999901${volume}`,
+    work: `wd:Q200000${volume}`,
+    title: 'Blacksad',
+    series: 'Blacksad',
+    volume,
+    follow: 'wd:Q1000001',
+    releaseDay: null,
+    year: 2026,
+    cover: null,
+  });
+
+  test('the count and up to 3 covers, first, in a link to New & upcoming', async () => {
+    await homeScreen([dune], [], [5, 4, 3, 2].map(fresh));
+
+    const section = await screen.findByRole('region', { name: 'New Volumes' });
+    const link = within(section).getByRole('link', { name: /4 New Volumes/ });
+    expect(link.getAttribute('href')).toBe('/new');
+    expect(link.querySelectorAll('.book-cover')).toHaveLength(3);
+    expect(screen.getAllByRole('region')[0]).toBe(section);
+  });
+
+  test('none: no section', async () => {
+    await homeScreen([dune]);
+
+    await screen.findByRole('region', { name: 'Owned, not read yet' });
+    expect(screen.queryByRole('region', { name: 'New Volumes' })).toBeNull();
+  });
+});
+
 describe('The card of the year', () => {
   const year = new Date().getFullYear();
 
@@ -91,7 +126,7 @@ describe('The card of the year', () => {
     await saveCopy(space, { isbn: horde.isbn, works: [horde.work.id], createdAt: '2026-11-01T00:00:00.000Z', acquiredAt: `${year}-03-01T00:00:00.000Z` });
     await saveReadingStatus(space, { work: dune.work.id, isbn: dune.isbn, status: 'read', updatedAt: '2026-11-09T00:00:00.000Z', finishedAt: `${year}-04-01T00:00:00.000Z` });
     await saveReadingStatus(space, { work: horde.work.id, isbn: horde.isbn, status: 'reading', updatedAt: '2026-11-09T00:00:00.000Z' });
-    render(<Home sources={{ open: () => Promise.resolve(space), editions: () => Promise.resolve(new Map()) }} />);
+    render(<Home sources={{ open: () => Promise.resolve(space), editions: () => Promise.resolve(new Map()), newList: () => Promise.resolve(undefined) }} />);
 
     const card = await screen.findByRole('link', { name: new RegExp(`Statistics`) });
     expect(card.getAttribute('href')).toBe('/statistics');

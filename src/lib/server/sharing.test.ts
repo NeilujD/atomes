@@ -84,6 +84,16 @@ describe('sharing a category', () => {
   });
 });
 
+describe('a shared follow (ADR 0023)', () => {
+  test('never carries the Volumes the reader dismissed: Dismiss is Private', async () => {
+    library.put(owner, 'app.atomes.follow', 'wd:Q673', { ...follow('wd:Q673'), since: at, dismissed: ['113'] });
+
+    await sharing.setShared(owner, 'follows', true);
+
+    expect(pds.get(owner)!.records.get('app.atomes.follow/wd:Q673')).toEqual({ ...follow('wd:Q673'), since: at });
+  });
+});
+
 describe('a shared Reading Status with its days (ADR 0019)', () => {
   test('carries its start day and finish day to the public repo', async () => {
     const dated = { ...status(onePiece), startedAt: '2026-11-02T00:00:00.000Z', finishedAt: '2026-11-12T00:00:00.000Z' };

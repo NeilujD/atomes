@@ -203,6 +203,38 @@ const t = translator(requestLanguage(Astro.request));
     text-decoration: underline;
   }
 
+  /* "New Volumes" (ADR 0023): up to 3 covers and the count, cobalt (New), a link to New & upcoming. */
+  .home-new {
+    --home-new-cover: 44px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-14);
+    max-width: var(--page-width);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .home-new-covers {
+    display: flex;
+    gap: var(--space-6);
+  }
+
+  .home-new-cover {
+    width: var(--home-new-cover);
+  }
+
+  .home-new-count {
+    flex: 1;
+    color: var(--accent);
+    font-size: var(--type-body);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-new:hover .home-new-count {
+    text-decoration: underline;
+  }
+
   @media (min-width: 960px) {
     /* Over the panel: its own stacking context, so the glow stays on the panel and under the sticky view header. */
     .home-page {

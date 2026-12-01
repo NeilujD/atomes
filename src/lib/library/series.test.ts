@@ -321,14 +321,17 @@ describe('Follow, switch Edition Line, drop', () => {
     await saveFollow(space, followSeries(lineA[2], undefined, now)!);
 
     expect(stored(followCollection).map(({ rkey, value }) => [rkey, value])).toEqual([
-      [blacksad.id, { $type: followCollection, series: blacksad.id, anchorIsbn: lineA[2].isbn, status: 'following', updatedAt: now.toISOString() }],
+      [
+        blacksad.id,
+        { $type: followCollection, series: blacksad.id, anchorIsbn: lineA[2].isbn, status: 'following', updatedAt: now.toISOString(), since: now.toISOString() },
+      ],
     ]);
   });
 
-  test('following a dropped Series again keeps its Edition Line and its switch', () => {
-    const dropped = follow({ anchorIsbn: lineB[0].isbn, fromVolume: '4', status: 'dropped' });
+  test('following a dropped Series again keeps its Edition Line, its switch and its dismissed Volumes, and starts again today', () => {
+    const dropped = follow({ anchorIsbn: lineB[0].isbn, fromVolume: '4', status: 'dropped', since: '2025-01-01T00:00:00.000Z', dismissed: ['5'] });
 
-    expect(followSeries(lineA[0], dropped, now)).toEqual({ ...dropped, status: 'following', updatedAt: now.toISOString() });
+    expect(followSeries(lineA[0], dropped, now)).toEqual({ ...dropped, status: 'following', updatedAt: now.toISOString(), since: now.toISOString() });
   });
 
   test('an Edition of no Series cannot be followed', () => {
@@ -344,6 +347,12 @@ describe('Follow, switch Edition Line, drop', () => {
 
     expect(result).toEqual({ follow: { ...follow(), anchorIsbn: lineB[3].isbn, fromVolume: '4', updatedAt: now.toISOString() } });
     expect(() => lexicons.assertValidRecord(followCollection, { $type: followCollection, ...('follow' in result ? result.follow : {}) })).not.toThrow();
+  });
+
+  test('switching keeps the day the reader started to follow and the Volumes they dismissed', () => {
+    const result = switchLine(follow({ since: '2026-12-01T09:00:00.000Z', dismissed: ['6'] }), lineB[3], lineA, now);
+
+    expect(result).toMatchObject({ follow: { since: '2026-12-01T09:00:00.000Z', dismissed: ['6'] } });
   });
 
   test('switching from Volume 1 collects the new line from the start: no fromVolume', () => {

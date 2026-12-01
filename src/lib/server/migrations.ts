@@ -203,5 +203,16 @@ const libraryV7: Step = (db) =>
 // Invite (ADR 0020). No Account made before was added.
 const libraryV8: Step = (db) => db.exec('alter table account add column added_by_admin integer not null default 0');
 
-export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8];
+// The day this version first started on the instance (ADR 0023): a follow
+// saved before has no `since`, and counts from it (new-volumes-api.ts).
+const libraryV9: Step = (db) =>
+  db.exec(`
+    create table launch_day (
+      feature text primary key,
+      day text not null
+    );
+    insert into launch_day (feature, day) values ('new-volumes', date('now'));
+  `);
+
+export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8, libraryV9];
 export const authSteps = (accounts: { ofDid(did: Did): AccountId }): readonly Step[] => [authV0, authV1(accounts), authV2];

@@ -1,26 +1,33 @@
-// The Home screen, a Preact island (ADR 0014): the books the reader owns and
-// has not read, then the books being read, then a card with the numbers of
-// the year that opens Statistics. A section with nothing to show is hidden;
+// The Home screen, a Preact island (ADR 0014): the New Volumes (ADR 0023),
+// the books the reader owns and has not read, then the books being read,
+// then a card with the numbers of the year that opens Statistics. A section with nothing to show is hidden;
 // with nothing to show at all, a card sends the reader to Check a book, the
 // main action of the screen (filled cobalt, Q7).
 // The rules are in src/lib/library/home.ts; this file only renders them.
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
 import { lookupEditions } from '../lib/catalog/client';
 import { pageFormat, pageLanguage, t } from '../lib/i18n/i18n';
 import { libraryBooks, volumeLine, type LibraryBook } from '../lib/library/browse';
 import { ownedUnread, readingNow, yearCard, type YearCard } from '../lib/library/home';
 import { bookHref } from '../lib/library/model';
+import type { NewList } from '../lib/library/new-list';
+import type { ListedVolume } from '../lib/library/new-volumes';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
 import { useLibraryListing, type ListingSources } from './library-listing';
+import { liveNewList } from './new-list-live';
 
-// Where the screen reads from: the reader's Library store and the Catalog.
-export type Sources = ListingSources;
+// Where the screen reads from: the reader's Library store, the Catalog, and
+// the New Volumes the server lists (else the list kept on the device).
+export interface Sources extends ListingSources {
+  newList(): Promise<NewList | undefined>;
+}
 
 const live: Sources = {
   open: async () => (await openOwnSpace())?.space,
   editions: lookupEditions,
+  newList: liveNewList.newList,
 };
 
 export default function HomeIsland() {
@@ -29,6 +36,14 @@ export default function HomeIsland() {
 
 export function Home({ sources }: { sources: Sources }) {
   const { read, message, editions } = useLibraryListing(sources);
+  const [fresh, setFresh] = useState<ListedVolume[]>([]);
+  // The section waits for nothing: it shows once the list comes, none when it fails.
+  useEffect(() => {
+    sources
+      .newList()
+      .then((answer) => setFresh(answer?.list.new ?? []))
+      .catch(() => setFresh([]));
+  }, [sources]);
 
   const home = useMemo(() => {
     if (!read) return undefined;
@@ -54,7 +69,7 @@ export function Home({ sources }: { sources: Sources }) {
   }
   if (!home) return <HomeSkeleton />;
   const { sections, year } = home;
-  if (sections.length === 0 && !year) {
+  if (sections.length === 0 && !year && fresh.length === 0) {
     return (
       <div class="home">
         <EmptyState text={t('home.empty')} action={t('nav.check-book')} href="/check" />
@@ -63,6 +78,7 @@ export function Home({ sources }: { sources: Sources }) {
   }
   return (
     <div class="home">
+      {fresh.length > 0 && <NewVolumes volumes={fresh} />}
       {sections.map((section) => (
         <section key={section.id} class="home-group" aria-labelledby={section.id}>
           <h2 class="small-heading" id={section.id}>
@@ -77,6 +93,37 @@ export function Home({ sources }: { sources: Sources }) {
       ))}
       {year && <Year card={year} />}
     </div>
+  );
+}
+
+// "New Volumes" (CORE-68): the count and up to 3 covers, a link to New &
+// upcoming. Absent when there are none (CORE-101).
+function NewVolumes({ volumes }: { volumes: ListedVolume[] }) {
+  return (
+    <section class="home-group" aria-labelledby="home-new">
+      <h2 class="small-heading" id="home-new">
+        {t('home.new')}
+      </h2>
+      <a class="card home-new" href="/new">
+        <span class="home-new-covers">
+          {volumes.slice(0, 3).map((each) => (
+            <Cover
+              key={each.isbn}
+              class="home-new-cover"
+              src={each.cover}
+              title={each.title}
+              series={each.series}
+              volumeTitle={null}
+              volume={t('book.volume', each.volume)}
+            />
+          ))}
+        </span>
+        <span class="home-new-count">{t('home.new-count', volumes.length)}</span>
+        <svg class="home-year-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </a>
+    </section>
   );
 }
 

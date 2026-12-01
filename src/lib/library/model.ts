@@ -59,8 +59,10 @@ export interface BookCopy {
   pastLoans: { borrower: string; lentAt: string; returnedAt: string }[];
 }
 
-export function bookHref(work: string): string {
-  return `/book?work=${encodeURIComponent(work)}`;
+// `isbn`: an Edition of the Work, for a Work not in the Library (a New
+// Volume): the page then shows it from the Catalog (bookPage).
+export function bookHref(work: string, isbn?: string): string {
+  return `/book?work=${encodeURIComponent(work)}${isbn ? `&isbn=${encodeURIComponent(isbn)}` : ''}`;
 }
 
 // The ISBNs the Book page asks the Catalog for: those of the Work's Copies and
@@ -74,16 +76,19 @@ export function bookIsbns(work: string, library: Library): string[] {
   return [...new Set(isbns)];
 }
 
-// Undefined when the Work is not in the Library: no Copy and no Reading Status.
-export function bookPage(work: string, library: Library, editions: Editions, language: Language = pageLanguage()): BookPage | undefined {
+// Undefined when the Work is not in the Library (no Copy and no Reading
+// Status), unless `named`, the Edition of the link (bookHref), is an Edition
+// of the Work the Catalog gives: then the page shows it, unread, with no Copy.
+export function bookPage(work: string, library: Library, editions: Editions, language: Language = pageLanguage(), named?: string): BookPage | undefined {
   const copies = copiesOf(work, library);
   const readingStatus = currentReadingStatus(work, library);
-  const isbn = readingStatus?.isbn ?? copies[0]?.value.isbn;
+  const fromCatalog = named === undefined ? undefined : editions.get(named);
+  const isbn = readingStatus?.isbn ?? copies[0]?.value.isbn ?? (fromCatalog?.work.id === work ? named : undefined);
   if (isbn === undefined) return undefined;
 
   // The Catalog's Edition (workEdition), else what the reader typed on a
   // Copy. A typed title wins: it is the reader's own.
-  const edition = workEdition(work, library, editions);
+  const edition = workEdition(work, library, editions) ?? fromCatalog;
   const details = copies.find(({ value }) => value.details)?.value.details;
 
   return {
