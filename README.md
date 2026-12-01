@@ -9,6 +9,21 @@
 
 A personal library tracker built on AT Protocol: what you own, what you have read, and which series have new volumes.
 
+**Use it: [atomes.app](https://atomes.app)**, the project's production instance. A new Account needs an Invite.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/landing/en/library-desktop-dark.webp">
+    <img src="public/landing/en/library-desktop-light.webp" alt="The Library on a desktop: filters by Reading Status, ownership and Label above a grid of book covers" width="860">
+  </picture>
+</p>
+
+| Home | Series | Shelf Check | To Buy | Statistics |
+| :-: | :-: | :-: | :-: | :-: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="public/landing/en/home-phone-dark.webp"><img src="public/landing/en/home-phone-light.webp" alt="Home on a phone: books owned and not read yet, books reading now" width="160"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="public/landing/en/series-phone-dark.webp"><img src="public/landing/en/series-phone-light.webp" alt="A Series on a phone: Volumes owned, read and missing" width="160"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="public/landing/en/check-owned-phone-dark.webp"><img src="public/landing/en/check-owned-phone-light.webp" alt="Shelf Check on a phone: the scanned book is already in the Library" width="160"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="public/landing/en/to-buy-phone-dark.webp"><img src="public/landing/en/to-buy-phone-light.webp" alt="To Buy on a phone: the missing Volumes of a followed Series" width="160"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="public/landing/en/statistics-phone-dark.webp"><img src="public/landing/en/statistics-phone-light.webp" alt="Statistics on a phone: books read and added this year, by month" width="160"></picture> |
+
+These are the Landing page screenshots: `bun run landing-shots` makes them again.
+
 Start here: [docs/HANDOFF.md](docs/HANDOFF.md). Vocabulary: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr/](docs/adr/).
 
 Licence: [AGPL-3.0](LICENSE). Lexicon definitions (`app.atomes.*`) are MIT, so any app can adopt them ([ADR 0006](docs/adr/0006-agpl-for-app-and-catalog-mit-for-lexicons.md)).
