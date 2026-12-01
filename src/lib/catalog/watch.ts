@@ -2,7 +2,7 @@
 // records BnF made that day, whose Editions the Catalog stores when they join
 // an Edition Line it has. `scripts/watch.ts` runs it once a night. Each run is
 // logged in `watch_run` of the Catalog file (start, end, days asked, records,
-// Editions, pushes, error), for the admin panel.
+// Editions, Release Reports confirmed and deleted, pushes, error), for the admin panel.
 // Node runs it in the Docker image with type stripping alone: no import
 // outside `node:` and relative `.ts` files that follow the same rule.
 import type { DatabaseSync } from 'node:sqlite';
@@ -36,6 +36,8 @@ export interface LoggedRun {
   manual: boolean;
   records: number | null;
   editions: number | null;
+  confirmed: number | null;
+  expired: number | null;
   pushes: number | null;
   error: string | null;
 }
@@ -44,9 +46,11 @@ export interface WatchLog {
   // The last day a nightly run asked with success; a manual run (`--day`) does not count.
   lastDay(): string | undefined;
   start(run: { startedAt: string; days: string[]; manual: boolean }): number;
-  finish(id: number, run: { finishedAt: string; records: number; editions: number; pushes: number; error?: string }): void;
+  finish(id: number, run: { finishedAt: string; records: number; editions: number; confirmed: number; expired: number; pushes: number; error?: string }): void;
   // The latest run; one with no `finishedAt` stopped before its end.
   last(): LoggedRun | undefined;
+  // When the latest nightly run with no error ended; a manual run does not count.
+  lastSuccess(): string | undefined;
 }
 
 // `db`: the Catalog file, after its steps ran (createCatalog).
@@ -65,11 +69,13 @@ export function createWatchLog(db: DatabaseSync): WatchLog {
       const result = db.prepare('insert into watch_run (started_at, days, manual) values (?, ?, ?)').run(startedAt, JSON.stringify(days), Number(manual));
       return Number(result.lastInsertRowid);
     },
-    finish(id, { finishedAt, records, editions, pushes, error }) {
-      db.prepare('update watch_run set finished_at = ?, records = ?, editions = ?, pushes = ?, error = ? where id = ?').run(
+    finish(id, { finishedAt, records, editions, confirmed, expired, pushes, error }) {
+      db.prepare('update watch_run set finished_at = ?, records = ?, editions = ?, confirmed = ?, expired = ?, pushes = ?, error = ? where id = ?').run(
         finishedAt,
         records,
         editions,
+        confirmed,
+        expired,
         pushes,
         error ?? null,
         id,
@@ -84,6 +90,8 @@ export function createWatchLog(db: DatabaseSync): WatchLog {
             manual: number;
             records: number | null;
             editions: number | null;
+            confirmed: number | null;
+            expired: number | null;
             pushes: number | null;
             error: string | null;
           }
@@ -96,10 +104,18 @@ export function createWatchLog(db: DatabaseSync): WatchLog {
           manual: row.manual === 1,
           records: row.records,
           editions: row.editions,
+          confirmed: row.confirmed,
+          expired: row.expired,
           pushes: row.pushes,
           error: row.error,
         }
       );
+    },
+    lastSuccess() {
+      const row = db
+        .prepare('select max(finished_at) as at from watch_run where finished_at is not null and error is null and manual = 0')
+        .get() as { at: string | null };
+      return row.at ?? undefined;
     },
   };
 }
@@ -146,6 +162,14 @@ export async function runWatch(
   } catch (error) {
     run.error = error instanceof Error ? error.message : String(error);
   }
-  log.finish(id, { finishedAt: now().toISOString(), records: run.records, editions: run.editions.length, pushes: run.pushes, error: run.error });
+  log.finish(id, {
+    finishedAt: now().toISOString(),
+    records: run.records,
+    editions: run.editions.length,
+    confirmed: run.confirmed,
+    expired: run.expired,
+    pushes: run.pushes,
+    error: run.error,
+  });
   return run;
 }

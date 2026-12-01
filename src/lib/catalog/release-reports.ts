@@ -43,8 +43,27 @@ export interface Viewer {
   othersUnconfirmed?: boolean;
 }
 
+// What the Admin gets of a report (ADR 0023, admin panel): the Series and
+// the publisher of its Edition Line, and the Account that made it, which the
+// panel shows only as an Account Reference.
+export interface ReviewedReport {
+  id: number;
+  account: string;
+  series: string | null;
+  publisher: string | null;
+  kind: ReportKind;
+  volume: number;
+  isbn: string | null;
+  day: string;
+  state: ReportState;
+  reportedAt: string;
+}
+
 // An Unconfirmed report is deleted after this many days (glossary).
 export const unconfirmedDays = 60;
+
+// The confirmed and approved reports the admin panel lists after the Unconfirmed ones.
+export const reviewedConfirmed = 20;
 
 export interface ReleaseReports {
   // A later report of the same Volume by the same reader replaces the earlier one.
@@ -63,6 +82,15 @@ export interface ReleaseReports {
   expire(today: string): number;
   // A deleted Account: its reports go.
   forget(account: string): void;
+  // The admin panel: every Unconfirmed report, the oldest first, then the
+  // last confirmed or approved ones, the newest first.
+  review(): ReviewedReport[];
+  unconfirmedCount(): number;
+  // The Admin confirms an Unconfirmed report: it counts for every follower.
+  // Undefined when there is no Unconfirmed report with this id.
+  approve(id: number): ReviewedReport | undefined;
+  // The Admin deletes a report, in any state. Undefined when there is none with this id.
+  remove(id: number): ReviewedReport | undefined;
 }
 
 type ReportRow = {
@@ -90,6 +118,12 @@ export function createReleaseReports(db: DatabaseSync, now: () => Date): Release
     mine: row.account === account,
     reportedAt: row.reported_at,
   });
+
+  const reviewed = (where: string) => `select report.id, report.account, series.title as series, shown.publisher, report.kind, report.volume,
+      report.isbn, report.day, report.state, report.reported_at as reportedAt
+    from release_report report left join ${shownEditions} shown on shown.isbn = report.anchor left join series on series.n = shown.series
+    where ${where}`;
+  const reviewedOne = (id: number) => db.prepare(reviewed('report.id = ?')).get(id) as ReviewedReport | undefined;
 
   return {
     report(account, { anchor, kind, volume, isbn, day }) {
@@ -153,6 +187,24 @@ export function createReleaseReports(db: DatabaseSync, now: () => Date): Release
     },
     forget(account) {
       db.prepare('delete from release_report where account = ?').run(account);
+    },
+    review() {
+      return [
+        ...(db.prepare(`${reviewed("report.state = 'unconfirmed'")} order by report.reported_at, report.id`).all() as unknown as ReviewedReport[]),
+        ...(db.prepare(`${reviewed("report.state <> 'unconfirmed'")} order by report.reported_at desc, report.id desc limit ?`).all(reviewedConfirmed) as unknown as ReviewedReport[]),
+      ];
+    },
+    unconfirmedCount() {
+      return (db.prepare("select count(*) as count from release_report where state = 'unconfirmed'").get() as { count: number }).count;
+    },
+    approve(id) {
+      if (Number(db.prepare("update release_report set state = 'approved' where id = ? and state = 'unconfirmed'").run(id).changes) === 0) return undefined;
+      return reviewedOne(id);
+    },
+    remove(id) {
+      const report = reviewedOne(id);
+      if (report) db.prepare('delete from release_report where id = ?').run(id);
+      return report;
     },
   };
 }

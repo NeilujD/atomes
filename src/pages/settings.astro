@@ -196,6 +196,8 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
           <div>
             <p class="row-label">{t('admin.title')}</p>
             <p class="row-hint">{t('settings.admin-hint')}</p>
+            <!-- The count of Unconfirmed Release Reports (ADR 0023), from the admin API. -->
+            <p class="row-hint" data-admin-count hidden></p>
           </div>
           <a class="button" href="/admin">{t('admin.title')}</a>
         </div>
@@ -365,6 +367,16 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
 
   let state: AuthState = { status: 'signed-out' };
 
+  // An Admin sees how many Release Reports wait for a confirmation; none with no network.
+  async function showUnconfirmedReports() {
+    const count = adminLink.querySelector<HTMLElement>('[data-admin-count]')!;
+    const answer = await fetch('/api/admin/reports', { cache: 'no-store', credentials: 'same-origin' })
+      .then((response) => (response.ok ? (response.json() as Promise<{ unconfirmed: number }>) : undefined))
+      .catch(() => undefined);
+    count.hidden = !answer?.unconfirmed;
+    count.textContent = answer?.unconfirmed ? t('settings.admin-reports', answer.unconfirmed) : '';
+  }
+
   // Signed out with no message: the gate (AppShell) sends the visitor to the sign-in screen.
   function render(next: AuthState) {
     state = next;
@@ -376,6 +388,7 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
     linkRow.hidden = !signedIn || next.account.atproto !== false;
     signOutButton.hidden = !signedIn;
     adminLink.hidden = !signedIn || next.account.admin !== true;
+    if (!adminLink.hidden) void showUnconfirmedReports();
     error.textContent = signedIn ? '' : (next.message ?? '');
     error.hidden = !error.textContent;
   }

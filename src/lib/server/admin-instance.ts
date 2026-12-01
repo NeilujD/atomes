@@ -1,12 +1,23 @@
 // What the admin panel and the admin API read and write on this server
 // (ADR 0020). Apart from instance.ts: the Catalog instance imports that file.
+import { join } from 'node:path';
 import { catalog } from '../catalog/instance';
+import { createWatchLog, type WatchLog } from '../catalog/watch';
 import type { AdminDeps } from './admin';
 import { createAdminStore, type AdminStore } from './admin-store';
+import { openFile } from './migrate';
 import { accountStore, authDeps, emailSignInDeps, libraryDatabase, libraryStore, pushSubscriptions, roleStore, sharingService } from './instance';
 import { legalFacts } from './settings';
 
 let adminStore: AdminStore | undefined;
+let watchLog: WatchLog | undefined;
+
+// The run log of the nightly watch, in the Catalog file: opened after the Catalog, which runs its steps.
+function watch(): WatchLog {
+  catalog();
+  watchLog ??= createWatchLog(openFile(join(process.env.DATA_DIR ?? 'data', 'catalog.sqlite')));
+  return watchLog;
+}
 
 export async function adminDeps(): Promise<AdminDeps> {
   // The store, the limits, the mail and the origin of the instance, as sign-in has them.
@@ -32,5 +43,6 @@ export async function adminDeps(): Promise<AdminDeps> {
       catalog: catalog(),
       push: pushSubscriptions(),
     },
+    watch: watch(),
   };
 }

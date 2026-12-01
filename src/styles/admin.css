@@ -12,11 +12,7 @@
   display: flex;
 }
 
-/* One line at 360 px in French too ("Administrateurs"): a segment is as wide as its word. */
-.segmented.parts {
-  flex-wrap: nowrap;
-}
-
+/* A segment is as wide as its word; on a narrow phone the five parts take two lines, with no sideways scroll. */
 .parts .segment {
   flex: 1 1 auto;
   justify-content: center;
@@ -427,6 +423,11 @@ select.field {
   margin: var(--space-4) 0 0;
   padding-left: var(--space-20);
   color: var(--text-quiet);
+}
+
+/* The last watch run (Release Reports part). */
+.watch-facts {
+  padding: var(--space-12) var(--space-16);
 }
 
 /* The Invites just made: their links show once. */

@@ -344,6 +344,13 @@ const watchPushes: Step = (db) => {
   if (!columns.has('pushes')) db.exec('alter table watch_run add column pushes integer');
 };
 
+// The Release Reports a watch run confirmed and deleted after 60 days (ADR 0023,
+// admin panel). Only adds the columns that are missing, as `pageCounts`.
+const watchReports: Step = (db) => {
+  const columns = new Set((db.prepare('pragma table_info(watch_run)').all() as { name: string }[]).map(({ name }) => name));
+  for (const name of ['confirmed', 'expired']) if (!columns.has(name)) db.exec(`alter table watch_run add column ${name} integer`);
+};
+
 // What the Catalog steps read of `library.sqlite`, after its own steps ran.
 export type DidAccounts = { findDid(did: Did): AccountId | undefined };
 
@@ -364,4 +371,5 @@ export const catalogSteps = (accounts: DidAccounts): readonly Step[] => [
   nightlyWatch,
   releaseReports,
   watchPushes,
+  watchReports,
 ];

@@ -130,6 +130,17 @@ describe('the days a run asks', () => {
     expect(log.last()).toMatchObject({ days: ['2026-10-22', '2026-10-23', '2026-10-24'], manual: false, error: null, finishedAt: '2026-10-25T03:00:00.000Z' });
   });
 
+  test('the last success is the end of the latest nightly run with no error; a failed or manual run leaves it', async () => {
+    const { log, watch } = await setup();
+    expect(log.lastSuccess()).toBeUndefined();
+    await watch('2026-10-22T03:00:00Z');
+
+    await watch('2026-10-23T03:00:00Z', { fetch: bnfDown });
+    await watch('2026-10-23T10:00:00Z', { day: '2026-11-27' });
+
+    expect(log.lastSuccess()).toBe('2026-10-22T03:00:00.000Z');
+  });
+
   test('never more than 7 days, the latest ones', async () => {
     const { watch } = await setup();
     await watch('2026-10-22T03:00:00Z');
@@ -258,7 +269,7 @@ describe('Release Reports in the run (ADR 0023)', () => {
   });
 
   test('an Unconfirmed report made more than 60 days before is deleted; a confirmed one stays', async () => {
-    const { catalog, watch, at } = await setup();
+    const { catalog, log, watch, at } = await setup();
     at('2026-09-20T18:00:00Z');
     catalog.reports.report(reporter, { anchor: rappa1, kind: 'out', volume: 2, isbn: rappa2, day: '2026-09-20' });
     catalog.reports.report(reporter, { anchor: shibaInuRooms1, kind: 'announced', volume: 6, isbn: null, day: '2027-03-02' });
@@ -266,6 +277,7 @@ describe('Release Reports in the run (ADR 0023)', () => {
     const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
 
     expect(run).toMatchObject({ confirmed: 1, expired: 1 });
+    expect(log.last()).toMatchObject({ confirmed: 1, expired: 1 });
     expect(states(catalog, rappa1)).toEqual([{ volume: 2, state: 'confirmed' }]);
     expect(states(catalog, shibaInuRooms1)).toEqual([]);
   });
