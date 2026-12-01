@@ -1,0 +1,175 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, test } from 'vitest';
+import { openFile } from '../server/migrate';
+import type { Catalog, Edition } from './catalog';
+import { createCatalog } from './catalog';
+import { recordedFetch } from './recorded.fake';
+import { isUpcoming } from './release';
+import type { SourceFetch } from './sources';
+import { createWatchLog, runWatch } from './watch';
+
+// Recorded BnF days (fixtures/README.md), trimmed to a few records each.
+// 2026-11-27: Shiba Inu Rooms 5 (Actualité, "02/12/2026"), Rappa 2 (legal
+// deposit, "DL 2026"), Milky & Roméo 2 (a Series this Catalog does not know),
+// Rai Rai Rai 4 (Actualité with no Volume number).
+// 2026-10-21: Shiba Inu Rooms 4 (Actualité, "2026"), La fin du monde avec mon
+// shiba inu 4 (unknown Series).
+const shibaInuRooms1 = '9791041115341';
+const shibaInuRooms4 = '9791041119585';
+const shibaInuRooms5 = '9791041121908';
+const rappa1 = '9782820355751';
+const rappa2 = '9782820355997';
+const milkyRomeo2 = '9791099034519';
+const raiRaiRai4 = '9791032723173';
+const finDuMondeShiba4 = '9782382754542';
+
+const dirs: string[] = [];
+const closing: { close(): void }[] = [];
+
+afterEach(() => {
+  closing.splice(0).forEach((each) => each.close());
+  dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+});
+
+// A Catalog file that knows the Edition Lines of Shiba Inu Rooms and Rappa,
+// and a clock the test moves.
+async function setup() {
+  const dir = mkdtempSync(join(tmpdir(), 'atomes-watch-'));
+  dirs.push(dir);
+  const file = join(dir, 'catalog.sqlite');
+  let clock = new Date('2026-11-01T03:00:00Z');
+  const now = () => clock;
+  const catalog = createCatalog({ file, fetch: recordedFetch().fetch, host: 'watch.test', accounts: { findDid: () => undefined }, now });
+  const db: DatabaseSync = openFile(file);
+  closing.push(catalog, db);
+  for (const isbn of [shibaInuRooms1, rappa1]) expect(await catalog.lookup(isbn)).toHaveProperty('found');
+  const log = createWatchLog(db);
+  const watch = (at: string, options: { day?: string; fetch?: SourceFetch } = {}) => {
+    clock = new Date(at);
+    return runWatch({ catalog, log, fetch: options.fetch ?? recordedFetch().fetch, now }, options);
+  };
+  const at = (time: string) => (clock = new Date(time));
+  return { catalog, log, watch, at };
+}
+
+const lineOf = async (catalog: Catalog, isbn: string) => {
+  const found = await catalog.lookup(isbn);
+  if (!('found' in found)) throw new Error(`${isbn} is not in the Catalog`);
+  return (await catalog.volumes(found.found, { fill: false })).volumes;
+};
+
+const volume = (editions: Edition[], isbn: string) => editions.find((each) => each.isbn === isbn);
+
+describe('one recorded BnF day', () => {
+  test('a DD/MM/YYYY day is kept: Shiba Inu Rooms 5 joins its Edition Line, Upcoming until 2 December', async () => {
+    const { catalog, watch } = await setup();
+
+    const run = await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    expect(run).toMatchObject({ days: ['2026-11-27'], records: 4 });
+    const shiba5 = volume(await lineOf(catalog, shibaInuRooms1), shibaInuRooms5);
+    expect(shiba5).toMatchObject({ volume: 5, releaseDay: '2026-12-02', knownAt: '2026-11-28' });
+    expect(isUpcoming(shiba5!, '2026-11-28')).toBe(true);
+    expect(isUpcoming(shiba5!, '2026-12-02')).toBe(false);
+  });
+
+  test('a year-only record keeps the year: Rappa 2 is out, with no release day', async () => {
+    const { catalog, watch } = await setup();
+
+    await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' });
+
+    const rappa = volume(await lineOf(catalog, rappa1), rappa2);
+    expect(rappa).toMatchObject({ volume: 2, year: 2026, knownAt: '2026-11-28' });
+    expect(rappa?.releaseDay).toBeUndefined();
+    expect(isUpcoming(rappa!, '2026-11-28')).toBe(false);
+  });
+
+  test('an Actualité record before release is Upcoming with no day ("date not known")', async () => {
+    const { catalog, watch } = await setup();
+
+    await watch('2026-10-22T03:00:00Z', { day: '2026-10-21' });
+
+    const shiba4 = volume(await lineOf(catalog, shibaInuRooms1), shibaInuRooms4);
+    expect(shiba4).toMatchObject({ volume: 4, announced: true });
+    expect(shiba4?.releaseDay).toBeUndefined();
+    expect(isUpcoming(shiba4!, '2026-10-22')).toBe(true);
+  });
+
+  test('a record of a Series this Catalog does not know stores nothing', async () => {
+    const { catalog, watch } = await setup();
+
+    const runs = [await watch('2026-11-28T03:00:00Z', { day: '2026-11-27' }), await watch('2026-11-28T04:00:00Z', { day: '2026-10-21' })];
+
+    expect(runs.flatMap((run) => run.editions.map((each) => each.isbn)).sort()).toEqual([rappa2, shibaInuRooms4, shibaInuRooms5].sort());
+    for (const isbn of [milkyRomeo2, raiRaiRai4, finDuMondeShiba4]) expect(await catalog.lookup(isbn)).toEqual({ notFound: true });
+  });
+});
+
+describe('the days a run asks', () => {
+  const bnfDown = recordedFetch(['catalogue.bnf.fr']).fetch;
+
+  test('the first night asks yesterday', async () => {
+    const { watch } = await setup();
+
+    expect((await watch('2026-10-22T03:00:00Z')).days).toEqual(['2026-10-21']);
+  });
+
+  test('after two failed nights, the next run asks the three days', async () => {
+    const { log, watch } = await setup();
+    await watch('2026-10-22T03:00:00Z');
+
+    const failed = [await watch('2026-10-23T03:00:00Z', { fetch: bnfDown }), await watch('2026-10-24T03:00:00Z', { fetch: bnfDown })];
+    const next = await watch('2026-10-25T03:00:00Z');
+
+    expect(failed.map((run) => run.error)).toEqual(['catalogue.bnf.fr answered HTTP 503', 'catalogue.bnf.fr answered HTTP 503']);
+    expect(next).toMatchObject({ days: ['2026-10-22', '2026-10-23', '2026-10-24'] });
+    expect(next.error).toBeUndefined();
+    expect(log.last()).toMatchObject({ days: ['2026-10-22', '2026-10-23', '2026-10-24'], manual: false, error: null, finishedAt: '2026-10-25T03:00:00.000Z' });
+  });
+
+  test('never more than 7 days, the latest ones', async () => {
+    const { watch } = await setup();
+    await watch('2026-10-22T03:00:00Z');
+
+    expect((await watch('2026-11-28T03:00:00Z')).days).toEqual(['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+  });
+
+  test('a run asks nothing when the days are done', async () => {
+    const { watch } = await setup();
+    await watch('2026-10-22T03:00:00Z');
+
+    expect((await watch('2026-10-22T09:00:00Z')).days).toEqual([]);
+  });
+
+  test('--day runs only that day and does not move the last successful day', async () => {
+    const { log, watch } = await setup();
+    await watch('2026-10-22T03:00:00Z');
+
+    const manual = await watch('2026-10-22T10:00:00Z', { day: '2026-11-27' });
+    const next = await watch('2026-10-23T03:00:00Z');
+
+    expect(manual).toMatchObject({ days: ['2026-11-27'], records: 4 });
+    expect(next.days).toEqual(['2026-10-22']);
+    expect(log.last()).toMatchObject({ manual: false });
+  });
+
+  test('a failed run is logged with its error, and logs no ISBN', async () => {
+    const { log, watch } = await setup();
+
+    await watch('2026-10-22T03:00:00Z', { fetch: bnfDown });
+
+    expect(log.last()).toMatchObject({ days: ['2026-10-21'], records: 0, editions: 0, error: 'catalogue.bnf.fr answered HTTP 503' });
+  });
+});
+
+test('a refetch keeps the day the Catalog learned of an Edition', async () => {
+  const { catalog, at } = await setup();
+  at('2026-12-15T12:00:00Z');
+
+  const again = await catalog.lookup(rappa1);
+
+  expect(again).toMatchObject({ found: { knownAt: '2026-11-01', fetchedAt: '2026-12-15T12:00:00.000Z' } });
+});

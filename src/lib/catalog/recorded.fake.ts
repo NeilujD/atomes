@@ -12,6 +12,9 @@ export const fixtureDir = new URL('./fixtures/', import.meta.url);
 export function fixtureName(url: string): string {
   const { host, pathname, searchParams } = new URL(url);
   const query = searchParams.get('query') ?? '';
+  // The records BnF made on one day (the nightly watch): one file per page.
+  const day = /^bib\.creationdate = "(\d{8})"$/.exec(query)?.[1];
+  if (host === 'catalogue.bnf.fr' && day) return `bnf-created-${day}-${searchParams.get('startRecord')}.xml`;
   // A search by Series title and publisher: one file per page.
   if (host === 'catalogue.bnf.fr' && !query.startsWith('bib.isbn'))
     return `bnf-search-${hash(query)}-${searchParams.get('startRecord')}.xml`;

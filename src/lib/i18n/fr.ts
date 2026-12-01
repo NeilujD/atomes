@@ -2,7 +2,7 @@
 // in GLOSSARY.md, in lower case inside a sentence (bibliothèque, exemplaire, tome).
 // French punctuation: a no-break space (U+00A0) before ":", a narrow no-break
 // space (U+202F) before "?", "!" and ";", so the sign never starts a line.
-import type { en } from './en';
+import type { en } from './en.ts';
 
 // A count in a sentence, as the language writes it (Intl).
 const number = (value: number) => new Intl.NumberFormat('fr').format(value);

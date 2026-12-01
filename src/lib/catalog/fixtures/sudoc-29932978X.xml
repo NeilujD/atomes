@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record>
+  <leader>     nam0 22        450 </leader>
+  <controlfield tag="001">29932978X</controlfield>
+  <controlfield tag="003">https://www.sudoc.fr/29932978X</controlfield>
+  <controlfield tag="004">20261007</controlfield>
+  <controlfield tag="005">20261007085729.000</controlfield>
+  <controlfield tag="006">4994</controlfield>
+  <controlfield tag="007">4994</controlfield>
+  <controlfield tag="008">Aax3</controlfield>
+  <datafield tag="010" ind1="#" ind2="#">
+    <subfield code="a">978-2-8203-5575-1</subfield>
+    <subfield code="d">7,29 EUR</subfield>
+    <subfield code="b">br</subfield>
+  </datafield>
+  <datafield tag="033" ind1="#" ind2="#">
+    <subfield code="a">http://catalogue.bnf.fr/ark:/12148/cb488447011</subfield>
+    <subfield code="2">BNF</subfield>
+    <subfield code="d">20261007</subfield>
+  </datafield>
+  <datafield tag="035" ind1="#" ind2="#">
+    <subfield code="a">FRBNF488447010000009</subfield>
+    <subfield code="z">FRBNF48844701</subfield>
+    <subfield code="d">20261007</subfield>
+  </datafield>
+  <datafield tag="073" ind1="#" ind2="0">
+    <subfield code="a">9782820355751</subfield>
+  </datafield>
+  <datafield tag="100" ind1="#" ind2="#">
+    <subfield code="a">20261007d2026    m  y0frey50      ba</subfield>
+  </datafield>
+  <datafield tag="101" ind1="0" ind2="#">
+    <subfield code="a">fre</subfield>
+    <subfield code="2">639-2</subfield>
+  </datafield>
+  <datafield tag="102" ind1="#" ind2="#">
+    <subfield code="a">FR</subfield>
+  </datafield>
+  <datafield tag="104" ind1="#" ind2="#">
+    <subfield code="a">m</subfield>
+    <subfield code="b">y</subfield>
+    <subfield code="c">y</subfield>
+    <subfield code="d">ba</subfield>
+    <subfield code="e">0</subfield>
+    <subfield code="f">fre</subfield>
+  </datafield>
+  <datafield tag="105" ind1="#" ind2="#">
+    <subfield code="a">||||z   00|||</subfield>
+  </datafield>
+  <datafield tag="106" ind1="#" ind2="#">
+    <subfield code="a">r</subfield>
+  </datafield>
+  <datafield tag="181" ind1="#" ind2="#">
+    <subfield code="6">z01</subfield>
+    <subfield code="c">txt</subfield>
+    <subfield code="2">rdacontent</subfield>
+  </datafield>
+  <datafield tag="181" ind1="#" ind2="1">
+    <subfield code="6">z01</subfield>
+    <subfield code="a">i#</subfield>
+    <subfield code="b">xxxe##</subfield>
+  </datafield>
+  <datafield tag="182" ind1="#" ind2="#">
+    <subfield code="6">z01</subfield>
+    <subfield code="c">n</subfield>
+    <subfield code="2">rdamedia</subfield>
+  </datafield>
+  <datafield tag="182" ind1="#" ind2="1">
+    <subfield code="6">z01</subfield>
+    <subfield code="a">n</subfield>
+  </datafield>
+  <datafield tag="200" ind1="1" ind2="#">
+    <subfield code="a">Rappa</subfield>
+    <subfield code="e">Furyô Ninjas</subfield>
+    <subfield code="h">1</subfield>
+  </datafield>
+  <datafield tag="214" ind1="#" ind2="0">
+    <subfield code="a">Paris</subfield>
+    <subfield code="c">Crunchyroll</subfield>
+    <subfield code="d">2026</subfield>
+  </datafield>
+  <datafield tag="215" ind1="#" ind2="#">
+    <subfield code="a">1 vol. (non paginé)</subfield>
+    <subfield code="d">18 cm</subfield>
+  </datafield>
+  <datafield tag="225" ind1="1" ind2="#">
+    <subfield code="a">Shonen</subfield>
+  </datafield>
+  <datafield tag="309" ind1="#" ind2="#">
+    <subfield code="a">CORRIGER LE(S) CODE(S) DE FONCTION = 000 EN 7XX, L7XX et/ou E7XX. SUPPRIMER LA PRESENTE NOTE 309 UNE FOIS LA (LES) CORRECTION(S) EFFECTUEE(S)</subfield>
+  </datafield>
+  <datafield tag="330" ind1="#" ind2="#">
+    <subfield code="a">Endo Kazama, un voyou imbattable à la bagarre, se lance à la recherche du garçon qui a fait mordre la poussière à ses subordonnés : Ichiya Hachisuka. Pour Endo, dont l unique raison de vivre est d affronter des adversaires à sa mesure, le problème ne peut se régler qu à coups de poing. Mais il comprend vite qu Ichiya n est pas une racaille comme les autres&amp; En plein duel l un contre l autre, Endo et Ichiya réalisent que chacun maîtrise des techniques de ninjutsu ancestrales conjuguées à une soif inextinguible pour la violence !Un affrontement à la mort pour élire le plus fort des ninjas commence&amp;- Résumé provisoire - </subfield>
+    <subfield code="2">éditeur</subfield>
+  </datafield>
+  <datafield tag="410" ind1="#" ind2="#">
+    <subfield code="t">Shonen</subfield>
+  </datafield>
+  <datafield tag="500" ind1="#" ind2="#">
+    <subfield code="a">Rappa</subfield>
+    <subfield code="h">1</subfield>
+    <subfield code="m">français</subfield>
+  </datafield>
+  <datafield tag="702" ind1="#" ind2="1">
+    <subfield code="R">FRBNF18040892</subfield>
+    <subfield code="a">Hashimoto</subfield>
+    <subfield code="b">Eiji</subfield>
+  </datafield>
+  <datafield tag="801" ind1="#" ind2="3">
+    <subfield code="a">FR</subfield>
+    <subfield code="b">Abes</subfield>
+    <subfield code="c">20261007</subfield>
+    <subfield code="g">AFNOR</subfield>
+  </datafield>
+  <datafield tag="801" ind1="#" ind2="0">
+    <subfield code="a">FR</subfield>
+    <subfield code="b">FR-751131015</subfield>
+    <subfield code="c">20261001</subfield>
+    <subfield code="g">AFNOR</subfield>
+    <subfield code="2">intermrc</subfield>
+  </datafield>
+  <datafield tag="801" ind1="#" ind2="0">
+    <subfield code="a">FR</subfield>
+    <subfield code="b">FR-751131015</subfield>
+  </datafield>
+</record>

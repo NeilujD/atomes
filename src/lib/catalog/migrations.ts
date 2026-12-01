@@ -2,10 +2,10 @@
 // Reader records hold `atomes:` identifiers that this file minted (ADR 0010),
 // so the file is not a cache that can be thrown away: change the schema with a
 // new step at the end of `catalogSteps`, never by editing a step that has run.
-import type { AccountId, Did } from '../server/accounts';
-import type { Step } from '../server/migrate';
-import { key } from './facts';
-import { bookHeight, placeLine } from './lines';
+import type { AccountId, Did } from '../server/accounts.ts';
+import type { Step } from '../server/migrate.ts';
+import { key } from './facts.ts';
+import { bookHeight, placeLine } from './lines.ts';
 
 // Catalog v0 (CORE-27, CORE-31). Files made before steps existed have
 // user_version 0 and these tables already.
@@ -288,6 +288,30 @@ const sourceAnswers: Step = (db) =>
     );
   `);
 
+// The nightly watch (ADR 0023, CORE-213). Each Edition gets its release day
+// when BnF prints one (`YYYY-MM-DD`), the day the Catalog learned of it, and
+// `announced` when the watch read only a BnF "Actualité" record for it. The
+// Editions stored before have none of them: the Catalog knew them before the
+// watch. `watch_run` logs each run of `scripts/watch.ts`; `manual` marks a
+// run of one given day (`--day`). Only adds what is missing, as `pageCounts`.
+const nightlyWatch: Step = (db) => {
+  const columns = new Set((db.prepare('pragma table_info(edition)').all() as { name: string }[]).map(({ name }) => name));
+  for (const [name, type] of [['release_day', 'text'], ['known_at', 'text'], ['announced', 'integer']])
+    if (!columns.has(name)) db.exec(`alter table edition add column ${name} ${type}`);
+  db.exec(`
+    create table if not exists watch_run (
+      id integer primary key,
+      started_at text not null,
+      finished_at text,
+      days text not null,
+      manual integer not null,
+      records integer,
+      editions integer,
+      error text
+    );
+  `);
+};
+
 // What the Catalog steps read of `library.sqlite`, after its own steps ran.
 export type DidAccounts = { findDid(did: Did): AccountId | undefined };
 
@@ -305,4 +329,5 @@ export const catalogSteps = (accounts: DidAccounts): readonly Step[] => [
   correctionAuthors(accounts),
   pageCounts,
   sourceAnswers,
+  nightlyWatch,
 ];

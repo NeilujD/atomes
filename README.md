@@ -73,6 +73,14 @@ docker run -d --name atomes -p 4321:4321 -v atomes-data:/data \
 
 The container stops at start, with a message that names each problem, when a required setting is missing or wrong. How to make the two keys: [docs/staging-coolify.md](docs/staging-coolify.md), step 8. Then make an Invite for each reader: `docker exec atomes node scripts/invite.ts` prints a link that works once and for 14 days. To manage Invites and Accounts in the app, give your Account the Admin role once it exists: `docker exec atomes node scripts/role.ts grant <your email address or DID>` (also `revoke` and `list`; [ADR 0020](docs/adr/0020-admin-role-and-admin-panel.md)). The admin panel is then at `/admin`, linked from Settings.
 
+New Volumes come from a nightly watch ([ADR 0023](docs/adr/0023-new-and-upcoming-volumes-push-and-release-reports.md)): `node scripts/watch.ts` asks BnF once for the records it made each day since the last successful run (at most 7 days) and adds the Editions of known Edition Lines to the Catalog. Run it once a night with the scheduler of your host, for example this cron line on the Docker host:
+
+```sh
+15 3 * * * docker exec atomes node scripts/watch.ts
+```
+
+It exits with code 1 when BnF or Inventaire fails; the next night asks the same days again. `--day YYYY-MM-DD` asks one given day and leaves the next nightly run unchanged.
+
 Put an HTTPS reverse proxy in front of it (Coolify, Caddy, Traefik): sign-in needs the app on its https origin. The project's own staging runs on Coolify ([ADR 0011](docs/adr/0011-project-instances-run-on-self-hosted-coolify.md)): [docs/staging-coolify.md](docs/staging-coolify.md).
 
 | Setting | Default | What it does |

@@ -27,8 +27,13 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/scripts/check-settings.ts /app/scripts/reset-env.ts /app/scripts/repair-shared-works.ts /app/scripts/invite.ts /app/scripts/role.ts ./scripts/
+COPY --from=build /app/scripts/check-settings.ts /app/scripts/reset-env.ts /app/scripts/repair-shared-works.ts /app/scripts/invite.ts /app/scripts/role.ts /app/scripts/watch.ts ./scripts/
 COPY --from=build /app/src/lib/server/settings.ts /app/src/lib/server/reset.ts /app/src/lib/server/repair-shared-works.ts /app/src/lib/server/library-store.ts /app/src/lib/server/invites.ts /app/src/lib/server/roles.ts /app/src/lib/server/sign-in-codes.ts /app/src/lib/server/admin-log.ts /app/src/lib/server/migrate.ts ./src/lib/server/
+# The nightly watch (scripts/watch.ts) and every file it imports.
+COPY --from=build /app/src/lib/catalog/catalog.ts /app/src/lib/catalog/facts.ts /app/src/lib/catalog/languages.ts /app/src/lib/catalog/lines.ts /app/src/lib/catalog/migrations.ts /app/src/lib/catalog/search.ts /app/src/lib/catalog/shared-works.ts /app/src/lib/catalog/shown.ts /app/src/lib/catalog/sources.ts /app/src/lib/catalog/unimarc.ts /app/src/lib/catalog/watch.ts ./src/lib/catalog/
+COPY --from=build /app/src/lib/library/ids.ts ./src/lib/library/
+COPY --from=build /app/src/lib/i18n/i18n.ts /app/src/lib/i18n/en.ts /app/src/lib/i18n/fr.ts ./src/lib/i18n/
+COPY --from=build /app/src/lib/source-code.ts ./src/lib/
 COPY package.json ./
 RUN mkdir -p /data && chown node:node /data
 VOLUME /data

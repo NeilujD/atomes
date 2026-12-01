@@ -253,6 +253,25 @@ If the health check answers 503, the deployment log says why (`Start-up failed: 
 
 Devices keep Catalog answers offline (`src/lib/catalog/device.ts`): Shelf Check offline may show the old Work until the device keeps fresh answers, which it does online.
 
+## The nightly watch (New Volumes)
+
+Each night, `node scripts/watch.ts` asks BnF for the records it made on each day since the last successful run (at most 7 days), stores the Editions of known Edition Lines in the Catalog, and logs the run in `catalog.sqlite` (ADR 0023). Set it up once on **staging** and on **production**, after a deploy of this version has passed its first health check.
+
+1. In the app, open **Scheduled Tasks** and select **+ Add** ([create a task](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task)):
+
+   | Field | Value |
+   | --- | --- |
+   | Name | `Nightly watch` |
+   | Command | `node scripts/watch.ts` |
+   | Frequency | `15 3 * * *` (every night at 03:15, in the server's timezone) |
+   | Timeout | `600` (one BnF day takes about 30 s; a catch-up asks up to 7) |
+   | Container | empty (the app has one container) |
+
+2. Open the task and select **Execute now**. Under **Recent executions**, the output shows `Watch run done: days <yesterday>; <n> BnF records; <n> Editions stored or updated.`
+3. A failed run exits with code 1 and prints `Watch run failed: <reason>`; the next night asks the same days again. Choose **Scheduled Task Failure** under **Notifications** (see [docs/backups.md](backups.md), step 8) to get a message.
+
+To ask one given day again (a check, or a repair), run `node scripts/watch.ts --day 2026-11-27` in the app **Terminal**: it does not change the days the next nightly run asks.
+
 ## Rules and pitfalls
 
 - If production shows the grey "staging" pill, the orange icon or the name "Atomes staging", its `APP_ENV` is not `production` in the container. In the **production** app, **Environment Variables**, set `APP_ENV` = `production` with **Available in the container** on, then **Restart**. The start log says which instance it is: `Atomes settings are fine: production, …`.
