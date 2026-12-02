@@ -4,18 +4,20 @@
 // they do, neutral when this device cannot tell. The rule is
 // src/lib/library/shelf-check.ts; online and offline answers render here the
 // same way. Book data comes from outside sources: Preact renders it as text.
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Edition } from '../lib/catalog/catalog';
+import { lineName } from '../lib/catalog/lines';
 import { pageLanguage, t } from '../lib/i18n/i18n';
-import { bookHref, languageName } from '../lib/library/model';
+import { bookHref, languageName, lineLabel } from '../lib/library/model';
 import { seriesBar, type SeriesLine, type ShelfCheck, type ShelfCheckKind } from '../lib/library/shelf-check';
 import { Cover } from './Cover';
 
 export type ResultTone = 'go' | 'owned' | 'unknown';
 
-// Orange: the reader owns it. Neutral: this device cannot tell. Green: any other answer.
+// Orange: the reader owns it, or has its Volume in another edition. Neutral:
+// this device cannot tell. Green: any other answer.
 export function resultTone(kind: ShelfCheckKind): ResultTone {
-  if (kind === 'owned') return 'owned';
+  if (kind === 'owned' || kind === 'other-edition') return 'owned';
   return kind === 'unknown' ? 'unknown' : 'go';
 }
 
@@ -40,8 +42,15 @@ export interface ResultProps {
   seriesLoading?: boolean;
   // While the follow saves: a second tap cannot save twice.
   following?: boolean;
-  // While a Copy or a To Buy record saves: which button shows it.
-  saving?: 'add' | 'read' | 'to-buy';
+  // While a Copy, a To Buy record or the follow of a count saves: which button shows it.
+  saving?: 'add' | 'read' | 'to-buy' | 'count';
+  // other-edition: the name of the Edition Line of the Edition the reader has.
+  otherLine?: string;
+  // After Quick Add of a Volume from another Edition Line: "Count it as
+  // Volume n of <line>?" (glossary: Volume from another edition), in place
+  // of the actions. Yes or No; closing the screen is No.
+  count?: { volume: number; line: string };
+  onCount?: (yes: boolean) => void;
   // Where Check a book was opened from: from To Buy, Add to To Buy is the
   // main action; from anywhere else, I have it is.
   entry: 'check' | 'to-buy';
@@ -62,6 +71,7 @@ export function ShelfCheckResult(props: ResultProps) {
   const status = t(`status.${check.status}`);
   const pill = {
     owned: t('check.owned'),
+    'other-edition': t('check.other-edition', props.otherLine ?? (check.other ? lineLabel(lineName([check.other])) : '')),
     missing: t('check.missing', check.followed?.title ?? ''),
     read: t('check.read', status),
     new: t('check.new'),
@@ -120,7 +130,7 @@ export function ShelfCheckResult(props: ResultProps) {
           {/* Focused when the screen opens, not tabbable: screen readers say the answer first. */}
           <p class="result-pill" tabindex={-1} data-result-answer>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              {check.kind === 'owned' ? (
+              {check.kind === 'owned' || check.kind === 'other-edition' ? (
                 <>
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7.5v5.5M12 16.5h.01" />
@@ -164,7 +174,7 @@ export function ShelfCheckResult(props: ResultProps) {
           </li>
         </ul>
 
-        <Actions {...props} />
+        {props.count ? <CountQuestion {...props} count={props.count} /> : <Actions {...props} />}
       </div>
     </div>
   );
@@ -194,6 +204,18 @@ function Actions({ book, check, saving, entry, canScan, onScan, onAdd, onToBuy }
     </button>
   );
   if (!book.edition) return scan ? <div class="result-actions">{scan}</div> : null;
+  // The reader has this Volume in another edition: nothing to buy, a Copy of this Edition still can be added.
+  if (check.kind === 'other-edition') {
+    return (
+      <div class="result-actions">
+        {scan}
+        {gotWhen}
+        <button class={`result-action ${scan ? 'result-secondary' : 'result-primary'}`} type="button" {...busy('add')} onClick={() => onAdd(false, dated)}>
+          {t('check.have-it')}
+        </button>
+      </div>
+    );
+  }
   if (check.kind === 'owned') {
     return (
       <div class="result-actions">
@@ -224,6 +246,27 @@ function Actions({ book, check, saving, entry, canScan, onScan, onAdd, onToBuy }
         </button>
       )}
       {!toBuyFirst && toBuy}
+    </div>
+  );
+}
+
+// "Count it as Volume n of <line>?", once the Copy is saved. Focused when it
+// shows: the buttons the reader tapped are gone.
+function CountQuestion({ count, saving, onCount }: ResultProps & { count: NonNullable<ResultProps['count']> }) {
+  const question = useRef<HTMLParagraphElement>(null);
+  useEffect(() => question.current?.focus(), []);
+  const busy = { disabled: saving !== undefined, 'aria-busy': saving === 'count' || undefined };
+  return (
+    <div class="result-actions" role="group" aria-labelledby="result-count-question">
+      <p class="result-question" id="result-count-question" tabindex={-1} ref={question}>
+        {t('check.count-question', count.volume, count.line)}
+      </p>
+      <button class="result-action result-primary" type="button" {...busy} onClick={() => onCount?.(true)}>
+        {t('check.count-yes')}
+      </button>
+      <button class="result-action result-secondary" type="button" disabled={saving !== undefined} onClick={() => onCount?.(false)}>
+        {t('check.count-no')}
+      </button>
     </div>
   );
 }

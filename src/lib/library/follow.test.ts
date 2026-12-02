@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { followCollection, listFollows, saveFollow, type Follow } from './follow';
+import { followCollection, listFollows, mostOtherEditions, saveFollow, type Follow } from './follow';
 import { memorySpace } from './memory-space.fake';
 import { lexicons } from './records';
 
@@ -21,6 +21,21 @@ describe('Follow records', () => {
     expect(() => lexicons.assertValidRecord(followCollection, record.value)).not.toThrow();
   });
 
+  test('a follow with Volumes from another edition (ISBN-13s) matches its lexicon; one with none still does', async () => {
+    const { space, stored } = memorySpace();
+
+    await saveFollow(space, { ...onePiece, otherEditions: ['9782723446884', '9782723446907'] });
+
+    const [record] = stored(followCollection);
+    expect(record.value).toMatchObject({ otherEditions: ['9782723446884', '9782723446907'] });
+    expect(() => lexicons.assertValidRecord(followCollection, record.value)).not.toThrow();
+    expect(() => lexicons.assertValidRecord(followCollection, { $type: followCollection, ...onePiece })).not.toThrow();
+  });
+
+  test('the lexicon refuses a Volume from another edition that is not 13 characters', () => {
+    expect(() => lexicons.assertValidRecord(followCollection, { $type: followCollection, ...onePiece, otherEditions: ['27234468'] })).toThrow();
+  });
+
   test('switching Edition Line, then dropping, keeps one record per Series', async () => {
     const { space } = memorySpace();
 
@@ -39,6 +54,8 @@ describe('Follow records', () => {
     ['a Series that is not a Catalog identifier', { series: 'One Piece' }],
     ['an anchor that is not an ISBN-13', { anchorIsbn: '2723478991' }],
     ['an unknown status', { status: 'paused' as Follow['status'] }],
+    ['a Volume from another edition that is not an ISBN-13', { otherEditions: ['9782723446884', '2723446882'] }],
+    ['more Volumes from another edition than the lexicon allows', { otherEditions: Array.from({ length: mostOtherEditions + 1 }, () => '9782723446884') }],
   ])('%s is refused and nothing is saved', async (_, change) => {
     const { space, stored } = memorySpace();
 
