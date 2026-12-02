@@ -258,13 +258,19 @@ export async function fetchFacts(fetch: SourceFetch, isbn: string): Promise<{ fa
 
 // One request per second per host: BnF, SUDOC and Inventaire publish no rate
 // limit, Open Library allows 1/s without an email (spike 0002).
+// A call whose turn is more than `maxWaitMs` away fails at once and books no
+// turn, as a source that is down: the lookup gives the stored Edition or
+// "unavailable", and the queue never holds more than `maxWaitMs` of calls. Its
+// message, logged by the caller, gives the queue length (CORE-281: after a
+// migration, the queue held hours of calls and every lookup waited).
 // `timeoutMs`: the record script waits longer, for a slow day of BnF.
-export function politeFetch(userAgent: string, gapMs = 1100, timeoutMs = 10_000): SourceFetch {
+export function politeFetch(userAgent: string, { gapMs = 1100, timeoutMs = 10_000, maxWaitMs = 15_000 } = {}): SourceFetch {
   const nextSlot = new Map<string, number>();
   return async (url) => {
     const host = new URL(url).host;
     const now = Date.now();
     const slot = Math.max(now, nextSlot.get(host) ?? 0);
+    if (slot - now > maxWaitMs) throw new Error(`${host} queue full: ${Math.ceil((slot - now) / gapMs)} calls waiting`);
     nextSlot.set(host, slot + gapMs);
     if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
     return fetch(url, { headers: { 'user-agent': userAgent }, signal: AbortSignal.timeout(timeoutMs) });

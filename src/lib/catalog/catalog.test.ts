@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { isSeriesId } from '../library/ids';
 import { createAccounts } from '../server/accounts';
 import { migrate, openDatabase } from '../server/migrate';
@@ -13,7 +13,7 @@ import type { Catalog, Edition, LineSummary, SearchFound, SeriesFound } from './
 import { createCatalog } from './catalog';
 import { catalogSteps } from './migrations';
 import { fixtureDir, recordedFetch } from './recorded.fake';
-import { isCoverUrl, openLibrary, type SourceFetch } from './sources';
+import { isCoverUrl, openLibrary, politeFetch, type SourceFetch } from './sources';
 
 const onePiece1 = '9782723488525'; // 2013 printing, in its own BnF Series record (43702987)
 const onePiece56 = '9782723478991';
@@ -73,6 +73,7 @@ function setup(down: string[] = [], covers?: (url: string) => Response) {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   open.splice(0).forEach((catalog) => catalog.close());
   dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
@@ -269,6 +270,30 @@ describe('GET /api/catalog/editions/{isbn}', () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: 'SourcesUnavailable' });
     expect(later.status).toBe(404);
+  });
+
+  test('when the source queue is full, an Edition due to be fetched again answers at once from the Catalog (CORE-281)', async () => {
+    const { catalog, file, reopen } = setup();
+    const stored = await edition(await answerEdition(catalog, onePiece56));
+    const db = new DatabaseSync(file);
+    db.prepare('update edition set fetched_at = ? where isbn = ?').run(new Date(0).toISOString(), onePiece56);
+    db.close();
+    // Sources that never answer, and a queue that already holds one call a minute long to each host.
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(url);
+      return new Promise<Response>(() => {});
+    });
+    const busy = politeFetch('Atomes/test', { gapMs: 60_000 });
+    for (const host of ['catalogue.bnf.fr', 'www.sudoc.fr', 'inventaire.io', 'openlibrary.org']) void busy(`https://${host}/`);
+
+    const started = Date.now();
+    const again = await edition(await answerEdition(reopen(busy), onePiece56));
+
+    expect(Date.now() - started).toBeLessThan(1000);
+    // The stored row: still due to be fetched again at the next lookup.
+    expect(again).toEqual({ ...stored, fetchedAt: new Date(0).toISOString() });
+    expect(asked).toHaveLength(4);
   });
 });
 
