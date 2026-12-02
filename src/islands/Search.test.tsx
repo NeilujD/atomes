@@ -34,6 +34,7 @@ function screenWith(sources: Partial<Sources> = {}, props: Partial<SearchProps> 
         authorWorks: () => Promise.resolve({ found: { works: [], total: 0 } }),
         seriesVolumes: () => Promise.resolve({ found: { volumes: [] } }),
         line: () => Promise.resolve(undefined),
+        copyEditions: () => Promise.resolve(new Map()),
         onDevice: () => Promise.resolve(undefined),
         ...sources,
       }}
@@ -556,6 +557,50 @@ describe('Search mode: Series and Volumes (CORE-187)', () => {
 
     expect(await screen.findByText(/^You have 2 of 3/)).toBeTruthy();
     expect(lineOf).toHaveBeenCalledWith(anchor);
+  });
+
+  test('the Series line counts a Volume from another edition, as the Series page does (CORE-228)', async () => {
+    const inLine = (volume: number): Edition => ({
+      isbn: `97820121000${String(volume).padStart(2, '0')}`,
+      title: `Volume ${volume}`,
+      volumeTitle: null,
+      authors: [],
+      publisher: 'Hachette',
+      language: 'fre',
+      format: null,
+      cover: null,
+      work: { id: `wd:Q${volume}`, title: `Volume ${volume}` },
+      series: { id: asterix.id, title: 'Astérix', sameAs: [] },
+      volumes: [volume],
+      volume,
+      sources: ['BnF'],
+      fetchedAt: '2026-11-01T00:00:00.000Z',
+    });
+    const line = [1, 2, 3].map(inLine);
+    // Volume 2 of another edition: its own Work, counted by the reader.
+    const other: Edition = { ...inLine(2), isbn: '9782864970002', publisher: 'Albert René', work: { id: 'wd:Q2b', title: 'Volume 2' } };
+    const library: Library = {
+      copies: [line[0], other].map((each, i) => ({ rkey: `c${i}`, value: { isbn: each.isbn, works: [each.work.id], createdAt: '2026-11-01T00:00:00.000Z' } })),
+      readingStatuses: [],
+      follows: [
+        {
+          rkey: asterix.id,
+          value: { series: asterix.id, anchorIsbn: line[0].isbn, status: 'following', otherEditions: [other.isbn], updatedAt: '2026-11-01T00:00:00.000Z' },
+        },
+      ],
+      loans: [],
+      toBuy: [],
+    };
+    const copyEditions = vi.fn<Sources['copyEditions']>(() => Promise.resolve(new Map([[other.isbn, other]])));
+    screenWith(
+      { find: () => Promise.resolve({ found: { works: [], authors: [], series: [asterix] } }), line: () => Promise.resolve(line), copyEditions },
+      { marks: { library, toBuy: new Set() } },
+    );
+
+    searchFor('Astérix');
+
+    expect(await screen.findByText(/^You have 2 of 3/)).toBeTruthy();
+    expect(copyEditions).toHaveBeenCalledWith([other.isbn]);
   });
 });
 
