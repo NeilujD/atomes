@@ -140,7 +140,8 @@ const steppers = [
   import { h, render as renderIsland } from 'preact';
   import { VolumeScan } from '../islands/VolumeScan';
   import { openOwnSpace } from '../lib/auth/server-client';
-  import { lookupVolumes } from '../lib/catalog/client';
+  import type { Edition } from '../lib/catalog/catalog';
+  import { lookupEditions, lookupVolumes } from '../lib/catalog/client';
   import { reportNetwork, reportWaiting } from '../lib/connection';
   import { handOverAddedCopies } from '../lib/library/added-copies';
   import { saveCopy } from '../lib/library/copy';
@@ -167,7 +168,8 @@ const steppers = [
     type Tile,
   } from '../lib/library/onboarding';
   import { saveReadingStatus } from '../lib/library/reading-status';
-  import { seriesHref } from '../lib/library/series';
+  import { isSeries } from '../lib/library/ids';
+  import { otherEditionIsbns, otherEditionVolumes, seriesHref } from '../lib/library/series';
   import { isNetworkFailure } from '../lib/network';
   import { spaceErrorMessage, type Space, type WriteState } from '../lib/space/queued-store';
   import { toast } from '../lib/toast';
@@ -202,6 +204,8 @@ const steppers = [
   let library: Library;
   let onboarding: Onboarding | undefined;
   let choices: Choices;
+  // The Volumes from another edition of the followed line, owned as a Copy is.
+  let others: number[] = [];
   // What a tap on a tile marks: "Tapping marks: Owned | Read".
   let mode: TapMode = 'owned';
   // The ranges of tiles the reader opened, by their first Volume.
@@ -427,7 +431,7 @@ const steppers = [
       toast(t('add.lookup-unreachable'), { error: true });
       return undefined;
     }
-    onboarding = seriesOnboarding(anchor, answered.volumes, library);
+    onboarding = seriesOnboarding(anchor, answered.volumes, library, others);
     showUnknown(onboarding);
     fillFailed.hidden = !answered.fillFailed;
     render(onboarding);
@@ -502,6 +506,18 @@ const steppers = [
     if (onboarding) void save(onboarding);
   });
 
+  // A followed Series in this Edition Line (Follow before any Volume): the
+  // Volumes its follow counts from another edition (series.ts). None when the
+  // Catalog cannot say now.
+  async function otherEditionsIn(anchor: Edition, volumes: Edition[]): Promise<number[]> {
+    const follow = library.follows.find(({ rkey }) => isSeries(anchor.series, rkey))?.value;
+    if (!follow || !volumes.some(({ isbn: one }) => one === follow.anchorIsbn)) return [];
+    const isbns = otherEditionIsbns(volumes, follow, library);
+    if (isbns.length === 0) return [];
+    const editions = await lookupEditions(isbns).catch(() => new Map<string, Edition>());
+    return [...otherEditionVolumes(volumes, follow, library, editions).keys()];
+  }
+
   async function start() {
     const own = await openOwnSpace();
     // No session: the gate (AppShell) is sending the visitor to the sign-in screen.
@@ -523,7 +539,8 @@ const steppers = [
     }
     // Skipped less than 30 days ago on this device: not now, the Book page.
     if (skipped.said(anchor.series, new Date())) return location.replace(bookHref(anchor.work.id));
-    const shown = seriesOnboarding(anchor, answered!.volumes, library);
+    others = await otherEditionsIn(anchor, answered!.volumes);
+    const shown = seriesOnboarding(anchor, answered!.volumes, library, others);
     onboarding = shown;
     choices = shown.start;
 

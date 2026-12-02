@@ -12,7 +12,7 @@ import { quickAddCopy, type Copy } from './copy';
 import { editionWork, isIsbn13, readIsbn, type IsbnProblem } from './ids';
 import { editionLabel, isOwned, type Editions, type Library } from './model';
 import { listRecords, putRecord } from './records';
-import { collectedVolumes, notOwnedVolumes, type EditionLines } from './series';
+import { collectedVolumes, notOwnedVolumes, otherEditionVolumes, type EditionLines } from './series';
 
 export const toBuyCollection = 'app.atomes.toBuy';
 
@@ -63,12 +63,16 @@ export interface ToBuyList {
 // `lines`: the Edition Lines of the Followed Series, by anchor ISBN (and, after
 // a switch, the earlier line: series.ts). A Series whose line could not be
 // asked (offline) shows no Volume. `editions`: the Catalog's Editions of the
-// hand-added ISBNs and, after a switch, of the Copies.
+// hand-added ISBNs, of the Volumes from another edition (askCollected) and,
+// after a switch, of the Copies. A Volume from another edition is owned.
 export function toBuyList(library: Library, lines: EditionLines, editions: Editions, language: Language): ToBuyList {
   const listed = new Set(library.toBuy.map(({ value }) => value.isbn));
   const followed = library.follows
     .filter(({ value }) => value.status === 'following')
-    .flatMap(({ value }) => notOwnedVolumes(collectedVolumes(value, library, lines, editions) ?? [], library))
+    .flatMap(({ value }) => {
+      const volumes = collectedVolumes(value, library, lines, editions) ?? [];
+      return notOwnedVolumes(volumes, library, otherEditionVolumes(volumes, value, library, editions));
+    })
     .map((edition) => item(edition.isbn, edition, listed.has(edition.isbn), language))
     .sort((a, b) => compareText(language)(a.series ?? '', b.series ?? '') || (a.volume ?? 0) - (b.volume ?? 0));
 
