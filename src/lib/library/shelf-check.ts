@@ -5,15 +5,17 @@ import type { Edition, Lookup, Series } from '../catalog/catalog';
 import { deviceCatalog, type DeviceCatalog, type KeptCatalog } from '../catalog/device';
 import { isNetworkFailure } from '../network';
 import { editionWork, isSeries } from './ids';
-import { currentStatus, isOwned, type Library } from './model';
+import { currentStatus, isOwned, type Editions, type Library } from './model';
 import type { Status } from './reading-status';
-import { missingVolumes, seriesStanding, spineState, type SpineState } from './series';
+import { missingVolumes, otherEditionIsbns, otherEditionVolumes, seriesStanding, spineState, type OtherEditions, type SpineState } from './series';
 
-// owned: a Copy of the Edition or of its Work. missing: a Missing Volume of a
-// Followed Series. read: a Reading Status other than unread, and no Copy
-// (borrowed, library, ebook). new: none of these. unknown: offline, this
-// device cannot tell, so it says "check online later", never a wrong answer.
-export type ShelfCheckKind = 'owned' | 'missing' | 'read' | 'new' | 'unknown';
+// owned: a Copy of the Edition or of its Work. other-edition: a Volume of the
+// followed Edition Line that a Volume from another edition fills (glossary),
+// so not on To Buy. missing: a Missing Volume of a Followed Series. read: a
+// Reading Status other than unread, and no Copy (borrowed, library, ebook).
+// new: none of these. unknown: offline, this device cannot tell, so it says
+// "check online later", never a wrong answer.
+export type ShelfCheckKind = 'owned' | 'other-edition' | 'missing' | 'read' | 'new' | 'unknown';
 
 export interface ShelfCheck {
   kind: ShelfCheckKind;
@@ -25,6 +27,8 @@ export interface ShelfCheck {
   // (readerLine). Absent for a book of no Series, or when that line could not
   // be asked (offline, not on this device).
   series?: SeriesLine;
+  // other-edition: the Edition the reader has (its Edition Line names it).
+  other?: Edition;
 }
 
 // The Series card of the answer: "3 owned · 1 read", a segment per Volume,
@@ -63,28 +67,44 @@ export function readerLine(edition: Pick<Edition, 'isbn' | 'series'> | undefined
   return library.follows.find(({ rkey }) => isSeries(series, rkey))?.value.anchorIsbn ?? edition.isbn;
 }
 
+// The ISBNs whose Catalog Editions Shelf Check needs to find a Volume from
+// another edition in the followed Edition Line `line` (otherEditionIsbns).
+export function otherEditionsToAsk(edition: Checked | undefined, library: Library, line: Edition[] | undefined): string[] {
+  const follow = followOf(edition, library)?.value;
+  return line && follow ? otherEditionIsbns(line, follow, library) : [];
+}
+
 // `edition`: the Catalog's Edition of `isbn`, undefined when no source knows
 // it (its Work is then `isbn:<isbn>`, ADR 0010). `line`: the reader's
 // Edition Line (readerLine), undefined when it could not be asked: the book
-// is then never called missing, and has no Series line.
-export function shelfCheck(isbn: string, edition: Checked | undefined, library: Library, line: Edition[] | undefined): ShelfCheck {
+// is then never called missing, and has no Series line. `editions`: the
+// Catalog's Editions of otherEditionsToAsk. A Volume of the followed line
+// that a Volume from another edition fills is other-edition, even when that
+// Copy owns its Work: the reader has no Copy of this Edition.
+export function shelfCheck(isbn: string, edition: Checked | undefined, library: Library, line: Edition[] | undefined, editions: Editions = new Map()): ShelfCheck {
   const work = edition?.work.id ?? editionWork(isbn);
   const status = currentStatus(work, library);
-  const followed = followOf(edition, library) ? (edition?.series ?? null) : null;
+  const follow = followOf(edition, library)?.value;
+  const followed = follow ? (edition?.series ?? null) : null;
   const volumes = edition?.volumes ?? [];
-  const missing = line !== undefined && missingVolumes(line, library).some((each) => each.volumes.some((n) => volumes.includes(n)));
-  const series = line && seriesLine(edition?.series, line, library);
+  const others: OtherEditions = line && follow ? otherEditionVolumes(line, follow, library, editions) : new Map();
+  const missing = line !== undefined && missingVolumes(line, library, others).some((each) => each.volumes.some((n) => volumes.includes(n)));
+  const series = line && seriesLine(edition?.series, line, library, others);
   const counts = series && { series };
+  const inLine = line?.some((each) => each.isbn === isbn) ?? false;
+  const other = inLine && volumes.length > 0 && volumes.every((n) => others.has(n)) ? others.get(volumes[0]) : undefined;
+  if (other && !library.copies.some(({ value }) => value.isbn === isbn)) return { kind: 'other-edition', status, followed, ...counts, other };
   if (isOwned({ isbn, work: { id: work, title: '' } }, library)) return { kind: 'owned', status, followed, ...counts };
   if (line && missing && followed) return { kind: 'missing', status, followed, ...counts };
   return { kind: status !== 'unread' ? 'read' : 'new', status, followed, ...counts };
 }
 
 // Undefined for a book of no Series, or a line with no numbered Volume.
-// Search shows it on a Series row too (CORE-187).
-export function seriesLine(series: Series | null | undefined, line: Edition[], library: Library): SeriesLine | undefined {
+// Search shows it on a Series row too (CORE-187). `others`: the Volumes from
+// another edition of the line, owned as on the Series page.
+export function seriesLine(series: Series | null | undefined, line: Edition[], library: Library, others?: OtherEditions): SeriesLine | undefined {
   if (!series) return undefined;
-  const standing = seriesStanding(line, library);
+  const standing = seriesStanding(line, library, others);
   const total = standing.spines.at(-1)?.volume;
   if (total === undefined) return undefined;
   const followable = !library.follows.some(({ rkey }) => isSeries(series, rkey));
@@ -150,7 +170,9 @@ export async function deviceShelfCheck(
   // answer for it this device still has (a page asked it online before).
   const anchor = readerLine(edition, library);
   const line = anchor === undefined ? undefined : (lines.get(anchor) ?? (await device.line(anchor)));
-  const check = shelfCheck(isbn, edition, library, line);
+  // The Editions of the Copies are kept here (keptOnDevice).
+  const kept = await Promise.all(otherEditionsToAsk(edition, library, line).map((each) => device.edition(each)));
+  const check = shelfCheck(isbn, edition, library, line, new Map(kept.flatMap((each) => (each ? [[each.isbn, each] as const] : []))));
   return { check: followedLine(edition, library) !== undefined && !line && check.kind !== 'owned' ? unknown : check, edition };
 }
 

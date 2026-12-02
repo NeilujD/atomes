@@ -4,6 +4,8 @@
 // bought it, Mark read, Open. "Select" starts bulk select
 // (src/islands/Selection.tsx): a tap on a spine picks its Volume. A tap on a
 // Volume the Catalog lacks opens the sheet that scans its ISBN (VolumeScan.tsx).
+// A Volume not owned can count a Copy from another edition, and a counted one
+// can stop counting (glossary: Volume from another edition, CORE-227).
 // The rules are in src/lib/library/series.ts; this file only renders and saves.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
@@ -22,14 +24,19 @@ import { followOnRead } from '../lib/library/onboarding';
 import { saveReadingStatus } from '../lib/library/reading-status';
 import {
   askCollected,
+  askOtherEditions,
   collectedVolumes,
+  countOtherEdition,
   dropSeries,
   followSeries,
   latestOwned,
   missingRanges,
+  otherEditionChoices,
+  otherEditionVolumes,
   seriesCover,
   seriesStanding,
   switchLine,
+  uncountOtherEdition,
   type CatalogAsk,
   type Spine,
 } from '../lib/library/series';
@@ -86,6 +93,9 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   const [selected, setSelected] = useState<number[]>([]);
   // The Volume the Catalog lacks whose sheet is open.
   const [scanning, setScanning] = useState<number>();
+  // "I have it in another edition": the reader's Copies that can count as
+  // this Volume; undefined while the Catalog is asked.
+  const [choosing, setChoosing] = useState<{ volume: number; found?: Edition[] }>();
 
   const space = useRef<Space | undefined>(undefined);
   const listing = useRef<{ refresh: () => Promise<void> } | undefined>(undefined);
@@ -145,7 +155,9 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
       toast(added.text, added.rkeys.length > 0 ? { action: { label: t('common.undo'), run: undo } } : {});
     }
 
-    // The Edition Line of the linked Edition, then the lines the reader collects.
+    // The Edition Line of the linked Edition, then the lines the reader
+    // collects, then the Volumes from another edition and their lines (the
+    // Volume sheet names them).
     async function askCatalog(read: Library) {
       if (!lines.current.has(isbn)) {
         const volumes = await sources.volumes(isbn).catch(() => undefined);
@@ -153,20 +165,34 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
       }
       const follow = followOf(read, linked(lines.current, isbn));
       if (follow) await askCollected([follow], read, lines.current, editions.current, sources);
+      const volumes = (follow && collectedVolumes(follow, read, lines.current, editions.current)) ?? lines.current.get(isbn) ?? [];
+      await askOtherEditions(volumes, follow, read, editions.current, sources).catch(() => undefined);
+      await askLinesOf([...otherEditionVolumes(volumes, follow, read, editions.current).values()]);
     }
 
     start().catch(fail);
   }, [isbn, sources]);
 
+  // The Edition Line of each Edition, asked once for each line.
+  async function askLinesOf(found: Edition[]) {
+    for (const each of found) {
+      if ([...lines.current.values()].some((line) => line.some(({ isbn: one }) => one === each.isbn))) continue;
+      const volumes = await sources.volumes(each.isbn).catch(() => undefined);
+      if (volumes) lines.current.set(each.isbn, volumes);
+    }
+  }
+
   // One change at a time; the page shows what is saved once it is done.
-  async function save(change: (own: Space) => Promise<WriteState>) {
+  // `text` comes before the saved state; `undo` puts Undo in the toast.
+  async function save(change: (own: Space) => Promise<WriteState>, { text, undo }: { text?: string; undo?: () => void } = {}) {
     const own = space.current;
     if (!own || saving) return;
     setSaving(true);
     try {
       const state = await change(own);
       closeWaiting.current();
-      const close = toast(await savedText(own, state), { error: state === 'refused' });
+      const action = undo && state !== 'refused' ? { label: t('common.undo'), run: undo } : undefined;
+      const close = toast([text, await savedText(own, state)].filter(Boolean).join(' '), { error: state === 'refused', action });
       if (state === 'waiting') {
         closeWaiting.current = close;
         sendLater(own);
@@ -231,8 +257,48 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
     });
   }
 
+  // "I have it in another edition": the Copies of this Volume number from the
+  // other Edition Lines of the Series (asked once each), and any other
+  // Edition of a Copy the page already knows.
+  async function findOtherEditions(volume: number, follow: Follow, volumes: Edition[]) {
+    if (!library) return;
+    setChoosing({ volume });
+    const seriesLines = (await sources.lines(follow.anchorIsbn).catch(() => undefined)) ?? [];
+    for (const line of seriesLines) {
+      if (lines.current.has(line.anchor)) continue;
+      const found = await sources.volumes(line.anchor).catch(() => undefined);
+      if (found) lines.current.set(line.anchor, found);
+    }
+    const found = otherEditionChoices(volume, volumes, follow, library, knownEditions());
+    // The reader may have closed the sheet, or opened another Volume, meanwhile.
+    setChoosing((shown) => (shown?.volume === volume ? { volume, found } : shown));
+  }
+
+  // Every Catalog Edition this visit knows: of the Edition Lines and of the Copies.
+  function knownEditions(): Map<string, Edition> {
+    const known = new Map<string, Edition>();
+    for (const line of lines.current.values()) for (const each of line) known.set(each.isbn, each);
+    for (const [one, each] of editions.current) known.set(one, each);
+    return known;
+  }
+
+  function count(edition: Edition, follow: Follow, volume: number) {
+    setChoosing(undefined);
+    const change = countOtherEdition(follow, edition, knownEditions(), new Date());
+    void save((own) => saveFollow(own, change), { text: t('series.counted', volume) });
+  }
+
+  // "Do not count it", with Undo: the follow as it was. The sheet closes, so
+  // the toast and its Undo are not under it.
+  function uncount(isbn: string, follow: Follow, volume: number) {
+    sheet.current?.close();
+    const again = () => void save((own) => saveFollow(own, { ...follow, updatedAt: new Date().toISOString() }), { text: t('series.counted', volume) });
+    void save((own) => saveFollow(own, uncountOtherEdition(follow, isbn, new Date())), { text: t('series.uncounted', volume), undo: again });
+  }
+
   function open(volume: number) {
     setPeek(undefined);
+    setChoosing(undefined);
     setChosen(volume);
     sheet.current?.showModal();
   }
@@ -286,11 +352,13 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   const otherLines = seriesLines.filter((line) => !anchorLine.some(({ isbn: one }) => one === line.anchor));
   // The Edition Line a printing is in, by name (the Volume sheet): after a switch, Volumes come from two lines.
   const lineOf = (printing: Edition) => lineLabel(lineName([...lines.current.values()].find((line) => line.some(({ isbn: one }) => one === printing.isbn)) ?? [printing]));
-  const standing = seriesStanding(volumes, library);
+  // Volumes from another edition: owned, each with the cover and line of its Edition.
+  const others = otherEditionVolumes(volumes, follow, library, editions.current);
+  const standing = seriesStanding(volumes, library, others);
   const following = follow?.status === 'following';
   const from = Number(follow?.fromVolume);
   // The latest Volume the reader owns; none owned, the Series cover (as in Library Series mode).
-  const cover = latestOwned(volumes, library) ?? seriesCover(volumes) ?? anchor;
+  const cover = latestOwned(volumes, library, others) ?? seriesCover(volumes) ?? anchor;
   // The tone of the glow (Q9): orange when the reader owns every Volume the
   // Catalog lists (owned or read and owned) and none is Missing; green otherwise.
   const ownsAll = standing.spines.length > 0 && standing.unknown.length === 0 && standing.spines.every(({ state }) => state === 'owned' || state === 'read');
@@ -302,6 +370,9 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   // The Volume of the Book the reader came from: in colour, with a glow (Q10).
   const isMarked = (volume: number) => markVolume && edition.volumes.includes(volume);
   const onToBuy = spine !== undefined && library.toBuy.some(({ value }) => value.isbn === spine.edition.isbn);
+  const fromOther = spine !== undefined && others.get(spine.volume)?.isbn === spine.edition.isbn;
+  const counted = fromOther && (follow?.otherEditions?.includes(spine.edition.isbn) ?? false);
+  const notOwned = spine?.state === 'not-owned' || spine?.state === 'read-not-owned';
   const seriesTitle = edition.series.title;
   const pick = (volume: number) => setSelected(selected.includes(volume) ? selected.filter((each) => each !== volume) : [...selected, volume]);
   const picked = standing.spines
@@ -547,7 +618,10 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
         ref={sheet}
         class="series-sheet"
         aria-labelledby="series-sheet-title"
-        onClose={() => setChosen(undefined)}
+        onClose={() => {
+          setChosen(undefined);
+          setChoosing(undefined);
+        }}
         onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
       >
         {spine && (
@@ -563,6 +637,7 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
                 {spine.edition.volumeTitle ?? spine.edition.title}
               </h2>
               <p>{t('book.volume', spine.volume)}</p>
+              {fromOther && <p class="series-hint">{t('series.other-edition')}</p>}
               <p class="series-hint">{lineOf(spine.edition)}</p>
               <p class="series-hint">{t('series.state', spine.state)}</p>
               {spine.state === 'read-not-owned' && onToBuy && <p class="series-hint">{t('series.on-to-buy')}</p>}
@@ -582,15 +657,82 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
                     {t('series.mark-read')}
                   </button>
                 )}
+                {follow && notOwned && choosing?.volume !== spine.volume && (
+                  <button class="button" type="button" disabled={saving} onClick={() => void findOtherEditions(spine.volume, follow, volumes)}>
+                    {t('series.other-edition-add')}
+                  </button>
+                )}
+                {follow && counted && (
+                  <button class="button" type="button" disabled={saving} onClick={() => uncount(spine.edition.isbn, follow, spine.volume)}>
+                    {t('series.uncount')}
+                  </button>
+                )}
                 <a class="button button-quiet" href={bookHref(spine.edition.work.id)}>
                   {t('series.open-book')}
                 </a>
               </div>
+              {follow && notOwned && choosing?.volume === spine.volume && (
+                <OtherEditionChoices
+                  volume={spine.volume}
+                  found={choosing.found}
+                  lineOf={lineOf}
+                  saving={saving}
+                  onPick={(edition) => count(edition, follow, spine.volume)}
+                />
+              )}
             </div>
           </div>
         )}
       </dialog>
     </div>
+  );
+}
+
+// "I have it in another edition": one button per Copy that can count as the
+// Volume, named by its Edition Line; while the Catalog is asked, a line that says so.
+function OtherEditionChoices({
+  volume,
+  found,
+  lineOf,
+  saving,
+  onPick,
+}: {
+  volume: number;
+  found: Edition[] | undefined;
+  lineOf: (edition: Edition) => string;
+  saving: boolean;
+  onPick: (edition: Edition) => void;
+}) {
+  if (!found) {
+    return (
+      <p class="series-hint" role="status" aria-busy="true">
+        {t('series.other-edition-loading')}
+      </p>
+    );
+  }
+  if (found.length === 0) {
+    return (
+      <p class="series-hint" role="status">
+        {t('series.other-edition-none', volume)}
+      </p>
+    );
+  }
+  return (
+    <fieldset class="series-lines series-other-editions">
+      <legend class="series-label">{t('series.other-edition-pick', volume)}</legend>
+      <div class="series-switch-row">
+        {found.map((edition) => {
+          const name = lineOf(edition);
+          // Two printings of one line: the ISBN tells them apart.
+          const twice = found.some((other) => other !== edition && lineOf(other) === name);
+          return (
+            <button key={edition.isbn} class="button" type="button" disabled={saving} onClick={() => onPick(edition)}>
+              {twice ? `${name} · ${t('book.isbn', edition.isbn)}` : name}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

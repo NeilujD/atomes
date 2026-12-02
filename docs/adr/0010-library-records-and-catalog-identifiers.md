@@ -224,3 +224,43 @@ On production, the owner scanned Les chefs-d'oeuvre de Lovecraft (Ki-oon), a Ser
 - **A source's Volume counts only when that source names the Series of the Edition**, or the best source's Series. Else the next source's Volume wins, or the Edition has none.
 - **Series Onboarding shows the book titles when the Series names its Volumes**: no Volume of the line is titled by the Series (a title that starts with the Series title, "Spy × Family, Tome 2", is titled by it).
 - **The Editions stored before keep their numbers until their next fetch** (30 days). No migration step: a stored Edition does not keep its source record, and a rule on titles also hits Volumes that BnF titles by their own name (Dragon Ball). The owner clears the numbers of the Series once, by its BnF Series record.
+
+## Amendment 2026-12-02: the 1993 edition and the Original edition of Dragon Ball
+
+On production, the owner scanned a Dragon Ball collection that mixes two Glénat editions, 18 cm: the 1993 edition (BnF Series record 34338439) and the Original edition (2003, translated by Fédoua Lamodière/Thalal), which completes it where the 1993 edition is no longer sold. Series Onboarding from Volume 1 offered Volumes 1 to 7 only; Original Volumes 6, 8 and 9 joined the 1993 line, and pushed out its own Volumes 8 and 9; the Series page then showed 7 Volumes. Three causes, checked on 2026-12-02 against the sources:
+
+- **BnF now gives two records to the ISBN of Volume 1** (2-87695-205-X; none on 2026-11-15): Dragon Ball 1 "Sangoku" (ca 182 p., 34338439) and a 90-page Comics USA album, "Le nuage supersonique" (34338597). The Catalog took the first: the album, publisher "Comics USA". The line of Volume 1 then held the Comics-USA printings only.
+- **One edition under a joint imprint.** BnF names the 1994 printings of Volumes 5 to 7 "Grenoble : Comics-USA : Glénat" (two 210 `$c`), the others "Glénat"; the Catalog read the first name only, so 34338439 was two Edition Lines.
+- **Editions with no BnF Series record joined the first group** (amendment 2026-11-14). BnF has no record of the Original single Volumes (only of its two-Volume box sets, 39250101); SUDOC has. So Original 1, 6, 8 and 9 went into the 1993 line, and "one the Catalog has already wins" left out the 1993 Volumes of the same numbers. Original Volume 1 (9782723434621) is the "Dragon Ball 1, known to SUDOC only" of the amendment 2026-11-12.
+
+Decisions of the owner, 2026-12-02:
+
+- **Of two records of one ISBN, the one with the most pages counts**, at a lookup and in a fill (one listing per ISBN). The first on a tie.
+- **A joint imprint names each publisher of its first 214 or 210 field** ("Comics-USA / Glénat"). By the rule of the amendment 2026-11-13 it is either publisher, so its Editions are in the line of either name. Another field is not a publisher (a printer, "Impr. Pollina").
+- **An Edition with no BnF Series record joins the first group only when it fits it**: the group has no Edition of its Volume number, and it came out at most 2 years after the earliest Volume of the group with a higher number (printings blur the years). Else it goes to the line of its key with no record. With no year, the Volume number decides. This holds when a lookup places it and when a fill moves it; an Edition BnF lists with no record keeps the old rule, and a fill leaves it out when the line has its Volume. One Piece 112 and Spy × Family 16 (no record, the next Volume) still join their line.
+- **A migration step fetches again, at their next lookup, the Editions of every Series of several Edition Lines**, and **fills every Edition Line again**, so the Editions the old rules misplaced move. Not every Edition: a Library page looks up all its ISBNs at once, and the sources answer one request a second.
+- Rejected: one line per BnF Series record across publisher names. The joint imprint gives the same result with the rule that exists, and a fill from a Comics-USA printing searches both names.
+- Rejected: the Inventaire title to pick among records of one ISBN ("Sangoku"). It needs Inventaire's answer before BnF's is read, and a fill does not have it.
+- Not changed here: a Copy of another Edition Line does not fill a Volume of the line the reader follows. The Original Volumes 6, 8 and 9 show as missing in the 1993 line; a separate ticket decides whether they count.
+
+## Amendment 2026-12-02 (2): a Volume from another edition (CORE-227)
+
+The owner collects Dragon Ball (Glénat) in the 1993 edition. The shops no longer sell its Volumes 6, 8 and 9, so the owner has them in the Original edition (2003). Since the amendment above, these Copies are in their own Edition Line. Volume 6 still counts as owned: both Editions share an Inventaire Work. Volumes 8 and 9 have their own `isbn:` Works, because BnF has no record of the Original single Volumes. So the Series page of the 1993 line showed Volumes 8 and 9 as missing, and To Buy listed them.
+
+Decisions of the owner, 2026-12-02:
+
+- **The reader confirms.** A Copy counts as a Volume of the followed line only when the reader says so. The app never decides from the data.
+- **Scope:** the same Series, the same Volume number, and a single-Volume Edition (no omnibus, no box set), from any other Edition Line or from none.
+- **A counted Volume is owned** for the followed line: it is not a Missing Volume, it is not on To Buy, it is not a New Volume, and it counts in "n owned" (Series page, Series Onboarding, Shelf Check, To Buy). Statistics do not change.
+- **Display:** the spine and the Volume sheet show the Edition of the counted Copy (its cover) and the name of its Edition Line ("Glénat · 2003–2004"). The read state of the Volume comes from the Work of that Copy. The two Works keep their own Reading Status. The line's own Edition stays the one for "I bought it" and To Buy when the count goes.
+- **Storage:** a new optional field `otherEditions` on `app.atomes.follow`: a list of ISBN-13s, at most 500. At most one per Volume number: a new choice for a number replaces the old one. The field is optional, so the change is backward compatible; the owner publishes the changed lexicon. The device checks each ISBN before it saves the record.
+- **No clean-up:** the rule checks on each display that the reader still has a Copy of that ISBN. A deleted Copy leaves its Volume empty again.
+- **Where the app asks:** after Quick Add of a Copy of a Followed Series from another Edition Line, when the reader owns no printing of that Volume in the followed line: "Count it as Volume 8 of Glénat · 1993–2008?" (Yes, No). No stores nothing. On the Series page, the Volume sheet of a Volume not owned has "I have it in another edition": it lists the reader's Copies of that number in the other Edition Lines of the Series.
+- **Undo:** the Volume sheet of a counted Volume has "Do not count it", with Undo in its toast.
+- **A shared Work shows the same way:** a Copy that owns a Volume of the line through its Work (Volume 6) shows its own Edition and line, with no question.
+- **Shelf Check** of the line's Edition (1993 Volume 8) answers "You have it in another edition (Glénat · 2003–2004)", with no To Buy suggestion.
+- **A switch of Edition Line keeps the list** on the follow record. The rule runs on each display, so a number the new line does not have fills nothing.
+- **Sharing:** a Shared follow record goes to the PDS without `otherEditions`. These are ISBNs of Copies, and a Copy is never Shared.
+- Rejected: an automatic rule by Volume number. The box-set line (BnF 39250101) and the Perfect Edition number their Volumes in other ways, so the same number is not the same book.
+- Rejected: one Work per Series, Volume number and book size in the Catalog. It has the same problem, and it would change the data of every reader for the choice of one.
+- Rejected: a flag on the Copy record. A Copy does not know its Series or the line the reader follows; the follow record does.

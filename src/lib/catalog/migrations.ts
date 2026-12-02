@@ -288,6 +288,20 @@ const sourceAnswers: Step = (db) =>
     );
   `);
 
+// Joint imprints, one record per ISBN, and Editions with no BnF Series record
+// that are another edition (ADR 0010, amendment 2026-12-02): the Editions of a
+// Series of several Edition Lines are fetched again on their next lookup
+// (Dragon Ball 1 kept the publisher of a Comics USA album, so its line), and
+// every Edition Line fills again, which moves the Editions the old rules
+// misplaced. Only those Series: a Library page looks up all its ISBNs at once,
+// and the sources answer one request a second.
+const fillAgainForEditions: Step = (db) =>
+  db.exec(`
+    update edition set fetched_at = '${new Date(0).toISOString()}'
+      where series in (select series from edition where series is not null group by series having count(distinct edition_line) > 1);
+    delete from line_fill;
+  `);
+
 // What the Catalog steps read of `library.sqlite`, after its own steps ran.
 export type DidAccounts = { findDid(did: Did): AccountId | undefined };
 
@@ -305,4 +319,5 @@ export const catalogSteps = (accounts: DidAccounts): readonly Step[] => [
   correctionAuthors(accounts),
   pageCounts,
   sourceAnswers,
+  fillAgainForEditions,
 ];

@@ -119,6 +119,17 @@ describe('Volumes of the Followed Series on To Buy', () => {
     });
   });
 
+  test('a Volume from another edition (CORE-227) is owned: not on the list; its Copy gone, it is back', () => {
+    // Volume 3 in another Edition Line of the Series, with its own Work, counted by the reader.
+    const other = volume(3, { isbn: '9782723446884', publisher: 'Glénat', work: { id: 'isbn:9782723446884', title: 'Blacksad 3' } });
+    const counted: Saved<Follow> = { ...follow('following'), value: { ...follow('following').value, otherEditions: [other.isbn] } };
+    const editions = new Map([[other.isbn, other]]);
+    const listed = (copies: Saved<Copy>[]) => toBuyList(library({ follows: [counted], copies }), lines, editions, 'en').followed.map(({ volume: n }) => n);
+
+    expect(listed([...owns(1, 4), copyOf(other.isbn, [other.work.id])])).toEqual([2, 5]);
+    expect(listed(owns(1, 4))).toEqual([2, 3, 5]);
+  });
+
   test('a bought Volume leaves the list', () => {
     const before = library({ follows: [follow('following')], copies: owns(1, 4) });
     const [first] = toBuyList(before, lines, new Map(), 'en').followed;

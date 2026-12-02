@@ -9,16 +9,22 @@ import { lexicons, type Saved } from './records';
 import {
   askCollected,
   collectedVolumes,
+  countOtherEdition,
+  countQuestion,
   dropSeries,
   followSeries,
   latestOwned,
   missingRanges,
   missingVolumes,
   notOwnedVolumes,
+  otherEditionChoices,
+  otherEditionIsbns,
+  otherEditionVolumes,
   seriesCover,
   seriesStanding,
   suggestsDrop,
   switchLine,
+  uncountOtherEdition,
 } from './series';
 
 const blacksad = { id: 'wd:Q1000001', title: 'Blacksad', sameAs: [] };
@@ -468,5 +474,189 @@ describe('The cover of the Series page: the latest Volume the reader owns', () =
 
   test('no Volume owned: none (the page shows the Series cover)', () => {
     expect(latestOwned(lineA, library())).toBeUndefined();
+  });
+});
+
+// Glossary: Volume from another edition (CORE-227). The reader follows line A
+// and has Volume 3 in line B only: line B's Volume 3 has its own Work.
+describe('A Volume from another edition', () => {
+  const counted = follow({ otherEditions: [lineB[2].isbn] });
+  const withB3 = library({ copies: [...owns(lineA, 1, 2, 4), ...owns(lineB, 3)] });
+  const filled = (each: Library, record = counted) => otherEditionVolumes(lineA, record, each, editions);
+
+  test('counted by the reader, it fills its Volume: owned, not missing, not on To Buy, with its own Edition on the spine', () => {
+    const others = filled(withB3);
+
+    expect([...others]).toEqual([[3, lineB[2]]]);
+    const standing = seriesStanding(lineA, withB3, others);
+    expect(standing).toMatchObject({ owned: 4, missing: [] });
+    expect(standing.spines[2]).toEqual({ volume: 3, state: 'owned', edition: lineB[2] });
+    expect(notOwnedVolumes(lineA, withB3, others).map(({ volume: n }) => n)).toEqual([5, 6]);
+    expect(missingVolumes(lineA, withB3, others)).toEqual([]);
+  });
+
+  test('not counted, the same Copy fills nothing: Volume 3 is missing', () => {
+    expect(filled(withB3, follow()).size).toBe(0);
+    expect(missingVolumes(lineA, withB3).map(({ volume: n }) => n)).toEqual([3]);
+  });
+
+  test('its Copy deleted, the Volume is not filled any more, with no clean-up of the follow', () => {
+    const deleted = library({ copies: owns(lineA, 1, 2, 4) });
+
+    expect(filled(deleted).size).toBe(0);
+    expect(seriesStanding(lineA, deleted, filled(deleted)).missing.map(({ volume: n }) => n)).toEqual([3]);
+  });
+
+  test('an omnibus never fills a Volume, nor an Edition of another Series, nor one the Catalog does not give', () => {
+    const omnibus = volume(3, 'B', { isbn: isbn('978150670099'), volumes: [3, 4] });
+    const otherSeries = volume(3, 'B', { isbn: isbn('978150670098'), series: { id: 'wd:Q999', title: 'Other', sameAs: [] } });
+    const unknown = isbn('978150670097');
+    const each = library({ copies: [...owns(lineA, 1, 2, 4), copy(omnibus), copy(otherSeries), { ...copy(lineB[2]), value: { ...copy(lineB[2]).value, isbn: unknown } }] });
+    const known = new Map([...editions, [omnibus.isbn, omnibus], [otherSeries.isbn, otherSeries]]);
+
+    const others = otherEditionVolumes(lineA, follow({ otherEditions: [omnibus.isbn, otherSeries.isbn, unknown] }), each, known);
+
+    expect(others.size).toBe(0);
+  });
+
+  test('a Volume owned in the line itself is never filled: its own printing shows', () => {
+    const both = library({ copies: [...withB3.copies, ...owns(lineA, 3)] });
+
+    expect(filled(both).size).toBe(0);
+    expect(seriesStanding(lineA, both, filled(both)).spines[2].edition).toEqual(lineA[2]);
+  });
+
+  test('a Copy that owns a Volume of the line through a shared Work fills it with no question, and shows its own Edition', () => {
+    const shared: Saved<Copy> = { rkey: 'copy-shared', value: { isbn: lineB[2].isbn, works: [lineA[2].work.id], createdAt: '2026-11-06T11:00:00.000Z' } };
+    const each = library({ copies: [...owns(lineA, 1, 2, 4), shared] });
+
+    const others = otherEditionVolumes(lineA, follow(), each, editions);
+
+    expect([...others]).toEqual([[3, lineB[2]]]);
+    expect(seriesStanding(lineA, each, others).spines[2]).toMatchObject({ state: 'owned', edition: lineB[2] });
+    // Not a follow at all (the Series page of a Series not followed): the same.
+    expect([...otherEditionVolumes(lineA, undefined, each, editions)]).toEqual([[3, lineB[2]]]);
+  });
+
+  test('its read state is the one of its own Work: the two Works keep their own Reading Status', () => {
+    const readB = library({ ...withB3, readingStatuses: [status(lineB[2], 'read')] });
+    const readA = library({ ...withB3, readingStatuses: [status(lineA[2], 'read')] });
+
+    expect(seriesStanding(lineA, readB, filled(readB)).spines[2].state).toBe('read');
+    expect(seriesStanding(lineA, readA, filled(readA)).spines[2].state).toBe('owned');
+  });
+
+  test('the cover of the Series page is that Edition when it is the latest Volume owned', () => {
+    const each = library({ copies: [...owns(lineA, 1, 2), ...owns(lineB, 3)] });
+
+    expect(latestOwned(lineA, each, filled(each))).toEqual(lineB[2]);
+  });
+
+  test('a new choice for the same Volume number replaces the old one; another number stays', () => {
+    const reprint = volume(3, 'B', { isbn: isbn('978150670090') });
+    const known = new Map([...editions, [reprint.isbn, reprint]]);
+    const before = follow({ otherEditions: [lineB[2].isbn, lineB[4].isbn] });
+
+    const after = countOtherEdition(before, reprint, known, now);
+
+    expect(after).toEqual({ ...before, otherEditions: [lineB[4].isbn, reprint.isbn], updatedAt: now.toISOString() });
+  });
+
+  test('an ISBN the device does not know stays in the list; of two for one number, the later one fills it', () => {
+    const reprint = volume(3, 'B', { isbn: isbn('978150670090') });
+    const after = countOtherEdition(counted, reprint, new Map(), now);
+    const each = library({ copies: [...withB3.copies, copy(reprint)] });
+
+    expect(after.otherEditions).toEqual([lineB[2].isbn, reprint.isbn]);
+    expect(otherEditionVolumes(lineA, after, each, new Map([...editions, [reprint.isbn, reprint]])).get(3)).toEqual(reprint);
+  });
+
+  test('"Do not count it" removes the ISBN; with none left, the follow has no list', () => {
+    const two = follow({ otherEditions: [lineB[2].isbn, lineB[4].isbn] });
+
+    expect(uncountOtherEdition(two, lineB[2].isbn, now).otherEditions).toEqual([lineB[4].isbn]);
+    const none = uncountOtherEdition(counted, lineB[2].isbn, now);
+    expect(none).toEqual({ ...follow(), updatedAt: now.toISOString() });
+    expect('otherEditions' in none).toBe(false);
+  });
+
+  test('switching Edition Line, following again and dropping keep the list: the rule runs on each display', () => {
+    const switched = switchLine(counted, lineB[3], lineA, now);
+
+    expect('follow' in switched && switched.follow.otherEditions).toEqual([lineB[2].isbn]);
+    expect(dropSeries(counted, now).otherEditions).toEqual([lineB[2].isbn]);
+    expect(followSeries(lineA[0], dropSeries(counted, now), now)?.otherEditions).toEqual([lineB[2].isbn]);
+  });
+
+  test('a follow with Volumes from another edition matches its lexicon', async () => {
+    const { space, stored } = memorySpace();
+
+    await saveFollow(space, counted);
+
+    expect(() => lexicons.assertValidRecord(followCollection, stored(followCollection)[0].value)).not.toThrow();
+  });
+
+  test('the Catalog is asked for the Editions the rule needs: the counted Copies and the Copies of a shared Work', async () => {
+    const shared: Saved<Copy> = { rkey: 'copy-shared', value: { isbn: lineB[4].isbn, works: [lineA[4].work.id], createdAt: '2026-11-06T11:00:00.000Z' } };
+    const each = library({ copies: [...withB3.copies, shared, ...owns(lineB, 6)] });
+    const asked: string[][] = [];
+    const ask = {
+      volumes: (one: string) => Promise.resolve(lines.get(one)),
+      editions: (isbns: string[]) => {
+        asked.push(isbns);
+        return Promise.resolve(new Map([...editions].filter(([one]) => isbns.includes(one))));
+      },
+    };
+    const known = { lines: new Map<string, Edition[]>(), editions: new Map<string, Edition>() };
+
+    expect(otherEditionIsbns(lineA, counted, each)).toEqual([lineB[2].isbn, lineB[4].isbn]);
+    await askCollected([counted], each, known.lines, known.editions, ask);
+    await askCollected([counted], each, known.lines, known.editions, ask);
+
+    // Line B's Volume 6 is neither counted nor of a shared Work: not asked. Asked once.
+    expect(asked).toEqual([[lineB[2].isbn, lineB[4].isbn]]);
+    expect([...otherEditionVolumes(lineA, counted, each, known.editions).keys()]).toEqual([5, 3]);
+  });
+});
+
+describe('Quick Add asks "Count it as Volume n of the line?"', () => {
+  const followed = follow();
+  const added = (...copies: Saved<Copy>[]) => library({ copies: [...owns(lineA, 1, 2), ...copies], follows: [{ rkey: blacksad.id, value: followed }] });
+
+  test('for a single Volume from another line, of a number the line has and the reader owns in no printing', () => {
+    expect(countQuestion(lineB[2], followed, lineA, added(copy(lineB[2])))).toBe(3);
+  });
+
+  test('not when the line\'s Volume is owned, by ISBN or through a shared Work', () => {
+    const shared: Saved<Copy> = { rkey: 'copy-shared', value: { isbn: lineB[2].isbn, works: [lineA[2].work.id], createdAt: '2026-11-06T11:00:00.000Z' } };
+
+    expect(countQuestion(lineB[2], followed, lineA, added(copy(lineB[2]), ...owns(lineA, 3)))).toBeUndefined();
+    expect(countQuestion(lineB[2], followed, lineA, added(shared))).toBeUndefined();
+  });
+
+  test('not for an omnibus, an Edition of the line, another Series, a Dropped Series, nor an ISBN counted already', () => {
+    const omnibus = volume(3, 'B', { isbn: isbn('978150670099'), volumes: [3, 4] });
+    const otherSeries = volume(3, 'B', { series: { id: 'wd:Q999', title: 'Other', sameAs: [] } });
+
+    expect(countQuestion(omnibus, followed, lineA, added(copy(omnibus)))).toBeUndefined();
+    expect(countQuestion(lineA[2], followed, lineA, added(copy(lineA[2])))).toBeUndefined();
+    expect(countQuestion(otherSeries, followed, lineA, added(copy(otherSeries)))).toBeUndefined();
+    expect(countQuestion(lineB[2], dropSeries(followed, now), lineA, added(copy(lineB[2])))).toBeUndefined();
+    expect(countQuestion(lineB[2], follow({ otherEditions: [lineB[2].isbn] }), lineA, added(copy(lineB[2])))).toBeUndefined();
+  });
+
+  test('not for a number the line does not have', () => {
+    expect(countQuestion(lineB[5], followed, lineA.slice(0, 5), added(copy(lineB[5])))).toBeUndefined();
+  });
+});
+
+describe('"I have it in another edition" in the Volume sheet', () => {
+  test('lists the reader\'s single-Volume Copies of that number in the Series, out of the line', () => {
+    const omnibus = volume(3, 'B', { isbn: isbn('978150670099'), volumes: [3, 4] });
+    const each = library({ copies: [...owns(lineA, 1, 2), ...owns(lineB, 3, 4), copy(lineB[2]), copy(omnibus)] });
+    const known = new Map([...editions, [omnibus.isbn, omnibus]]);
+
+    expect(otherEditionChoices(3, lineA, follow(), each, known)).toEqual([lineB[2]]);
+    expect(otherEditionChoices(5, lineA, follow(), each, known)).toEqual([]);
   });
 });

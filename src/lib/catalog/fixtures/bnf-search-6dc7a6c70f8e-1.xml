@@ -4,7 +4,7 @@
 <srw:version>1.2</srw:version>
 <srw:query>bib.title all "Dragon Ball" and bib.publisher all "Glenat"</srw:query>
 </srw:echoedSearchRetrieveRequest>
-<srw:numberOfRecords>178</srw:numberOfRecords>
+<srw:numberOfRecords>180</srw:numberOfRecords>
 <srw:records>
 <srw:record>
 <srw:recordSchema>marcxchange</srw:recordSchema>
@@ -100,7 +100,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20220405</ixm:attr>
 <ixm:attr name="LastModificationDate">20220408</ixm:attr>
-<mn:score>15.8679905</mn:score>
+<mn:score>15.8636055</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -206,111 +206,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19931025</ixm:attr>
 <ixm:attr name="LastModificationDate">20160128</ixm:attr>
-<mn:score>15.817913</mn:score>
-</srw:extraRecordData>
-</srw:record>
-<srw:record>
-<srw:recordSchema>marcxchange</srw:recordSchema>
-<srw:recordPacking>xml</srw:recordPacking>
-<srw:recordData>
-<mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb488143437" type="Bibliographic">
-<mxc:leader>     nam  22      n 450 </mxc:leader>
-<mxc:controlfield tag="001">FRBNF488143430000006</mxc:controlfield>
-<mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb488143437</mxc:controlfield>
-<mxc:datafield tag="010" ind1=" " ind2=" ">
-<mxc:subfield code="a">978-2-344-07533-3</mxc:subfield>
-<mxc:subfield code="d">14,95 EUR</mxc:subfield>
-<mxc:subfield code="b">br</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="073" ind1=" " ind2="0">
-<mxc:subfield code="a">9782344075333</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="100" ind1=" " ind2=" ">
-<mxc:subfield code="a">20260728u        m  y0frey50      ba</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="101" ind1="0" ind2=" ">
-<mxc:subfield code="a">fre</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="102" ind1=" " ind2=" ">
-<mxc:subfield code="a">FR</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="105" ind1=" " ind2=" ">
-<mxc:subfield code="a">||||z   00|||</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="106" ind1=" " ind2=" ">
-<mxc:subfield code="a">r</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="181" ind1=" " ind2="0">
-<mxc:subfield code="6">01</mxc:subfield>
-<mxc:subfield code="a">i </mxc:subfield>
-<mxc:subfield code="b">xxxe  </mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="181" ind1=" " ind2=" ">
-<mxc:subfield code="6">02</mxc:subfield>
-<mxc:subfield code="c">txt</mxc:subfield>
-<mxc:subfield code="2">rdacontent</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="182" ind1=" " ind2="0">
-<mxc:subfield code="6">01</mxc:subfield>
-<mxc:subfield code="a">n</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="182" ind1=" " ind2=" ">
-<mxc:subfield code="6">02</mxc:subfield>
-<mxc:subfield code="c">n</mxc:subfield>
-<mxc:subfield code="2">rdamedia</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="200" ind1="1" ind2=" ">
-<mxc:subfield code="a">Dragon Ball</mxc:subfield>
-<mxc:subfield code="e">full color - freezer</mxc:subfield>
-<mxc:subfield code="h">1</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="214" ind1=" " ind2="0">
-<mxc:subfield code="a">Grenoble</mxc:subfield>
-<mxc:subfield code="c">Glénat</mxc:subfield>
-<mxc:subfield code="d">DL 2026</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="215" ind1=" " ind2=" ">
-<mxc:subfield code="a">1 volume 243 p</mxc:subfield>
-<mxc:subfield code="d">22 cm</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="225" ind1="1" ind2=" ">
-<mxc:subfield code="a">Shonen Dragon Ball</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="330" ind1=" " ind2=" ">
-<mxc:subfield code="a">Alors qu'ils arrivent sur Namek, Krilin, Son Gohan et Bulma découvrent un espace calme où il semble faire bon vivre. Ils ne sont malheureusement pas les premiers arrivés&amp; Pire, la planète est la proie de criminels qui n'accordent aucun prix à la vie ! La quête des dragon balls prend une tournure bien dangereuse&amp;</mxc:subfield>
-<mxc:subfield code="2">éditeur</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="500" ind1="1" ind2="1">
-<mxc:subfield code="3">87362624</mxc:subfield>
-<mxc:subfield code="a">Dragon Ball</mxc:subfield>
-<mxc:subfield code="h">1</mxc:subfield>
-<mxc:subfield code="m">français</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="702" ind1=" " ind2="|">
-<mxc:subfield code="3">12336978</mxc:subfield>
-<mxc:subfield code="o">ISNI0000000084114806</mxc:subfield>
-<mxc:subfield code="a">Toriyama</mxc:subfield>
-<mxc:subfield code="b">Akira</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="801" ind1=" " ind2="0">
-<mxc:subfield code="a">FR</mxc:subfield>
-<mxc:subfield code="b">FR-751131015</mxc:subfield>
-<mxc:subfield code="c">20260728</mxc:subfield>
-<mxc:subfield code="g">AFNOR</mxc:subfield>
-<mxc:subfield code="h">FRBNF488143430000006</mxc:subfield>
-<mxc:subfield code="2">intermrc</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="856" ind1=" " ind2="2">
-<mxc:subfield code="u">1274350</mxc:subfield>
-<mxc:subfield code="b">Première de couverture</mxc:subfield>
-</mxc:datafield>
-</mxc:record>      </srw:recordData>
-<srw:recordIdentifier>ark:/12148/cb488143437</srw:recordIdentifier>
-<srw:recordPosition>3</srw:recordPosition>
-<srw:extraRecordData>
-<ixm:attr name="CreationDate">20260728</ixm:attr>
-<ixm:attr name="LastModificationDate">20260728</ixm:attr>
-<mn:score>15.541498</mn:score>
+<mn:score>15.813623</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -417,11 +313,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb45286066j</srw:recordIdentifier>
-<srw:recordPosition>4</srw:recordPosition>
+<srw:recordPosition>3</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20170607</ixm:attr>
 <ixm:attr name="LastModificationDate">20171219</ixm:attr>
-<mn:score>15.428639</mn:score>
+<mn:score>15.424501</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -522,119 +418,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb45742081h</srw:recordIdentifier>
-<srw:recordPosition>5</srw:recordPosition>
+<srw:recordPosition>4</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20190605</ixm:attr>
 <ixm:attr name="LastModificationDate">20190605</ixm:attr>
-<mn:score>15.294685</mn:score>
-</srw:extraRecordData>
-</srw:record>
-<srw:record>
-<srw:recordSchema>marcxchange</srw:recordSchema>
-<srw:recordPacking>xml</srw:recordPacking>
-<srw:recordData>
-<mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb488371089" type="Bibliographic">
-<mxc:leader>     a    22        450 </mxc:leader>
-<mxc:controlfield tag="001">FRBNF488371080000007</mxc:controlfield>
-<mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb488371089</mxc:controlfield>
-<mxc:datafield tag="010" ind1=" " ind2=" ">
-<mxc:subfield code="a">978-2-344-07661-3</mxc:subfield>
-<mxc:subfield code="d">14,95 EUR</mxc:subfield>
-<mxc:subfield code="b">br</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="073" ind1=" " ind2="0">
-<mxc:subfield code="a">9782344076613</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="100" ind1=" " ind2=" ">
-<mxc:subfield code="a">20260918d2026    m  y0frey50      ba</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="101" ind1="0" ind2=" ">
-<mxc:subfield code="a">fre</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="102" ind1=" " ind2=" ">
-<mxc:subfield code="a">FR</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="105" ind1=" " ind2=" ">
-<mxc:subfield code="a">||||z   00|||</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="106" ind1=" " ind2=" ">
-<mxc:subfield code="a">r</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="181" ind1=" " ind2="0">
-<mxc:subfield code="6">01</mxc:subfield>
-<mxc:subfield code="a">i </mxc:subfield>
-<mxc:subfield code="b">xxxe  </mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="181" ind1=" " ind2=" ">
-<mxc:subfield code="6">02</mxc:subfield>
-<mxc:subfield code="c">txt</mxc:subfield>
-<mxc:subfield code="2">rdacontent</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="182" ind1=" " ind2="0">
-<mxc:subfield code="6">01</mxc:subfield>
-<mxc:subfield code="a">n</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="182" ind1=" " ind2=" ">
-<mxc:subfield code="6">02</mxc:subfield>
-<mxc:subfield code="c">n</mxc:subfield>
-<mxc:subfield code="2">rdamedia</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="200" ind1="1" ind2=" ">
-<mxc:subfield code="a">Dragon Ball full color</mxc:subfield>
-<mxc:subfield code="e">Freezer</mxc:subfield>
-<mxc:subfield code="h">2</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="214" ind1=" " ind2="0">
-<mxc:subfield code="a">Grenoble</mxc:subfield>
-<mxc:subfield code="c">Glénat</mxc:subfield>
-<mxc:subfield code="d">2026</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="215" ind1=" " ind2=" ">
-<mxc:subfield code="a">1 volume 243 p</mxc:subfield>
-<mxc:subfield code="d">21 cm</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="225" ind1="1" ind2=" ">
-<mxc:subfield code="a">Shonen Dragon Ball</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="330" ind1=" " ind2=" ">
-<mxc:subfield code="a">Alors que Goku est toujours en route , Krilin file vers le grand chef namek pour en apprendre plus sur les dragon balls. Vegeta de son côté est en soins intensifs dans le vaisseau de Freezer. Seulement, avoir frôlé la mort a exacerbé sa nature et les soldats du tyran risquent fort d'en faire les frais ? Le Saiyan réussira-t-il à s'emparer des dragon balls ?</mxc:subfield>
-<mxc:subfield code="2">éditeur</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="500" ind1="1" ind2="1">
-<mxc:subfield code="3">87429876</mxc:subfield>
-<mxc:subfield code="a">Dragon Ball full color</mxc:subfield>
-<mxc:subfield code="h">2</mxc:subfield>
-<mxc:subfield code="m">français</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="702" ind1=" " ind2="|">
-<mxc:subfield code="3">12336978</mxc:subfield>
-<mxc:subfield code="o">ISNI0000000084114806</mxc:subfield>
-<mxc:subfield code="a">Toriyama</mxc:subfield>
-<mxc:subfield code="b">Akira</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="801" ind1=" " ind2="0">
-<mxc:subfield code="a">FR</mxc:subfield>
-<mxc:subfield code="b">FR-751131015</mxc:subfield>
-<mxc:subfield code="c">20260918</mxc:subfield>
-<mxc:subfield code="g">AFNOR</mxc:subfield>
-<mxc:subfield code="h">FRBNF488371080000007</mxc:subfield>
-<mxc:subfield code="2">intermrc</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="801" ind1=" " ind2="0">
-<mxc:subfield code="a">FR</mxc:subfield>
-<mxc:subfield code="b">FR-751131015</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="856" ind1=" " ind2="2">
-<mxc:subfield code="u">1306146</mxc:subfield>
-<mxc:subfield code="b">Première de couverture</mxc:subfield>
-</mxc:datafield>
-</mxc:record>      </srw:recordData>
-<srw:recordIdentifier>ark:/12148/cb488371089</srw:recordIdentifier>
-<srw:recordPosition>6</srw:recordPosition>
-<srw:extraRecordData>
-<ixm:attr name="CreationDate">20260918</ixm:attr>
-<ixm:attr name="LastModificationDate">20260918</ixm:attr>
-<mn:score>15.2645855</mn:score>
+<mn:score>15.290684</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -790,11 +578,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb356004068</srw:recordIdentifier>
-<srw:recordPosition>7</srw:recordPosition>
+<srw:recordPosition>5</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19931005</ixm:attr>
 <ixm:attr name="LastModificationDate">20151020</ixm:attr>
-<mn:score>15.237061</mn:score>
+<mn:score>15.233403</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -970,11 +758,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb356004006</srw:recordIdentifier>
-<srw:recordPosition>8</srw:recordPosition>
+<srw:recordPosition>6</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19931005</ixm:attr>
 <ixm:attr name="LastModificationDate">20151020</ixm:attr>
-<mn:score>15.235324</mn:score>
+<mn:score>15.231686</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1130,11 +918,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb392385106</srw:recordIdentifier>
-<srw:recordPosition>9</srw:recordPosition>
+<srw:recordPosition>7</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20040916</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>15.189163</mn:score>
+<mn:score>15.185635</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1289,11 +1077,326 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb39975589s</srw:recordIdentifier>
-<srw:recordPosition>10</srw:recordPosition>
+<srw:recordPosition>8</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20050525</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>15.188669</mn:score>
+<mn:score>15.185146</mn:score>
+</srw:extraRecordData>
+</srw:record>
+<srw:record>
+<srw:recordSchema>marcxchange</srw:recordSchema>
+<srw:recordPacking>xml</srw:recordPacking>
+<srw:recordData>
+<mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb488143437" type="Bibliographic">
+<mxc:leader>     nam  22        450 </mxc:leader>
+<mxc:controlfield tag="001">FRBNF488143430000006</mxc:controlfield>
+<mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb488143437</mxc:controlfield>
+<mxc:datafield tag="010" ind1=" " ind2=" ">
+<mxc:subfield code="a">978-2-344-07533-3</mxc:subfield>
+<mxc:subfield code="b">br</mxc:subfield>
+<mxc:subfield code="d">14,95 EUR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="073" ind1=" " ind2="0">
+<mxc:subfield code="a">9782344075333</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="100" ind1=" " ind2=" ">
+<mxc:subfield code="a">20260728u        m  y0frey50      ba</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="101" ind1="0" ind2=" ">
+<mxc:subfield code="a">fre</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="102" ind1=" " ind2=" ">
+<mxc:subfield code="a">FR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="105" ind1=" " ind2=" ">
+<mxc:subfield code="a">||||z   00|||</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="106" ind1=" " ind2=" ">
+<mxc:subfield code="a">r</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="181" ind1=" " ind2="0">
+<mxc:subfield code="6">01</mxc:subfield>
+<mxc:subfield code="a">i </mxc:subfield>
+<mxc:subfield code="b">xxxe  </mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="181" ind1=" " ind2=" ">
+<mxc:subfield code="6">02</mxc:subfield>
+<mxc:subfield code="c">txt</mxc:subfield>
+<mxc:subfield code="2">rdacontent</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="182" ind1=" " ind2="0">
+<mxc:subfield code="6">01</mxc:subfield>
+<mxc:subfield code="a">n</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="182" ind1=" " ind2=" ">
+<mxc:subfield code="6">02</mxc:subfield>
+<mxc:subfield code="c">n</mxc:subfield>
+<mxc:subfield code="2">rdamedia</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="200" ind1="1" ind2=" ">
+<mxc:subfield code="a">Dragon Ball</mxc:subfield>
+<mxc:subfield code="e">full color - freezer</mxc:subfield>
+<mxc:subfield code="h">1</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="210" ind1=" " ind2=" ">
+<mxc:subfield code="a">Grenoble</mxc:subfield>
+<mxc:subfield code="c">Glénat</mxc:subfield>
+<mxc:subfield code="d">DL 2026</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 volume/243 pages</mxc:subfield>
+<mxc:subfield code="d">22 cm</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="225" ind1="1" ind2=" ">
+<mxc:subfield code="a">Shonen Dragon Ball</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="330" ind1=" " ind2=" ">
+<mxc:subfield code="a">Alors qu'ils arrivent sur Namek, Krilin, Son Gohan et Bulma découvrent un espace calme où il semble faire bon vivre. Ils ne sont malheureusement pas les premiers arrivés&amp; Pire, la planète est la proie de criminels qui n'accordent aucun prix à la vie ! La quête des dragon balls prend une tournure bien dangereuse&amp;</mxc:subfield>
+<mxc:subfield code="2">éditeur</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="500" ind1="1" ind2="1">
+<mxc:subfield code="3">87362624</mxc:subfield>
+<mxc:subfield code="a">Dragon Ball</mxc:subfield>
+<mxc:subfield code="n">full color - freezer</mxc:subfield>
+<mxc:subfield code="h">1</mxc:subfield>
+<mxc:subfield code="m">français</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="702" ind1=" " ind2="|">
+<mxc:subfield code="3">12336978</mxc:subfield>
+<mxc:subfield code="o">ISNI0000000084114806</mxc:subfield>
+<mxc:subfield code="a">Toriyama</mxc:subfield>
+<mxc:subfield code="b">Akira</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="801" ind1=" " ind2="0">
+<mxc:subfield code="a">FR</mxc:subfield>
+<mxc:subfield code="b">FR-751131015</mxc:subfield>
+<mxc:subfield code="c">20260728</mxc:subfield>
+<mxc:subfield code="g">AFNOR</mxc:subfield>
+<mxc:subfield code="h">FRBNF488143430000006</mxc:subfield>
+<mxc:subfield code="2">intermrc</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="856" ind1=" " ind2="2">
+<mxc:subfield code="u">1274350</mxc:subfield>
+<mxc:subfield code="b">Première de couverture</mxc:subfield>
+</mxc:datafield>
+</mxc:record>      </srw:recordData>
+<srw:recordIdentifier>ark:/12148/cb488143437</srw:recordIdentifier>
+<srw:recordPosition>9</srw:recordPosition>
+<srw:extraRecordData>
+<ixm:attr name="CreationDate">20260728</ixm:attr>
+<ixm:attr name="LastModificationDate">20260728</ixm:attr>
+<mn:score>15.128194</mn:score>
+</srw:extraRecordData>
+</srw:record>
+<srw:record>
+<srw:recordSchema>marcxchange</srw:recordSchema>
+<srw:recordPacking>xml</srw:recordPacking>
+<srw:recordData>
+<mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb48867648j" type="Bibliographic">
+<mxc:leader>     nam  22        450 </mxc:leader>
+<mxc:controlfield tag="001">FRBNF488676480000000</mxc:controlfield>
+<mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb48867648j</mxc:controlfield>
+<mxc:datafield tag="010" ind1=" " ind2=" ">
+<mxc:subfield code="a">978-2-344-07662-0</mxc:subfield>
+<mxc:subfield code="b">br</mxc:subfield>
+<mxc:subfield code="d">14,95 EUR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="073" ind1=" " ind2="0">
+<mxc:subfield code="a">9782344076620</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="100" ind1=" " ind2=" ">
+<mxc:subfield code="a">20261120d2026    m  y0frey50      ba</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="101" ind1="0" ind2=" ">
+<mxc:subfield code="a">fre</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="102" ind1=" " ind2=" ">
+<mxc:subfield code="a">FR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="105" ind1=" " ind2=" ">
+<mxc:subfield code="a">||||z   00|||</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="106" ind1=" " ind2=" ">
+<mxc:subfield code="a">r</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="181" ind1=" " ind2="0">
+<mxc:subfield code="6">01</mxc:subfield>
+<mxc:subfield code="a">i </mxc:subfield>
+<mxc:subfield code="b">xxxe  </mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="181" ind1=" " ind2=" ">
+<mxc:subfield code="6">02</mxc:subfield>
+<mxc:subfield code="c">txt</mxc:subfield>
+<mxc:subfield code="2">rdacontent</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="182" ind1=" " ind2="0">
+<mxc:subfield code="6">01</mxc:subfield>
+<mxc:subfield code="a">n</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="182" ind1=" " ind2=" ">
+<mxc:subfield code="6">02</mxc:subfield>
+<mxc:subfield code="c">n</mxc:subfield>
+<mxc:subfield code="2">rdamedia</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="200" ind1="1" ind2=" ">
+<mxc:subfield code="a">Dragon Ball - full color</mxc:subfield>
+<mxc:subfield code="e">Freezer</mxc:subfield>
+<mxc:subfield code="h">3</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="210" ind1=" " ind2=" ">
+<mxc:subfield code="a">Grenoble</mxc:subfield>
+<mxc:subfield code="c">Glénat</mxc:subfield>
+<mxc:subfield code="d">2026</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 volume/245 pages</mxc:subfield>
+<mxc:subfield code="d">22 cm</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="225" ind1="1" ind2=" ">
+<mxc:subfield code="a">Shonen Dragon Ball</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="330" ind1=" " ind2=" ">
+<mxc:subfield code="a">Désormais débarqué sur Namek, Goku porte secours à ses compagnons et affronte le commando Ginyu. Mais c'est compter sans la traîtrise de Vegeta, qui préfère s'enfuir que d'aider son ancien ennemi. Face à des adversaires dotés de pouvoirs aussi surprenants qu'inédits, comment Goku et ses compagnons s'en sortiront-ils ? </mxc:subfield>
+<mxc:subfield code="2">éditeur</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="500" ind1="1" ind2="1">
+<mxc:subfield code="3">87524110</mxc:subfield>
+<mxc:subfield code="a">Dragon Ball - full color</mxc:subfield>
+<mxc:subfield code="n">Freezer</mxc:subfield>
+<mxc:subfield code="h">3</mxc:subfield>
+<mxc:subfield code="m">français</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="702" ind1=" " ind2="|">
+<mxc:subfield code="3">12336978</mxc:subfield>
+<mxc:subfield code="o">ISNI0000000084114806</mxc:subfield>
+<mxc:subfield code="a">Toriyama</mxc:subfield>
+<mxc:subfield code="b">Akira</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="801" ind1=" " ind2="0">
+<mxc:subfield code="a">FR</mxc:subfield>
+<mxc:subfield code="b">FR-751131015</mxc:subfield>
+<mxc:subfield code="c">20261120</mxc:subfield>
+<mxc:subfield code="g">AFNOR</mxc:subfield>
+<mxc:subfield code="h">FRBNF488676480000000</mxc:subfield>
+<mxc:subfield code="2">intermrc</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="856" ind1=" " ind2="2">
+<mxc:subfield code="u">1340447</mxc:subfield>
+<mxc:subfield code="b">Première de couverture</mxc:subfield>
+</mxc:datafield>
+</mxc:record>      </srw:recordData>
+<srw:recordIdentifier>ark:/12148/cb48867648j</srw:recordIdentifier>
+<srw:recordPosition>10</srw:recordPosition>
+<srw:extraRecordData>
+<ixm:attr name="CreationDate">20261120</ixm:attr>
+<ixm:attr name="LastModificationDate">20261120</ixm:attr>
+<mn:score>15.127834</mn:score>
+</srw:extraRecordData>
+</srw:record>
+<srw:record>
+<srw:recordSchema>marcxchange</srw:recordSchema>
+<srw:recordPacking>xml</srw:recordPacking>
+<srw:recordData>
+<mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb488371089" type="Bibliographic">
+<mxc:leader>     nam  22        450 </mxc:leader>
+<mxc:controlfield tag="001">FRBNF488371080000007</mxc:controlfield>
+<mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb488371089</mxc:controlfield>
+<mxc:datafield tag="010" ind1=" " ind2=" ">
+<mxc:subfield code="a">978-2-344-07661-3</mxc:subfield>
+<mxc:subfield code="b">br</mxc:subfield>
+<mxc:subfield code="d">14,95 EUR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="073" ind1=" " ind2="0">
+<mxc:subfield code="a">9782344076613</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="100" ind1=" " ind2=" ">
+<mxc:subfield code="a">20260918d2026    m  y0frey50      ba</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="101" ind1="0" ind2=" ">
+<mxc:subfield code="a">fre</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="102" ind1=" " ind2=" ">
+<mxc:subfield code="a">FR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="105" ind1=" " ind2=" ">
+<mxc:subfield code="a">||||z   00|||</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="106" ind1=" " ind2=" ">
+<mxc:subfield code="a">r</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="181" ind1=" " ind2="0">
+<mxc:subfield code="6">01</mxc:subfield>
+<mxc:subfield code="a">i </mxc:subfield>
+<mxc:subfield code="b">xxxe  </mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="181" ind1=" " ind2=" ">
+<mxc:subfield code="6">02</mxc:subfield>
+<mxc:subfield code="c">txt</mxc:subfield>
+<mxc:subfield code="2">rdacontent</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="182" ind1=" " ind2="0">
+<mxc:subfield code="6">01</mxc:subfield>
+<mxc:subfield code="a">n</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="182" ind1=" " ind2=" ">
+<mxc:subfield code="6">02</mxc:subfield>
+<mxc:subfield code="c">n</mxc:subfield>
+<mxc:subfield code="2">rdamedia</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="200" ind1="1" ind2=" ">
+<mxc:subfield code="a">Dragon Ball full color</mxc:subfield>
+<mxc:subfield code="e">Freezer</mxc:subfield>
+<mxc:subfield code="h">2</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="210" ind1=" " ind2=" ">
+<mxc:subfield code="a">Grenoble</mxc:subfield>
+<mxc:subfield code="c">Glénat</mxc:subfield>
+<mxc:subfield code="d">2026</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="215" ind1=" " ind2=" ">
+<mxc:subfield code="a">1 volume/243 pages</mxc:subfield>
+<mxc:subfield code="d">21 cm</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="225" ind1="1" ind2=" ">
+<mxc:subfield code="a">Shonen Dragon Ball</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="330" ind1=" " ind2=" ">
+<mxc:subfield code="a">Alors que Goku est toujours en route , Krilin file vers le grand chef namek pour en apprendre plus sur les dragon balls. Vegeta de son côté est en soins intensifs dans le vaisseau de Freezer. Seulement, avoir frôlé la mort a exacerbé sa nature et les soldats du tyran risquent fort d'en faire les frais ? Le Saiyan réussira-t-il à s'emparer des dragon balls ?</mxc:subfield>
+<mxc:subfield code="2">éditeur</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="500" ind1="1" ind2="1">
+<mxc:subfield code="3">87429876</mxc:subfield>
+<mxc:subfield code="a">Dragon Ball full color</mxc:subfield>
+<mxc:subfield code="n">Freezer</mxc:subfield>
+<mxc:subfield code="h">2</mxc:subfield>
+<mxc:subfield code="m">français</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="702" ind1=" " ind2="|">
+<mxc:subfield code="3">12336978</mxc:subfield>
+<mxc:subfield code="o">ISNI0000000084114806</mxc:subfield>
+<mxc:subfield code="a">Toriyama</mxc:subfield>
+<mxc:subfield code="b">Akira</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="801" ind1=" " ind2="0">
+<mxc:subfield code="a">FR</mxc:subfield>
+<mxc:subfield code="b">FR-751131015</mxc:subfield>
+<mxc:subfield code="c">20260918</mxc:subfield>
+<mxc:subfield code="g">AFNOR</mxc:subfield>
+<mxc:subfield code="h">FRBNF488371080000007</mxc:subfield>
+<mxc:subfield code="2">intermrc</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="856" ind1=" " ind2="2">
+<mxc:subfield code="u">1306146</mxc:subfield>
+<mxc:subfield code="b">Première de couverture</mxc:subfield>
+</mxc:datafield>
+</mxc:record>      </srw:recordData>
+<srw:recordIdentifier>ark:/12148/cb488371089</srw:recordIdentifier>
+<srw:recordPosition>11</srw:recordPosition>
+<srw:extraRecordData>
+<ixm:attr name="CreationDate">20260918</ixm:attr>
+<ixm:attr name="LastModificationDate">20260918</ixm:attr>
+<mn:score>15.127494</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1423,11 +1526,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb43462845g</srw:recordIdentifier>
-<srw:recordPosition>11</srw:recordPosition>
+<srw:recordPosition>12</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20140820</ixm:attr>
 <ixm:attr name="LastModificationDate">20160201</ixm:attr>
-<mn:score>14.987115</mn:score>
+<mn:score>14.983582</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1551,11 +1654,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb43462445c</srw:recordIdentifier>
-<srw:recordPosition>12</srw:recordPosition>
+<srw:recordPosition>13</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20140820</ixm:attr>
 <ixm:attr name="LastModificationDate">20160201</ixm:attr>
-<mn:score>14.986081</mn:score>
+<mn:score>14.982559</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1684,11 +1787,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb358350337</srw:recordIdentifier>
-<srw:recordPosition>13</srw:recordPosition>
+<srw:recordPosition>14</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19960917</ixm:attr>
 <ixm:attr name="LastModificationDate">20140630</ixm:attr>
-<mn:score>14.915115</mn:score>
+<mn:score>14.911626</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1817,11 +1920,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb35835498x</srw:recordIdentifier>
-<srw:recordPosition>14</srw:recordPosition>
+<srw:recordPosition>15</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19960919</ixm:attr>
 <ixm:attr name="LastModificationDate">20140630</ixm:attr>
-<mn:score>14.915115</mn:score>
+<mn:score>14.911626</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -1925,11 +2028,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb38839216k</srw:recordIdentifier>
-<srw:recordPosition>15</srw:recordPosition>
+<srw:recordPosition>16</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20020618</ixm:attr>
 <ixm:attr name="LastModificationDate">20160129</ixm:attr>
-<mn:score>14.891733</mn:score>
+<mn:score>14.887793</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2058,11 +2161,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb35713639w</srw:recordIdentifier>
-<srw:recordPosition>16</srw:recordPosition>
+<srw:recordPosition>17</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19941004</ixm:attr>
 <ixm:attr name="LastModificationDate">20140630</ixm:attr>
-<mn:score>14.864122</mn:score>
+<mn:score>14.860627</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2070,8 +2173,8 @@
 <srw:recordPacking>xml</srw:recordPacking>
 <srw:recordData>
 <mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb50011054z" type="Bibliographic">
-<mxc:leader>      am  22      n 450 </mxc:leader>
-<mxc:controlfield tag="001">FRBNF500110540000004</mxc:controlfield>
+<mxc:leader>     nam  22        450 </mxc:leader>
+<mxc:controlfield tag="001">FRBNF50011054000000z</mxc:controlfield>
 <mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb50011054z</mxc:controlfield>
 <mxc:datafield tag="010" ind1=" " ind2=" ">
 <mxc:subfield code="a">978-2-344-07533-3</mxc:subfield>
@@ -2118,7 +2221,7 @@
 <mxc:datafield tag="200" ind1="1" ind2=" ">
 <mxc:subfield code="a">Dragon Ball - Full Color - Freezer - Tome 01</mxc:subfield>
 </mxc:datafield>
-<mxc:datafield tag="214" ind1=" " ind2="0">
+<mxc:datafield tag="210" ind1=" " ind2=" ">
 <mxc:subfield code="a">Grenoble</mxc:subfield>
 <mxc:subfield code="c">Glénat</mxc:subfield>
 <mxc:subfield code="d">01/07/2026</mxc:subfield>
@@ -2148,7 +2251,7 @@
 <mxc:subfield code="b">FR-751131015</mxc:subfield>
 <mxc:subfield code="c">20260727</mxc:subfield>
 <mxc:subfield code="g">AFNOR</mxc:subfield>
-<mxc:subfield code="h">FRBNF500110540000004</mxc:subfield>
+<mxc:subfield code="h">FRBNF50011054000000z</mxc:subfield>
 <mxc:subfield code="2">intermrc</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="930" ind1=" " ind2=" ">
@@ -2160,11 +2263,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb50011054z</srw:recordIdentifier>
-<srw:recordPosition>17</srw:recordPosition>
+<srw:recordPosition>18</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20260727</ixm:attr>
 <ixm:attr name="LastModificationDate">20260727</ixm:attr>
-<mn:score>14.776649</mn:score>
+<mn:score>14.773135</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2172,8 +2275,8 @@
 <srw:recordPacking>xml</srw:recordPacking>
 <srw:recordData>
 <mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb50019278f" type="Bibliographic">
-<mxc:leader>      am  22      n 450 </mxc:leader>
-<mxc:controlfield tag="001">FRBNF500192780000003</mxc:controlfield>
+<mxc:leader>     nam  22        450 </mxc:leader>
+<mxc:controlfield tag="001">FRBNF50019278000000f</mxc:controlfield>
 <mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb50019278f</mxc:controlfield>
 <mxc:datafield tag="010" ind1=" " ind2=" ">
 <mxc:subfield code="a">978-2-344-07661-3</mxc:subfield>
@@ -2220,7 +2323,7 @@
 <mxc:datafield tag="200" ind1="1" ind2=" ">
 <mxc:subfield code="a">Dragon Ball - Full Color - Freezer - Tome 02</mxc:subfield>
 </mxc:datafield>
-<mxc:datafield tag="214" ind1=" " ind2="0">
+<mxc:datafield tag="210" ind1=" " ind2=" ">
 <mxc:subfield code="a">Grenoble</mxc:subfield>
 <mxc:subfield code="c">Glénat</mxc:subfield>
 <mxc:subfield code="d">10/09/2026</mxc:subfield>
@@ -2250,7 +2353,7 @@
 <mxc:subfield code="b">FR-751131015</mxc:subfield>
 <mxc:subfield code="c">20260907</mxc:subfield>
 <mxc:subfield code="g">AFNOR</mxc:subfield>
-<mxc:subfield code="h">FRBNF500192780000003</mxc:subfield>
+<mxc:subfield code="h">FRBNF50019278000000f</mxc:subfield>
 <mxc:subfield code="2">intermrc</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="930" ind1=" " ind2=" ">
@@ -2262,11 +2365,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb50019278f</srw:recordIdentifier>
-<srw:recordPosition>18</srw:recordPosition>
+<srw:recordPosition>19</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20260907</ixm:attr>
 <ixm:attr name="LastModificationDate">20260907</ixm:attr>
-<mn:score>14.776649</mn:score>
+<mn:score>14.773135</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2370,11 +2473,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb45110541h</srw:recordIdentifier>
-<srw:recordPosition>19</srw:recordPosition>
+<srw:recordPosition>20</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20160901</ixm:attr>
 <ixm:attr name="LastModificationDate">20170517</ixm:attr>
-<mn:score>14.755953</mn:score>
+<mn:score>14.752093</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2526,11 +2629,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb39163144n</srw:recordIdentifier>
-<srw:recordPosition>20</srw:recordPosition>
+<srw:recordPosition>21</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20040419</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>14.748398</mn:score>
+<mn:score>14.745022</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2662,11 +2765,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb35573891f</srw:recordIdentifier>
-<srw:recordPosition>21</srw:recordPosition>
+<srw:recordPosition>22</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19930618</ixm:attr>
 <ixm:attr name="LastModificationDate">20140619</ixm:attr>
-<mn:score>14.665739</mn:score>
+<mn:score>14.662326</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2812,11 +2915,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb357092391</srw:recordIdentifier>
-<srw:recordPosition>22</srw:recordPosition>
+<srw:recordPosition>23</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19940905</ixm:attr>
 <ixm:attr name="LastModificationDate">20140704</ixm:attr>
-<mn:score>14.665739</mn:score>
+<mn:score>14.662326</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -2920,11 +3023,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb45647369h</srw:recordIdentifier>
-<srw:recordPosition>23</srw:recordPosition>
+<srw:recordPosition>24</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20190109</ixm:attr>
 <ixm:attr name="LastModificationDate">20190109</ixm:attr>
-<mn:score>14.512177</mn:score>
+<mn:score>14.508492</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3030,11 +3133,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb44463950q</srw:recordIdentifier>
-<srw:recordPosition>24</srw:recordPosition>
+<srw:recordPosition>25</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20151202</ixm:attr>
 <ixm:attr name="LastModificationDate">20160125</ixm:attr>
-<mn:score>14.51197</mn:score>
+<mn:score>14.508287</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3166,11 +3269,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb35573900k</srw:recordIdentifier>
-<srw:recordPosition>25</srw:recordPosition>
+<srw:recordPosition>26</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19930618</ixm:attr>
 <ixm:attr name="LastModificationDate">20140619</ixm:attr>
-<mn:score>14.47459</mn:score>
+<mn:score>14.471251</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3342,11 +3445,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb41018763k</srw:recordIdentifier>
-<srw:recordPosition>26</srw:recordPosition>
+<srw:recordPosition>27</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20070424</ixm:attr>
 <ixm:attr name="LastModificationDate">20160129</ixm:attr>
-<mn:score>14.344631</mn:score>
+<mn:score>14.341432</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3481,11 +3584,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb45080162n</srw:recordIdentifier>
-<srw:recordPosition>27</srw:recordPosition>
+<srw:recordPosition>28</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20160715</ixm:attr>
 <ixm:attr name="LastModificationDate">20160929</ixm:attr>
-<mn:score>14.319568</mn:score>
+<mn:score>14.316327</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3549,7 +3652,7 @@
 <mxc:subfield code="d">2026</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="215" ind1=" " ind2=" ">
-<mxc:subfield code="a">1 volume 188 p</mxc:subfield>
+<mxc:subfield code="a">1 volume/188 pages</mxc:subfield>
 <mxc:subfield code="d">18 cm</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="330" ind1=" " ind2=" ">
@@ -3583,11 +3686,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb48854605b</srw:recordIdentifier>
-<srw:recordPosition>28</srw:recordPosition>
+<srw:recordPosition>29</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20261019</ixm:attr>
 <ixm:attr name="LastModificationDate">20261019</ixm:attr>
-<mn:score>14.298401</mn:score>
+<mn:score>14.295018</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3733,11 +3836,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb35713636v</srw:recordIdentifier>
-<srw:recordPosition>29</srw:recordPosition>
+<srw:recordPosition>30</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19941004</ixm:attr>
 <ixm:attr name="LastModificationDate">20140704</ixm:attr>
-<mn:score>14.289652</mn:score>
+<mn:score>14.286382</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -3752,6 +3855,10 @@
 <mxc:subfield code="a">978-2-344-06915-8</mxc:subfield>
 <mxc:subfield code="b">re</mxc:subfield>
 <mxc:subfield code="d">39,90 EUR</mxc:subfield>
+</mxc:datafield>
+<mxc:datafield tag="020" ind1=" " ind2=" ">
+<mxc:subfield code="a">FR</mxc:subfield>
+<mxc:subfield code="b">02623689</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="073" ind1=" " ind2="0">
 <mxc:subfield code="a">9782344069158</mxc:subfield>
@@ -3806,7 +3913,7 @@
 <mxc:subfield code="e">imprimé en Italie</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="215" ind1=" " ind2=" ">
-<mxc:subfield code="a">1 volume 239 p 1 dépliant</mxc:subfield>
+<mxc:subfield code="a">1 volume/239 pages/1/dépliant</mxc:subfield>
 <mxc:subfield code="d">27 cm</mxc:subfield>
 </mxc:datafield>
 <mxc:datafield tag="330" ind1=" " ind2=" ">
@@ -3871,11 +3978,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb487641964</srw:recordIdentifier>
-<srw:recordPosition>30</srw:recordPosition>
+<srw:recordPosition>31</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20260512</ixm:attr>
-<ixm:attr name="LastModificationDate">20261028</ixm:attr>
-<mn:score>14.287235</mn:score>
+<ixm:attr name="LastModificationDate">20261124</ixm:attr>
+<mn:score>14.283991</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4033,11 +4140,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb47168213p</srw:recordIdentifier>
-<srw:recordPosition>31</srw:recordPosition>
+<srw:recordPosition>32</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20230113</ixm:attr>
 <ixm:attr name="LastModificationDate">20230630</ixm:attr>
-<mn:score>14.243193</mn:score>
+<mn:score>14.240009</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4162,11 +4269,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb41434131f</srw:recordIdentifier>
-<srw:recordPosition>32</srw:recordPosition>
+<srw:recordPosition>33</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20090224</ixm:attr>
 <ixm:attr name="LastModificationDate">20110224</ixm:attr>
-<mn:score>14.231674</mn:score>
+<mn:score>14.228181</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4272,11 +4379,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb487034923</srw:recordIdentifier>
-<srw:recordPosition>33</srw:recordPosition>
+<srw:recordPosition>34</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20260216</ixm:attr>
 <ixm:attr name="LastModificationDate">20260330</ixm:attr>
-<mn:score>14.198979</mn:score>
+<mn:score>14.195728</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4380,11 +4487,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb456340463</srw:recordIdentifier>
-<srw:recordPosition>34</srw:recordPosition>
+<srw:recordPosition>35</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20181207</ixm:attr>
 <ixm:attr name="LastModificationDate">20240227</ixm:attr>
-<mn:score>14.194321</mn:score>
+<mn:score>14.191061</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4500,11 +4607,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb39250101m</srw:recordIdentifier>
-<srw:recordPosition>35</srw:recordPosition>
+<srw:recordPosition>36</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20041006</ixm:attr>
 <ixm:attr name="LastModificationDate">20160129</ixm:attr>
-<mn:score>14.143077</mn:score>
+<mn:score>14.13958</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4601,11 +4708,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb48683991m</srw:recordIdentifier>
-<srw:recordPosition>36</srw:recordPosition>
+<srw:recordPosition>37</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20260120</ixm:attr>
 <ixm:attr name="LastModificationDate">20260120</ixm:attr>
-<mn:score>14.115311</mn:score>
+<mn:score>14.111746</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4745,11 +4852,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb486825244</srw:recordIdentifier>
-<srw:recordPosition>37</srw:recordPosition>
+<srw:recordPosition>38</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20260119</ixm:attr>
 <ixm:attr name="LastModificationDate">20260310</ixm:attr>
-<mn:score>14.1093025</mn:score>
+<mn:score>14.10613</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4867,11 +4974,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb43477020b</srw:recordIdentifier>
-<srw:recordPosition>38</srw:recordPosition>
+<srw:recordPosition>39</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20140820</ixm:attr>
 <ixm:attr name="LastModificationDate">20151016</ixm:attr>
-<mn:score>14.020566</mn:score>
+<mn:score>14.017373</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -4996,11 +5103,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb391100109</srw:recordIdentifier>
-<srw:recordPosition>39</srw:recordPosition>
+<srw:recordPosition>40</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20031231</ixm:attr>
 <ixm:attr name="LastModificationDate">20040514</ixm:attr>
-<mn:score>14.019896</mn:score>
+<mn:score>14.01671</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -5120,126 +5227,11 @@
 </mxc:datafield>
 </mxc:record>      </srw:recordData>
 <srw:recordIdentifier>ark:/12148/cb343384394</srw:recordIdentifier>
-<srw:recordPosition>40</srw:recordPosition>
+<srw:recordPosition>41</srw:recordPosition>
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19931005</ixm:attr>
 <ixm:attr name="LastModificationDate">20160128</ixm:attr>
-<mn:score>13.989332</mn:score>
-</srw:extraRecordData>
-</srw:record>
-<srw:record>
-<srw:recordSchema>marcxchange</srw:recordSchema>
-<srw:recordPacking>xml</srw:recordPacking>
-<srw:recordData>
-<mxc:record xmlns:mxc="info:lc/xmlns/marcxchange-v2" format="UNIMARC" id="ark:/12148/cb48793992b" type="Bibliographic">
-<mxc:leader>     a    22        450 </mxc:leader>
-<mxc:controlfield tag="001">FRBNF487939920000005</mxc:controlfield>
-<mxc:controlfield tag="003">http://catalogue.bnf.fr/ark:/12148/cb48793992b</mxc:controlfield>
-<mxc:datafield tag="010" ind1=" " ind2=" ">
-<mxc:subfield code="a">978-2-344-07415-2</mxc:subfield>
-<mxc:subfield code="d">14,95 EUR</mxc:subfield>
-<mxc:subfield code="b">br</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="073" ind1=" " ind2="0">
-<mxc:subfield code="a">9782344074152</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="100" ind1=" " ind2=" ">
-<mxc:subfield code="a">20260617d2026    m  y0frey50      ba</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="101" ind1="0" ind2=" ">
-<mxc:subfield code="a">fre</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="102" ind1=" " ind2=" ">
-<mxc:subfield code="a">FR</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="105" ind1=" " ind2=" ">
-<mxc:subfield code="a">||||z   00|||</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="106" ind1=" " ind2=" ">
-<mxc:subfield code="a">r</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="181" ind1=" " ind2="0">
-<mxc:subfield code="6">01</mxc:subfield>
-<mxc:subfield code="a">i </mxc:subfield>
-<mxc:subfield code="b">xxxe  </mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="181" ind1=" " ind2=" ">
-<mxc:subfield code="6">02</mxc:subfield>
-<mxc:subfield code="c">txt</mxc:subfield>
-<mxc:subfield code="2">rdacontent</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="182" ind1=" " ind2="0">
-<mxc:subfield code="6">01</mxc:subfield>
-<mxc:subfield code="a">n</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="182" ind1=" " ind2=" ">
-<mxc:subfield code="6">02</mxc:subfield>
-<mxc:subfield code="c">n</mxc:subfield>
-<mxc:subfield code="2">rdamedia</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="200" ind1="1" ind2=" ">
-<mxc:subfield code="a">Dragon Ball full color</mxc:subfield>
-<mxc:subfield code="e">les Saiyans</mxc:subfield>
-<mxc:subfield code="h">3</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="214" ind1=" " ind2="0">
-<mxc:subfield code="a">Grenoble</mxc:subfield>
-<mxc:subfield code="c">Glénat</mxc:subfield>
-<mxc:subfield code="d">2026</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="215" ind1=" " ind2=" ">
-<mxc:subfield code="a">1 volume 241 p</mxc:subfield>
-<mxc:subfield code="d">21 cm</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="225" ind1="1" ind2=" ">
-<mxc:subfield code="a">Shonen manga</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="330" ind1=" " ind2=" ">
-<mxc:subfield code="a">Désormais seul face à Vegeta, Goku peut l'affronter sans craindre de blesser des victimes collatérales. Seulement, la puissance du prince des Saiyans dépasse de loin celle des adversaires que Goku a affrontés jusque-là et il n'est pas certain que les techniques de maître Kaio suffisent à rééquilibrer la balance&amp;</mxc:subfield>
-<mxc:subfield code="2">éditeur</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="500" ind1="1" ind2="1">
-<mxc:subfield code="3">87265945</mxc:subfield>
-<mxc:subfield code="a">Dragon Ball full color</mxc:subfield>
-<mxc:subfield code="h">3</mxc:subfield>
-<mxc:subfield code="m">français</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="702" ind1=" " ind2="|">
-<mxc:subfield code="3">12336978</mxc:subfield>
-<mxc:subfield code="o">ISNI0000000084114806</mxc:subfield>
-<mxc:subfield code="a">Toriyama</mxc:subfield>
-<mxc:subfield code="b">Akira</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="801" ind1=" " ind2="0">
-<mxc:subfield code="a">FR</mxc:subfield>
-<mxc:subfield code="b">FR-751131015</mxc:subfield>
-<mxc:subfield code="c">20260617</mxc:subfield>
-<mxc:subfield code="g">AFNOR</mxc:subfield>
-<mxc:subfield code="h">FRBNF487939920000005</mxc:subfield>
-<mxc:subfield code="2">intermrc</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="801" ind1=" " ind2="0">
-<mxc:subfield code="a">FR</mxc:subfield>
-<mxc:subfield code="b">FR-751131015</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="856" ind1=" " ind2="2">
-<mxc:subfield code="u">1247401</mxc:subfield>
-<mxc:subfield code="b">Première de couverture</mxc:subfield>
-</mxc:datafield>
-<mxc:datafield tag="930" ind1=" " ind2=" ">
-<mxc:subfield code="5">FR-751131010:48793992002001</mxc:subfield>
-<mxc:subfield code="a">-Littérature et art- Salle I -Actualité de l'édition</mxc:subfield>
-<mxc:subfield code="b">759999999</mxc:subfield>
-<mxc:subfield code="c">Tolbiac - Haut de Jardin - Littérature et art - Libre accès</mxc:subfield>
-<mxc:subfield code="d">N</mxc:subfield>
-</mxc:datafield>
-</mxc:record>      </srw:recordData>
-<srw:recordIdentifier>ark:/12148/cb48793992b</srw:recordIdentifier>
-<srw:recordPosition>41</srw:recordPosition>
-<srw:extraRecordData>
-<ixm:attr name="CreationDate">20260617</ixm:attr>
-<ixm:attr name="LastModificationDate">20260617</ixm:attr>
-<mn:score>13.966556</mn:score>
+<mn:score>13.985895</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -5340,7 +5332,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20240604</ixm:attr>
 <ixm:attr name="LastModificationDate">20240710</ixm:attr>
-<mn:score>13.966459</mn:score>
+<mn:score>13.96295</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -5487,7 +5479,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">19990423</ixm:attr>
 <ixm:attr name="LastModificationDate">20140628</ixm:attr>
-<mn:score>13.957075</mn:score>
+<mn:score>13.953958</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -5642,7 +5634,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20000306</ixm:attr>
 <ixm:attr name="LastModificationDate">20140628</ixm:attr>
-<mn:score>13.956441</mn:score>
+<mn:score>13.95333</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -5797,7 +5789,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20000306</ixm:attr>
 <ixm:attr name="LastModificationDate">20140630</ixm:attr>
-<mn:score>13.956441</mn:score>
+<mn:score>13.95333</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -5949,7 +5941,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20030702</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>13.955604</mn:score>
+<mn:score>13.952501</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -6101,7 +6093,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20020618</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>13.955604</mn:score>
+<mn:score>13.952501</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -6253,7 +6245,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20020830</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>13.955604</mn:score>
+<mn:score>13.952501</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -6405,7 +6397,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20030821</ixm:attr>
 <ixm:attr name="LastModificationDate">20210804</ixm:attr>
-<mn:score>13.955604</mn:score>
+<mn:score>13.952501</mn:score>
 </srw:extraRecordData>
 </srw:record>
 <srw:record>
@@ -6568,7 +6560,7 @@
 <srw:extraRecordData>
 <ixm:attr name="CreationDate">20040119</ixm:attr>
 <ixm:attr name="LastModificationDate">20151020</ixm:attr>
-<mn:score>13.9546585</mn:score>
+<mn:score>13.951567</mn:score>
 </srw:extraRecordData>
 </srw:record>
 </srw:records>

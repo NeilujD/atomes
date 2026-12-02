@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { bookHeight, lineName, placeLine, recordGroups, samePublisher } from './lines';
+import { bookHeight, fitsLine, lineName, placeLine, recordGroups, samePublisher } from './lines';
 
 test.each([
   ['18 cm', 18],
@@ -19,6 +19,9 @@ test.each([
   ['Glénat', 'glenat', true],
   ['Kana', 'Glénat', false],
   ['Dargaud Bénélux-Kana', 'Dupuis Benelux', false],
+  // A joint imprint (two 210 $c, ADR 0010 amendment 2026-12-02) is either publisher.
+  ['Comics-USA / Glénat', 'Glénat', true],
+  ['Comics-USA / Glénat', 'Comics-USA', true],
   ['', 'Kana', false],
 ])('publishers %s and %s are the same: %s', (a, b, same) => {
   expect(samePublisher(a, b)).toBe(same);
@@ -96,5 +99,34 @@ describe('the name of an Edition Line (ADR 0010, amendment 2026-11-14)', () => {
   test('Editions with no year leave the years out', () => {
     expect(lineName([edition('Glénat', 1), edition('Glénat', 2, null)])).toEqual({ publisher: 'Glénat', first: null, last: null });
     expect(lineName([edition('Glénat', 1, 1993), edition('Glénat', 2)])).toEqual({ publisher: 'Glénat', first: 1993, last: 1993 });
+  });
+});
+
+describe('an Edition with no BnF Series record and the first group (ADR 0010, amendment 2026-12-02)', () => {
+  // Dragon Ball, the 1993 edition (34338439): first printings, 1993 to 2000.
+  const pastel = [
+    { volumes: [1], year: 1993 },
+    { volumes: [2], year: 1993 },
+    { volumes: [8], year: 1994 },
+    { volumes: [23], year: 1996 },
+    { volumes: [27], year: 1997 },
+    { volumes: [42], year: 2000 },
+  ];
+
+  test('a Volume number the group already has is another edition (Original 8, 2004)', () => {
+    expect(fitsLine({ volumes: [8], year: 2004 }, pastel)).toBe(false);
+    expect(fitsLine({ volumes: [8], year: null }, pastel)).toBe(false);
+  });
+
+  test('a free Volume number published long after the Volumes that follow it is another edition', () => {
+    // BnF lists no Volume 24 of the 1993 edition; Volume 27 came out in 1997.
+    expect(fitsLine({ volumes: [24], year: 2005 }, pastel)).toBe(false);
+    expect(fitsLine({ volumes: [24], year: 1999 }, pastel)).toBe(true);
+  });
+
+  test('a free Volume number after the last one, or with no year, joins (One Piece 112, 2026)', () => {
+    expect(fitsLine({ volumes: [43], year: 2026 }, pastel)).toBe(true);
+    expect(fitsLine({ volumes: [24], year: null }, pastel)).toBe(true);
+    expect(fitsLine({ volumes: [1], year: 1993 }, [])).toBe(true);
   });
 });

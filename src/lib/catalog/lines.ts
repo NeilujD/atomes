@@ -96,6 +96,23 @@ export function recordGroups(editions: { record?: string; volumes: number[] }[])
   return groupOf;
 }
 
+// Printings blur the years of a line (Dragon Ball 3 of 1993 is a 1996 printing).
+const yearSlack = 2;
+
+// Whether an Edition with no BnF Series record belongs with these Editions of
+// a line (ADR 0010, amendment 2026-12-02): not when the line has its Volume
+// number already (Dragon Ball 8 of 2004 next to 8 of 1994), nor when it came
+// out more than `yearSlack` years after a later Volume of the line. With no
+// year, the Volume number decides.
+export function fitsLine(edition: { volumes: number[]; year?: number | null }, line: { volumes: number[]; year?: number | null }[]): boolean {
+  if (edition.volumes.length === 0) return true;
+  const volume = String(edition.volumes);
+  if (line.some((each) => String(each.volumes) === volume)) return false;
+  const last = Math.max(...edition.volumes);
+  const later = line.flatMap((each) => (Math.min(...each.volumes) > last && typeof each.year === 'number' ? [each.year] : []));
+  return typeof edition.year !== 'number' || later.length === 0 || edition.year <= Math.min(...later) + yearSlack;
+}
+
 // The name of an Edition Line (ADR 0010, amendment 2026-11-14): the publisher
 // most of its Editions name (Naruto: "Kana", not "Dargaud Bénélux-Kana"), and
 // the first and last year of its Editions. No year known: null years.
