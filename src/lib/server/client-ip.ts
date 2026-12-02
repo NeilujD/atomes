@@ -10,9 +10,9 @@ export function clientIp(request: Request, peer: string | undefined): string | u
 }
 
 // The address of the connection, undefined when it has none. Astro's
-// `clientAddress` throws when the client closed the connection before the
-// route ran (Node then has no remote address): read it through here, never by
-// destructuring the context.
+// `clientAddress` throws when the client closed the connection before Astro
+// made the Request (Node then has no remote address): read it through here,
+// never by destructuring the context.
 export function peerAddress(context: { readonly clientAddress: string }): string | undefined {
   try {
     return context.clientAddress;
