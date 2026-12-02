@@ -224,3 +224,21 @@ On production, the owner scanned Les chefs-d'oeuvre de Lovecraft (Ki-oon), a Ser
 - **A source's Volume counts only when that source names the Series of the Edition**, or the best source's Series. Else the next source's Volume wins, or the Edition has none.
 - **Series Onboarding shows the book titles when the Series names its Volumes**: no Volume of the line is titled by the Series (a title that starts with the Series title, "Spy × Family, Tome 2", is titled by it).
 - **The Editions stored before keep their numbers until their next fetch** (30 days). No migration step: a stored Edition does not keep its source record, and a rule on titles also hits Volumes that BnF titles by their own name (Dragon Ball). The owner clears the numbers of the Series once, by its BnF Series record.
+
+## Amendment 2026-12-02: the 1993 edition and the Original edition of Dragon Ball
+
+On production, the owner scanned a Dragon Ball collection that mixes two Glénat editions, 18 cm: the 1993 edition (BnF Series record 34338439) and the Original edition (2003, translated by Fédoua Lamodière/Thalal), which completes it where the 1993 edition is no longer sold. Series Onboarding from Volume 1 offered Volumes 1 to 7 only; Original Volumes 6, 8 and 9 joined the 1993 line, and pushed out its own Volumes 8 and 9; the Series page then showed 7 Volumes. Three causes, checked on 2026-12-02 against the sources:
+
+- **BnF now gives two records to the ISBN of Volume 1** (2-87695-205-X; none on 2026-11-15): Dragon Ball 1 "Sangoku" (ca 182 p., 34338439) and a 90-page Comics USA album, "Le nuage supersonique" (34338597). The Catalog took the first: the album, publisher "Comics USA". The line of Volume 1 then held the Comics-USA printings only.
+- **One edition under a joint imprint.** BnF names the 1994 printings of Volumes 5 to 7 "Grenoble : Comics-USA : Glénat" (two 210 `$c`), the others "Glénat"; the Catalog read the first name only, so 34338439 was two Edition Lines.
+- **Editions with no BnF Series record joined the first group** (amendment 2026-11-14). BnF has no record of the Original single Volumes (only of its two-Volume box sets, 39250101); SUDOC has. So Original 1, 6, 8 and 9 went into the 1993 line, and "one the Catalog has already wins" left out the 1993 Volumes of the same numbers. Original Volume 1 (9782723434621) is the "Dragon Ball 1, known to SUDOC only" of the amendment 2026-11-12.
+
+Decisions of the owner, 2026-12-02:
+
+- **Of two records of one ISBN, the one with the most pages counts**, at a lookup and in a fill (one listing per ISBN). The first on a tie.
+- **A joint imprint names each publisher of its first 214 or 210 field** ("Comics-USA / Glénat"). By the rule of the amendment 2026-11-13 it is either publisher, so its Editions are in the line of either name. Another field is not a publisher (a printer, "Impr. Pollina").
+- **An Edition with no BnF Series record joins the first group only when it fits it**: the group has no Edition of its Volume number, and it came out at most 2 years after the earliest Volume of the group with a higher number (printings blur the years). Else it goes to the line of its key with no record. With no year, the Volume number decides. This holds when a lookup places it and when a fill moves it; an Edition BnF lists with no record keeps the old rule, and a fill leaves it out when the line has its Volume. One Piece 112 and Spy × Family 16 (no record, the next Volume) still join their line.
+- **A migration step fetches again, at their next lookup, the Editions of every Series of several Edition Lines**, and **fills every Edition Line again**, so the Editions the old rules misplaced move. Not every Edition: a Library page looks up all its ISBNs at once, and the sources answer one request a second.
+- Rejected: one line per BnF Series record across publisher names. The joint imprint gives the same result with the rule that exists, and a fill from a Comics-USA printing searches both names.
+- Rejected: the Inventaire title to pick among records of one ISBN ("Sangoku"). It needs Inventaire's answer before BnF's is read, and a fill does not have it.
+- Not changed here: a Copy of another Edition Line does not fill a Volume of the line the reader follows. The Original Volumes 6, 8 and 9 show as missing in the 1993 line; a separate ticket decides whether they count.

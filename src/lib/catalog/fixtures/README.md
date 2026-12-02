@@ -232,3 +232,18 @@ bun scripts/record-catalog-answers.ts 9791032708248 9791032713129 9791032716854
 | 9791032708248 | Le cauchemar d'Innsmouth, Tome 1: BnF 200 `$h` "Tome 1", 461 `$t` "Les chefs-d'oeuvre de Lovecraft" with no `$v` (Series record 45640001); Inventaire Volume 7 of `inv:ef6f0c9a479ef684c2f65877bb3f8d60`; unknown to SUDOC and Open Library |
 | 9791032713129 | L'abomination de Dunwich, Tome 1: the same, Inventaire Volume 10 |
 | 9791032716854 | L'abomination de Dunwich, Tome 2: BnF like Tome 1; SUDOC (276352025) has no 461 and 200 `$a` "L'abomination de Dunwich" `$h` "2"; Inventaire Volume 11 |
+
+Dragon Ball, the 1993 edition and the Original edition (ADR 0010, amendment 2026-12-02), recorded on 2026-12-02. BnF changed since 2026-11-15: 2-87695-205-X now has two records, and the "Dragon Ball" pages list more records. The answers of the owner's scan order, then:
+
+```sh
+bun scripts/record-catalog-answers.ts --fill 9782876952058 9782876952171
+```
+
+| ISBN or file | Answer |
+|---|---|
+| 9782876952058 | Dragon Ball 1 (1993): two BnF records, "Sangoku" (ca 182 p., Glénat, 34338439) and "Le nuage supersonique" (90 p., Comics USA : Glénat, 34338597, an album) |
+| 9782876952171 | Dragon Ball 7 (1994): BnF "Comics-USA : Glénat" (two 210 `$c`), 34338439 |
+| 9782723434676, 9782723446884, 9782723446907 | Original Volumes 6 (2004), 8 (2004) and 9 (2003), Glénat, 18 cm: BnF has none; SUDOC has them (461 "Dragonball" `$v`, no Series record) |
+| `bnf-search-6dc7a6c70f8e-*.xml`, `bnf-search-1f2b813aa1a5-*.xml`, `bnf-search-bc695f368b81-*.xml` | BnF searches "Dragon Ball" and "Dragon Ball." by "Glénat", and "Dragon Ball" by any of "comics usa glenat" (4 pages each) |
+| `inventaire-batch-*.json` (8) | Inventaire, the Volumes these fills add |
+| 9782723445719 | Dragon Ball 3 of the 2003 line (two-Volume box set, BnF 39250101): the E2E journey `scan-volume.spec.ts` (chromium) fills the gaps 8 and 9 of that line |
