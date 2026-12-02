@@ -605,9 +605,17 @@ const answers = [
   // The Shelf Check online: with the Editions of the Copies that can be a
   // Volume from another edition in the followed line `line` (shelf-check.ts).
   async function checkOnline(shown: Book, line: Edition[] | undefined): Promise<ShelfCheck> {
-    const isbns = otherEditionsToAsk(shown.edition, library, line);
-    const editions = isbns.length > 0 ? await lookupEditions(isbns).catch(() => new Map<string, Edition>()) : new Map<string, Edition>();
-    return shelfCheck(shown.isbn, shown.edition, library, line, editions);
+    return shelfCheck(shown.isbn, shown.edition, library, line, await copyEditions(otherEditionsToAsk(shown.edition, library, line)));
+  }
+
+  // The Editions of these Copies; the ones this device keeps (keptOnDevice)
+  // when the Catalog cannot say now.
+  async function copyEditions(isbns: string[]): Promise<Map<string, Edition>> {
+    if (isbns.length === 0) return new Map();
+    const asked = await lookupEditions(isbns).catch(() => undefined);
+    if (asked) return asked;
+    const kept = await Promise.all(isbns.map((each) => device.edition(each)));
+    return new Map(kept.flatMap((each) => (each ? [[each.isbn, each] as const] : [])));
   }
 
   // The name of the Edition Line of the Edition the reader has, for an
@@ -1148,6 +1156,7 @@ const answers = [
           authorWorks: findAuthorWorks,
           seriesVolumes: findSeriesVolumes,
           line: editionLine,
+          copyEditions,
           onDevice: searchOnDevice,
         },
         preferred: readPreferredLanguage(pageLanguage()),
