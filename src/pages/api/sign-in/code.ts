@@ -2,5 +2,6 @@
 import type { APIRoute } from 'astro';
 import { sendCode } from '../../../lib/server/email-sign-in';
 import { emailSignInDeps } from '../../../lib/server/instance';
+import { peerAddress } from '../../../lib/server/client-ip';
 
-export const POST: APIRoute = async ({ request, clientAddress }) => sendCode(request, await emailSignInDeps(), clientAddress);
+export const POST: APIRoute = async (context) => sendCode(context.request, await emailSignInDeps(), peerAddress(context));
