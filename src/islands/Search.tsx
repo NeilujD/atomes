@@ -28,6 +28,7 @@ import { t } from '../lib/i18n/i18n';
 import { isSeries } from '../lib/library/ids';
 import { languageName, lineLabel } from '../lib/library/model';
 import { editionMark, workMark, type EditionMark, type SearchMarks } from '../lib/library/search-marks';
+import { otherEditionIsbns, otherEditionVolumes } from '../lib/library/series';
 import { seriesLine } from '../lib/library/shelf-check';
 import { isNetworkFailure } from '../lib/network';
 
@@ -42,6 +43,9 @@ export interface Sources {
   // The Volumes of the reader's Edition Line by its anchor ISBN, for the
   // Series line of a Followed Series; undefined when it cannot be asked.
   line(anchor: string): Promise<Edition[] | undefined>;
+  // The Editions of these Copies, for the Volumes from another edition of
+  // that line (otherEditionIsbns); an Edition it cannot give is left out.
+  copyEditions(isbns: string[]): Promise<Map<string, Edition>>;
   // With no network: the Editions on this device that hold every word;
   // undefined when this device has no copy of the Library.
   onDevice(words: string): Promise<EditionResult[] | undefined>;
@@ -542,24 +546,26 @@ function inLine(found: EditionsFound, line: SeriesLine | undefined): EditionSect
 }
 
 // The Shelf Check Series line of a Series the reader follows (or dropped),
-// in their Edition Line: "You have 12 of 40 · 3 missing". None otherwise.
+// in their Edition Line: "You have 12 of 40 · 3 missing", with the Volumes
+// from another edition owned as on the Series page. None otherwise.
 function SeriesMarkLine({ series, marks, sources }: { series: SeriesResult; marks?: SearchMarks; sources: Sources }) {
-  const anchor = marks?.library.follows.find(({ rkey }) => isSeries(series, rkey))?.value.anchorIsbn;
+  const follow = marks?.library.follows.find(({ rkey }) => isSeries(series, rkey))?.value;
   const [text, setText] = useState<string>();
   useEffect(() => {
-    if (!marks || !anchor) return;
+    if (!marks || !follow) return;
     let live = true;
-    void sources
-      .line(anchor)
-      .catch(() => undefined)
-      .then((volumes) => {
-        const counts = volumes && seriesLine(series, volumes, marks.library);
-        if (live) setText(counts && t('check.series-line', counts.owned, counts.total, counts.missing));
-      });
+    const { library } = marks;
+    void (async () => {
+      const volumes = await sources.line(follow.anchorIsbn).catch(() => undefined);
+      const isbns = volumes ? otherEditionIsbns(volumes, follow, library) : [];
+      const editions = isbns.length > 0 ? await sources.copyEditions(isbns).catch(() => new Map<string, Edition>()) : new Map<string, Edition>();
+      const counts = volumes && seriesLine(series, volumes, library, otherEditionVolumes(volumes, follow, library, editions));
+      if (live) setText(counts && t('check.series-line', counts.owned, counts.total, counts.missing));
+    })();
     return () => {
       live = false;
     };
-  }, [anchor, marks, series]);
+  }, [follow, marks, series]);
   return text ? <span class="search-mark">{text}</span> : null;
 }
 
