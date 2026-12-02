@@ -14,6 +14,7 @@ let dir: string;
 let db: DatabaseSync;
 let accounts: Accounts;
 let alice: AccountId;
+// The real clock: `accounts` checks an Invite at Date.now(), so a fixed day expires 14 days later.
 const now = Date.now();
 
 beforeEach(() => {

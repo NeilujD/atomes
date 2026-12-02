@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { publishedYear, unimarcFacts, unimarcRecords } from './unimarc';
+import { publishedYear, recordFor, unimarcFacts, unimarcRecords } from './unimarc';
 
 // One BnF record with only a title in 200 $a and a date, as BnF SRU serves it.
 const record = (title: string, h = '') =>
@@ -7,6 +7,34 @@ const record = (title: string, h = '') =>
     <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">${title}</mxc:subfield>${h && `<mxc:subfield code="h">${h}</mxc:subfield>`}</mxc:datafield>
     <mxc:datafield tag="214" ind1=" " ind2="1"><mxc:subfield code="c">Glénat</mxc:subfield><mxc:subfield code="d">DL 2026</mxc:subfield></mxc:datafield>
   </mxc:record>`)[0];
+
+describe('UNIMARC publisher', () => {
+  test('a joint imprint (two 210 $c) names both publishers (ADR 0010, amendment 2026-12-02)', () => {
+    // Dragon Ball 7, 1994: "Grenoble : Comics-USA : Glénat".
+    const joint = unimarcRecords(`<mxc:record>
+      <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">La menace</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="210" ind1=" " ind2=" "><mxc:subfield code="a">Grenoble</mxc:subfield><mxc:subfield code="c">Comics-USA</mxc:subfield><mxc:subfield code="c">Glénat</mxc:subfield><mxc:subfield code="d">1994</mxc:subfield></mxc:datafield>
+    </mxc:record>`)[0];
+
+    expect(unimarcFacts(joint, 'BnF').publisher).toBe('Comics-USA / Glénat');
+    expect(unimarcFacts(record('One Piece'), 'BnF').publisher).toBe('Glénat');
+  });
+
+  test('of two records of one ISBN, the one with the most pages counts', () => {
+    // BnF gives 2-87695-205-X to a 90-page Comics USA album and to Dragon Ball 1 (ca 182 p.).
+    const records = unimarcRecords(`<root><mxc:record>
+      <mxc:datafield tag="010" ind1=" " ind2=" "><mxc:subfield code="a">2-8769-5205-X</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">Le nuage supersonique</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="215" ind1=" " ind2=" "><mxc:subfield code="a">[90] p.</mxc:subfield></mxc:datafield>
+    </mxc:record><mxc:record>
+      <mxc:datafield tag="010" ind1=" " ind2=" "><mxc:subfield code="a">2-8769-5205-X</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">Sangoku</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="215" ind1=" " ind2=" "><mxc:subfield code="a">Non paginé [ca 182 p.]</mxc:subfield></mxc:datafield>
+    </mxc:record></root>`);
+
+    expect(unimarcFacts(recordFor(records, '9782876952058')!, 'BnF').title).toBe('Sangoku');
+  });
+});
 
 describe('UNIMARC Series and Volume', () => {
   test.each([

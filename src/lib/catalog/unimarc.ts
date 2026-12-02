@@ -61,8 +61,12 @@ export function isbn10To13(isbn10: string): string {
 
 // The record for this ISBN. A source can answer with other Editions (SUDOC's
 // isbn2ppn sometimes lists an older one first), so the ISBN must match.
+// BnF sometimes gives one ISBN to two books (2-87695-205-X: a 90-page Comics
+// USA album and Dragon Ball 1, ca 182 p.): the one with the most pages counts
+// (ADR 0010, amendment 2026-12-02); the first on a tie.
 export function recordFor(records: UnimarcRecord[], isbn: string): UnimarcRecord | undefined {
-  return records.find((record) => isbns(record).includes(isbn));
+  const pages = (record: UnimarcRecord) => pageCount(record) ?? 0;
+  return records.filter((record) => isbns(record).includes(isbn)).reduce<UnimarcRecord | undefined>((best, record) => (!best || pages(record) > pages(best) ? record : best), undefined);
 }
 
 // The year of publication (214 `$d`, else 210 `$d`), e.g. "DL 2013" → 2013.
@@ -91,6 +95,18 @@ export function releaseDay(record: UnimarcRecord): string | undefined {
 // Other 930 fields name other copies.
 const isAnnouncement = (record: UnimarcRecord) =>
   record.some((f) => f.tag === '930' && f.subfields.some(([code, value]) => code === 'a' && /actualit[ée] de l.[ée]dition/i.test(value)));
+
+// The `$c` of the first 214, else 210, that has one. A joint imprint names
+// each publisher of that field ("Comics-USA / Glénat"): it is either one
+// (lines.ts, samePublisher). Another field may be the printer ("Impr. Pollina").
+function publisherOf(record: UnimarcRecord): string | undefined {
+  for (const tag of ['214', '210'])
+    for (const field of record.filter((f) => f.tag === tag)) {
+      const names = field.subfields.filter(([c, v]) => c === 'c' && v).map(([, v]) => v);
+      if (names.length > 0) return [...new Set(names)].join(' / ');
+    }
+  return undefined;
+}
 
 // The page count in 215 `$a`: the first numbers before "p.", "p" or "pages",
 // added up when there are several ("2 vol. (181, 208 p.)", "12, 180 p."); an
@@ -146,7 +162,7 @@ export function unimarcFacts(record: UnimarcRecord, source: SourceName): Facts {
     title,
     volumeTitle: subfield(record, '200', 'i') ?? storyTome,
     authors,
-    publisher: subfield(record, '214', 'c') ?? subfield(record, '210', 'c'),
+    publisher: publisherOf(record),
     language: subfield(record, '101', 'a'),
     format: subfield(record, '215', 'd'),
     series: seriesTitle ? { title: seriesTitle, bnfId: bnfSeries } : undefined,

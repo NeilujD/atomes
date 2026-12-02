@@ -512,18 +512,19 @@ describe('Edition Lines by book size (ADR 0010, amendment 2026-11-12)', () => {
     expect(volumes.find((v) => v.volume === 2)?.isbn).toBe('9782723489898');
   });
 
-  test('Dragon Ball looked up from Volume 1 (18 cm, "Dragonball") gives the 18 cm Volumes BnF files as "Dragon Ball"', async () => {
+  test('Dragon Ball looked up from Original Volume 1 (18 cm, "Dragonball") fills the 18 cm Volumes BnF files as "Dragon Ball"', async () => {
     const { catalog, calls } = setup();
 
-    const volumes = await volumesOf(catalog, dragonBall1);
+    const { lines } = (await (await answerVolumes(catalog, dragonBall1, signedIn)).json()) as { lines: LineSummary[] };
+    const volumes = await volumesOf(catalog, lines[0].anchor, signedOut);
 
-    // The 1993 line (BnF Series record 34338439): BnF lists no Volume 24 to
-    // 26, and Volumes 5 to 7 under another publisher (Comics-USA).
-    const numbers = Array.from({ length: 42 }, (_, i) => i + 1).filter((n) => (n < 5 || n > 7) && (n < 24 || n > 26));
+    // The 1993 line (BnF Series record 34338439): BnF lists no Volume 24 to 26.
+    // Original Volume 1 (2003) is not in it (ADR 0010, amendment 2026-12-02).
+    const numbers = Array.from({ length: 42 }, (_, i) => i + 1).filter((n) => n < 24 || n > 26);
     expect(volumes.map((v) => v.volume)).toEqual(numbers);
-    expect(volumes[0].isbn).toBe(dragonBall1);
+    expect(volumes[0].isbn).toBe(dragonBall1993[1]);
     expect(heights(volumes)).toEqual(new Set(['18']));
-    expect(new Set(volumes.map((v) => v.publisher))).toEqual(new Set(['Glénat']));
+    expect(new Set(volumes.map((v) => v.publisher))).toEqual(new Set(['Glénat', 'Comics-USA / Glénat']));
     expect(new Set(volumes.map((v) => v.series?.id))).toEqual(new Set([volumes[0].series?.id]));
     // The search by "Dragonball" finds BnF's Series records titled "Dragon
     // Ball"; that spelling is searched once more, and no other.
@@ -531,11 +532,11 @@ describe('Edition Lines by book size (ADR 0010, amendment 2026-11-12)', () => {
     expect(searched).toEqual(new Set(['bib.title all "Dragonball" and bib.publisher all "Glénat"', 'bib.title all "Dragon Ball" and bib.publisher all "Glénat"']));
   });
 
-  test('Dragon Ball SD, Super, Z and the Comics-USA printings stay out of the Dragon Ball line', async () => {
-    const isbns = (await volumesOf(setup().catalog, dragonBall1)).map((v) => v.isbn);
+  test('Dragon Ball SD, Super and Z stay out of the Dragon Ball line', async () => {
+    const isbns = (await volumesOf(setup().catalog, dragonBall1993[2])).map((v) => v.isbn);
 
-    // SD 12, Super 1, Z 7th part 1 (all Glénat, 18 cm), and Volume 7 by Comics-USA.
-    for (const other of ['9782344076446', '9782344019887', '9782344005378', '9782876952171']) expect(isbns).not.toContain(other);
+    // SD 12, Super 1, Z 7th part 1 (all Glénat, 18 cm).
+    for (const other of ['9782344076446', '9782344019887', '9782344005378']) expect(isbns).not.toContain(other);
   });
 
   test('a Volume BnF files as "Dragon Ball" joins the Series SUDOC names "Dragonball"', async () => {
@@ -664,7 +665,8 @@ describe('One Work per Volume number (ADR 0010, amendment 2026-11-14)', () => {
     expect((await edition(await answerEdition(migrated, dragonBall1993[2]))).work.id).toBe(`isbn:${dragonBall1993[2]}`);
     expect((await edition(await answerEdition(migrated, dragonBall1993[3]))).work.id).toBe(`isbn:${dragonBall1993[3]}`);
     expect((await edition(await answerEdition(migrated, dragonBall1993[1]))).work.id).toBe('inv:31cee958a93ba50697a3fec2a32fc0c0');
-    expect(offline.calls).toEqual([]);
+    // A later step fetches every Edition again (amendment 2026-12-02): the sources are down, the stored Edition answers.
+    expect(offline.calls.filter((url) => url.includes('bib.title'))).toEqual([]);
     // Remembered: Volume 8, looked up later, does not get the Work.
     expect((await edition(await answerEdition(reopen(), dragonBall1993[8]))).work.id).toBe(`isbn:${dragonBall1993[8]}`);
   });
@@ -707,15 +709,16 @@ describe('Overlapping BnF Series records are separate Edition Lines (ADR 0010, a
     expect(volumes.find((v) => v.volume === 42)?.year).toBe(2000);
   });
 
-  test('Dragon Ball 1, known to SUDOC only, joins the 1993 line; the other lines are not filled again', async () => {
+  test('Original Volume 1, known to SUDOC only, gets a line of its own; the other lines are not filled again', async () => {
     const { catalog, calls } = setup();
 
     const { volumes, lines } = await answerOf(catalog, dragonBall1);
     const searches = calls.length;
 
-    expect(volumes[0].isbn).toBe(dragonBall1);
-    expect(volumes.map((v) => v.volume)).toEqual([1, 2, 3, 4, ...Array.from({ length: 16 }, (_, i) => i + 8), ...Array.from({ length: 16 }, (_, i) => i + 27)]);
-    expect(lines).toHaveLength(3);
+    // The 1993 line has a Volume 1 (ADR 0010, amendment 2026-12-02).
+    expect(volumes.map((v) => v.isbn)).toEqual([dragonBall1]);
+    expect(names(lines)).toEqual(['Glénat 1993-2008', 'Glénat 2001-2004', 'Glénat 2003-2003', 'Glénat 2003-2008']);
+    expect((await answerOf(catalog, lines[0].anchor, signedOut)).volumes[0].isbn).toBe(dragonBall1993[1]);
     for (const { anchor } of lines) await answerOf(catalog, anchor);
     expect(calls).toHaveLength(searches);
   });
@@ -799,6 +802,85 @@ describe('Overlapping BnF Series records are separate Edition Lines (ADR 0010, a
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ publisher: 'Kana', first: 2002 });
   });
+});
+
+describe('Dragon Ball, the 1993 edition and the 2003 Original edition (ADR 0010, amendment 2026-12-02)', () => {
+  type Answer = { volumes: Edition[]; lines: LineSummary[] };
+  const answerOf = async (catalog: Catalog, isbn: string, access = signedIn) =>
+    (await (await answerVolumes(catalog, isbn, access)).json()) as Answer;
+  // The 1993 edition (BnF Series record 34338439); 5 to 7 are 1994 printings by "Comics-USA : Glénat".
+  const pastel = { 1: dragonBall1993[1], 5: '9782876952119', 6: '9782876952126', 7: '9782876952171', 8: dragonBall1993[8], 9: '9782876952195', 10: dragonBall1993[10] };
+  // The Original edition (2003, Glénat): BnF has no record of these single Volumes, SUDOC has.
+  const original = { 1: dragonBall1, 6: '9782723434676', 8: '9782723446884', 9: '9782723446907' };
+  const isbnsOf = (volumes: Edition[]) => volumes.map((v) => v.isbn);
+
+  test('Volume 1 of 1993 is Sangoku (34338439), not the Comics USA album BnF gives the same ISBN', async () => {
+    const found = await edition(await answerEdition(setup().catalog, pastel[1]));
+
+    expect(found).toMatchObject({ title: 'Sangoku', publisher: 'Glénat' });
+    expect(found.work.id).toBe('inv:31cee958a93ba50697a3fec2a32fc0c0');
+  });
+
+  test('the Comics-USA printings are in the 1993 line, from any of its Volumes', async () => {
+    const fromVolume1 = await answerOf(setup().catalog, pastel[1]);
+    const fromVolume7 = await answerOf(setup().catalog, pastel[7]);
+
+    for (const volume of [5, 6, 7, 8, 9, 10] as const) expect(isbnsOf(fromVolume1.volumes)).toContain(pastel[volume]);
+    expect(isbnsOf(fromVolume7.volumes)).toEqual(isbnsOf(fromVolume1.volumes));
+    expect(fromVolume1.volumes.map((v) => v.volume)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1).filter((n) => n < 24 || n > 26));
+    expect(fromVolume1.lines.map(({ publisher }) => publisher)).not.toContain('Comics-USA');
+  });
+
+  test('scanned in the order of production, the Original Volumes make a line of their own and leave the 1993 Volumes in theirs', async () => {
+    const { catalog } = setup();
+    await answerOf(catalog, pastel[1]);
+    for (const isbn of [original[6], pastel[7], original[8], original[9]]) await answerOf(catalog, isbn, signedOut);
+
+    const { volumes, lines } = await answerOf(catalog, pastel[10]);
+
+    for (const volume of [1, 6, 7, 8, 9, 10] as const) expect(isbnsOf(volumes)).toContain(pastel[volume]);
+    for (const isbn of Object.values(original)) expect(isbnsOf(volumes)).not.toContain(isbn);
+    const originals = await answerOf(catalog, original[6], signedOut);
+    expect(isbnsOf(originals.volumes)).toEqual([original[6], original[8], original[9]]);
+    expect(lines).toHaveLength(4);
+  });
+
+  test('an Original Volume looked up after the 1993 line is filled stays out of it at once, with no fill', async () => {
+    const { catalog } = setup();
+    await answerOf(catalog, pastel[1]);
+
+    const { volumes } = await answerOf(catalog, original[8], signedOut);
+
+    expect(isbnsOf(volumes)).toEqual([original[8]]);
+    expect(isbnsOf((await answerOf(catalog, pastel[1], signedOut)).volumes)).toContain(pastel[8]);
+  });
+
+  test('a Catalog file from before: Volume 1 kept the Comics USA album, the Original Volumes sit in the 1993 line; the next fill puts each back (migration)', async () => {
+    const { catalog, file, reopen } = setup();
+    await answerOf(catalog, pastel[10]);
+    for (const isbn of [original[6], original[8]]) await answerOf(catalog, isbn, signedOut);
+    catalog.close();
+    open.splice(open.indexOf(catalog), 1);
+    // The file as the Catalog of main left it on production, the 1993 line filled.
+    const old = new DatabaseSync(file);
+    const at = (isbn: string) => (old.prepare('select edition_line from edition where isbn = ?').get(isbn) as { edition_line: string }).edition_line;
+    const line1993 = at(pastel[10]);
+    old.prepare(`update edition set publisher = 'Comics USA', title = 'Le nuage supersonique', edition_line = ? where isbn = ?`).run(line1993.replace('glenat', 'comics usa'), pastel[1]);
+    old.prepare('update edition set edition_line = ?, bnf_id = null where isbn in (?, ?)').run(line1993, original[6], original[8]);
+    old.prepare('delete from edition where isbn = ?').run(pastel[8]);
+    const { user_version: version } = old.prepare('pragma user_version').get() as { user_version: number };
+    // Back to before `fillAgainForEditions`, which the 4 steps of the nightly watch follow.
+    old.exec(`pragma user_version = ${version - 5}`);
+    old.close();
+
+    const migrated = reopen();
+    const { volumes } = await answerOf(migrated, pastel[1]);
+
+    expect(volumes[0]).toMatchObject({ isbn: pastel[1], title: 'Sangoku' });
+    for (const volume of [6, 7, 8, 10] as const) expect(isbnsOf(volumes)).toContain(pastel[volume]);
+    expect(isbnsOf((await answerOf(migrated, original[6], signedOut)).volumes)).toEqual([original[6], original[8]]);
+  });
+
 });
 
 describe('Page count of an Edition (CORE-152)', () => {
@@ -1178,14 +1260,14 @@ describe('Series Correction (ADR 0017)', () => {
   test('a book scanned for a Volume the line lacks (CORE-108) fills the gap, and stays there after the line fills again', async () => {
     const { catalog, later } = clocked();
     const { line1993 } = await dragonBall(catalog);
-    expect((await answerOf(catalog, line1993)).volumes.some((v) => v.volume === 5)).toBe(false);
-    const scanned = '9781408730218'; // Asterix and the White Iris: a book a source knows, standing in for Dragon Ball 5
+    expect((await answerOf(catalog, line1993)).volumes.some((v) => v.volume === 24)).toBe(false);
+    const scanned = '9781408730218'; // Asterix and the White Iris: a book a source knows, standing in for Dragon Ball 24
 
-    expect((await answerCorrect(catalog, scanned, { anchor: line1993, volume: 5 }, account)).status).toBe(200);
+    expect((await answerCorrect(catalog, scanned, { anchor: line1993, volume: 24 }, account)).status).toBe(200);
     later(8);
 
     const after = await answerOf(catalog, line1993);
-    expect(after.volumes.filter((v) => v.volume === 5).map((v) => v.isbn)).toEqual([scanned]);
+    expect(after.volumes.filter((v) => v.volume === 24).map((v) => v.isbn)).toEqual([scanned]);
   });
 
   test('every reader gets the Correction, also after a restart; no answer holds the Account', async () => {

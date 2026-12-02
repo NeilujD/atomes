@@ -10,6 +10,7 @@ import { editionWork, seriesIdRank } from '../library/ids.ts';
 import { key, seriesKey, type Facts, type SourceName } from './facts.ts';
 import {
   bookHeight,
+  fitsLine,
   lineHeight,
   lineKey,
   lineName,
@@ -436,7 +437,12 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
       ? (db.prepare('select distinct edition_line as line from edition where bnf_id = ? and edition_line is not null').all(record) as { line: string }[])
       : [];
     const sameRecord = withRecord.find(({ line }) => samePrefix(line, prefix) && sameSize(height, lineHeight(line)));
-    return sameRecord?.line ?? placeLine(prefix, height, lines, record);
+    if (sameRecord) return sameRecord.line;
+    const placed = placeLine(prefix, height, lines, record);
+    if (record) return placed;
+    // With no BnF Series record, another edition of the line goes to a line of its own (amendment 2026-12-02).
+    const others = db.prepare('select volume, volumes, year from edition where edition_line = ? and isbn != ?').all(placed, edition.isbn) as Pick<EditionRow, 'volume' | 'volumes' | 'year'>[];
+    return fitsLine(edition, others.map((row) => ({ volumes: volumesOf(row), year: row.year }))) ? placed : lineKey(prefix, height);
   }
 
   // One Edition from the facts of every source, best source first. Sources
@@ -640,8 +646,8 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     const prefix = at.split('|').slice(0, 3).join('|');
     const series = prefix.slice(0, prefix.indexOf('|') + 1);
     // The source data only: a Series Correction lies over it whatever the fill does.
-    type KeyRow = Pick<EditionRow, 'isbn' | 'edition_line' | 'bnf_id' | 'volumes'>;
-    const ofKey = (db.prepare('select isbn, edition_line, bnf_id, volumes from edition where substr(edition_line, 1, ?) = ?').all(series.length, series) as KeyRow[]).filter(
+    type KeyRow = Pick<EditionRow, 'isbn' | 'edition_line' | 'bnf_id' | 'volume' | 'volumes' | 'year'>;
+    const ofKey = (db.prepare('select isbn, edition_line, bnf_id, volume, volumes, year from edition where substr(edition_line, 1, ?) = ?').all(series.length, series) as KeyRow[]).filter(
       (row) => samePrefix(row.edition_line!, prefix) && lineHeight(row.edition_line!) === height,
     );
     // A group keeps the key it has already, under either name of the publisher.
@@ -655,8 +661,12 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
       return group ? (keyOf.get(group) ?? lineKey(prefix, height, group)) : at;
     };
     const byIsbn = new Map(ofKind.map((each) => [each.isbn, each]));
+    // An Edition BnF does not list and with no record (SUDOC only) joins the
+    // first group only when it fits it, else a line of its own (amendment 2026-12-02).
+    const firstGroupEditions = ofKind.flatMap((each) => (recordOf(each) && groups.get(recordOf(each)!) === firstGroup ? [{ volumes: each.facts.volumes!, year: each.year }] : []));
     const movedTo = (row: KeyRow, found: Listed | undefined, record: string | undefined) => {
-      const otherKind = !found && record && omnibus(row.volumes ? (JSON.parse(row.volumes) as number[]) : []) !== omnibus(anchor.volumes);
+      if (!found && !record) return fitsLine({ volumes: volumesOf(row), year: row.year }, firstGroupEditions) ? lineFor(undefined) : lineKey(prefix, height);
+      const otherKind = !found && record && omnibus(volumesOf(row)) !== omnibus(anchor.volumes);
       if (otherKind) return row.edition_line === at ? lineFor(undefined) : row.edition_line!;
       const current = lineRecord(row.edition_line!);
       return found || (record && groups.has(record)) || !current || !groupIds.has(current) ? lineFor(record) : row.edition_line!;
@@ -721,7 +731,7 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
         for (const [volume, each] of volumes) {
           const claims = stored.filter(
             (row) =>
-              String(row.volumes ? (JSON.parse(row.volumes) as number[]) : row.volume === null ? [] : [row.volume]) === volume &&
+              String(volumesOf(row)) === volume &&
               !(byIsbn.has(row.isbn) && recordOf(each) && row.bnf_id === recordOf(each)),
           );
           if (!stored.some(({ isbn }) => isbn === each.isbn) && claims.length === 0) added.push({ each, target });
@@ -1100,6 +1110,10 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
   };
 }
 
+// The Volumes of a stored Edition: `volumes` for an omnibus, else its one Volume, if any.
+const volumesOf = (row: Pick<EditionRow, 'volume' | 'volumes'>): number[] =>
+  row.volumes ? (JSON.parse(row.volumes) as number[]) : row.volume === null ? [] : [row.volume];
+
 function toEdition(row: EditionRow): Edition {
   return {
     isbn: row.isbn,
@@ -1115,7 +1129,7 @@ function toEdition(row: EditionRow): Edition {
       row.series_id && row.series_title
         ? { id: row.series_id, title: row.series_title, sameAs: JSON.parse(row.same_as ?? '[]') as string[] }
         : null,
-    volumes: row.volumes ? (JSON.parse(row.volumes) as number[]) : row.volume === null ? [] : [row.volume],
+    volumes: volumesOf(row),
     volume: row.volume,
     year: row.year,
     pages: row.pages,
@@ -1141,6 +1155,8 @@ function median(values: number[]): number {
 // 18 cm Volumes. Each title of the first answer that differs from `title` only
 // by spaces is searched once more, with no further round (CORE-70). An ISBN
 // both answers list is harmless: the fill keeps one Edition per Volume.
+// One listing per ISBN: of two records of one ISBN, the one with the most
+// pages, as for a lookup (unimarc.ts, recordFor).
 async function bnfSearchEverySpelling(fetch: SourceFetch, title: string, publisher: Publisher): Promise<Listed[]> {
   const first = await bnfSearch(fetch, title, publisher);
   const spellings = new Map<string, string>();
@@ -1148,7 +1164,12 @@ async function bnfSearchEverySpelling(fetch: SourceFetch, title: string, publish
     if (seriesKey(each) === seriesKey(title) && key(each) !== key(title)) spellings.set(key(each), each);
   const listed = first.listed;
   for (const spelling of spellings.values()) listed.push(...(await bnfSearch(fetch, spelling, publisher)).listed);
-  return listed;
+  const byIsbn = new Map<string, Listed>();
+  for (const each of listed) {
+    const kept = byIsbn.get(each.isbn);
+    if (!kept || (each.facts.pages ?? 0) > (kept.facts.pages ?? 0)) byIsbn.set(each.isbn, each);
+  }
+  return [...byIsbn.values()];
 }
 
 // Two titles name the same book when every word of the shorter one is in the
