@@ -305,7 +305,10 @@ const fillAgainForEditions: Step = (db) =>
 // What the Catalog steps read of `library.sqlite`, after its own steps ran.
 export type DidAccounts = { findDid(did: Did): AccountId | undefined };
 
-// Add a step at the end; never edit or remove one.
+// Add a step at the end; never edit or remove one. A step never expires many
+// Catalog rows at once: readers' screens then ask the sources for all of them,
+// one request a second per host (CORE-281, after `fillAgainForEditions`). To
+// fetch rows again, spread their `fetched_at` over days, so a few expire at a time.
 export const catalogSteps = (accounts: DidAccounts): readonly Step[] => [
   catalogV0,
   sameAs,
