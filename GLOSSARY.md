@@ -66,8 +66,13 @@ _Avoid_: Tome, issue, book
 _French_: Tome
 
 **Edition Line**:
-A Series as published by one publisher, in one language and format (e.g. One Piece, Glénat, French, standard). The reader collects a Series in one Edition Line at a time and may switch from a given Volume onward. The app names an Edition Line by its publisher and the years of its Editions (e.g. Glénat · 1993–2000), so two editions of one publisher read apart.
+A Series as published by one publisher, in one language and format (e.g. One Piece, Glénat, French, standard). The reader collects a Series in one Edition Line at a time and may switch from a given Volume onward. A Copy from another Edition Line can count as one of its Volumes: a Volume from another edition. The app names an Edition Line by its publisher and the years of its Editions (e.g. Glénat · 1993–2000), so two editions of one publisher read apart.
 _Avoid_: Collection, imprint, version
+
+**Volume from another edition**:
+A Copy from another Edition Line of the Series, or from no line, that the reader counts as a Volume of their followed line (e.g. the Original edition's Volume 8 in the Dragon Ball 1993 line). It is a single Volume with the same number. The reader confirms it; the app never decides from the data. It is owned: not a Missing Volume, not on To Buy, not a New Volume. A Copy that already shares its Work with a Volume of the line shows the same way, with no question.
+_Avoid_: Substitute, replacement, mixed edition, swap
+_French_: Tome d'une autre édition
 
 **Series Correction**:
 A reader's fix of the Catalog: the Series or Volume number of an Edition, or a new Series made by hand. It serves every reader of the instance, and a Catalog fill never overwrites it.

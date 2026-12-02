@@ -323,6 +323,20 @@ describe('Series Onboarding choices', () => {
     expect(onboardingSave(some, before, choices, now)).toMatchObject({ copies: [], readingStatuses: [] });
   });
 
+  test('a Volume from another edition of the followed line (CORE-227) is kept as owned: no Copy, and the follow keeps its list', () => {
+    const counted: Saved<Follow> = { rkey: series.id, value: { ...followOf('following').value, otherEditions: ['9782723446884'] } };
+    const before = library({ copies: [copyOf(1)], follows: [counted] });
+    const some = seriesOnboarding(volume(1), volumes, before, [2]);
+
+    expect(some.start.ownedUpTo).toBe(2);
+    const choices = { ...some.start, ownedUpTo: 0, follow: false };
+    expect(volumeTiles(some, before, choices).filter(({ kept }) => kept).map(({ volume: n }) => n)).toEqual([1, 2]);
+    const saved = onboardingSave(some, before, choices, now);
+    expect(saved.copies).toEqual([]);
+    expect(saved.follow).toMatchObject({ status: 'dropped', otherEditions: ['9782723446884'] });
+    expect(() => lexicons.assertValidRecord(followCollection, { $type: followCollection, ...saved.follow })).not.toThrow();
+  });
+
   test('a Volume being read becomes read when it is in the read range', () => {
     const before = library({ copies: [copyOf(1)], readingStatuses: [readOf(2, 'reading')] });
     const some = seriesOnboarding(volume(1), volumes, before);

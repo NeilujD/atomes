@@ -342,6 +342,12 @@ Ce que cette instance garde : ${privacy}`,
   // "I have it", the Search marks and the Search link of Scan mode (CORE-185).
   'check.have-it': 'Je l’ai',
   'check.search-link': 'Chercher par titre ou auteur',
+  // A Volume from another edition (CORE-227): the Shelf Check answer, and the question after Quick Add.
+  'check.other-edition': (line) => `Vous l’avez dans une autre édition (${line})`,
+  'check.count-question': (volume, line) => `Le compter comme tome ${volume} de ${line} ?`,
+  'check.count-yes': 'Oui',
+  'check.count-no': 'Non',
+  'check.counted': (volume, line) => `Il compte comme tome ${volume} de ${line}.`,
   'search.in-library': 'Dans la bibliothèque',
   'search.on-to-buy': 'Dans À acheter',
   'find.title': 'Le trouver dans le catalogue de la BnF',
@@ -639,6 +645,15 @@ Ce que cette instance garde : ${privacy}`,
   'series.add-to-buy': 'Ajouter à À acheter',
   'series.on-to-buy': 'Sur votre liste À acheter',
   'series.open-book': 'Ouvrir',
+  // A Volume from another edition (CORE-227), in the Volume sheet.
+  'series.other-edition': 'Tome d’une autre édition',
+  'series.other-edition-add': 'Je l’ai dans une autre édition',
+  'series.other-edition-pick': (volume) => `Quel exemplaire compte comme tome ${volume} ?`,
+  'series.other-edition-none': (volume) => `Votre bibliothèque n’a aucun exemplaire du tome ${volume} d’une autre édition.`,
+  'series.other-edition-loading': 'Recherche de vos exemplaires…',
+  'series.counted': (volume) => `Le tome ${volume} compte comme possédé.`,
+  'series.uncount': 'Ne pas le compter',
+  'series.uncounted': (volume) => `Le tome ${volume} ne compte plus comme possédé.`,
 
   // Bibliothèque (src/islands/Library.tsx)
   'library.title': 'Bibliothèque',

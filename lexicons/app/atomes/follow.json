@@ -27,6 +27,12 @@
             "maxGraphemes": 16,
             "description": "The Volume from which the reader collects this Edition Line, after a switch. Absent: from the first Volume."
           },
+          "otherEditions": {
+            "type": "array",
+            "maxLength": 500,
+            "description": "ISBN-13s of the reader's Copies from another Edition Line of the Series, or from no line, that the reader counts as Volumes of this Edition Line (Volume from another edition). At most one per Volume number. Absent: none.",
+            "items": { "type": "string", "minLength": 13, "maxLength": 13 }
+          },
           "status": {
             "type": "string",
             "knownValues": ["following", "dropped"]

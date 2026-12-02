@@ -94,6 +94,22 @@ describe('a shared follow (ADR 0023)', () => {
   });
 });
 
+describe('a shared follow with Volumes from another edition (CORE-227)', () => {
+  test('reaches the PDS without them: they are ISBNs of Copies, which are never Shared; the instance keeps them', async () => {
+    const counted = { ...follow('wd:Q673'), otherEditions: ['9782723446884', '9782723446907'] };
+    library.put(owner, 'app.atomes.follow', 'wd:Q673', counted);
+
+    await sharing.setShared(owner, 'follows', true);
+    expect(pds.get(owner)!.records.get('app.atomes.follow/wd:Q673')).toEqual(follow('wd:Q673'));
+
+    // A change of the record later: still without them.
+    library.put(owner, 'app.atomes.follow', 'wd:Q673', { ...counted, otherEditions: ['9782723446884'] });
+    await sharing.recordChanged(owner, 'app.atomes.follow', 'wd:Q673');
+    expect(JSON.stringify([...pds.get(owner)!.records.values()])).not.toMatch(/otherEditions|9782723446884/);
+    expect(library.get(owner, 'app.atomes.follow', 'wd:Q673')).toMatchObject({ otherEditions: ['9782723446884'] });
+  });
+});
+
 describe('a shared Reading Status with its days (ADR 0019)', () => {
   test('carries its start day and finish day to the public repo', async () => {
     const dated = { ...status(onePiece), startedAt: '2026-11-02T00:00:00.000Z', finishedAt: '2026-11-12T00:00:00.000Z' };

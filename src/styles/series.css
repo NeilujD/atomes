@@ -547,6 +547,11 @@ li.series-label-chip {
   margin-top: var(--space-12);
 }
 
+/* "I have it in another edition": the Copies to count, under the actions. */
+.series-sheet .series-other-editions {
+  margin: var(--space-12) 0 0;
+}
+
 .series-sheet-close {
   grid-column: 1 / -1;
   justify-self: end;

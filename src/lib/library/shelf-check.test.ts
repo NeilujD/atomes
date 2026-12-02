@@ -7,7 +7,7 @@ import type { Library } from './model';
 import type { ReadingStatus } from './reading-status';
 import type { Saved } from './records';
 import type { DeviceCatalog } from '../catalog/device';
-import { catalogAnswer, deviceShelfCheck, followedLine, keptOnDevice, readerLine, seriesBar, shelfCheck } from './shelf-check';
+import { catalogAnswer, deviceShelfCheck, followedLine, keptOnDevice, otherEditionsToAsk, readerLine, seriesBar, shelfCheck } from './shelf-check';
 
 const blacksad = { id: 'wd:Q1000001', title: 'Blacksad', sameAs: ['bnf:cb000000001'] };
 
@@ -163,6 +163,43 @@ describe('shelfCheck', () => {
     const answer = shelfCheck(line[2].isbn, line[2], library({ copies: [copy(line[2]), copy(line[3])], follows: [follow()] }), line);
 
     expect(answer).toEqual({ kind: 'owned', status: 'unread', followed: blacksad, series: { owned: 2, read: 0, missing: 2, ownedVolumes: [3, 4], readVolumes: [], total: 6, followable: false } });
+  });
+});
+
+// Glossary: Volume from another edition (CORE-227). Volume 3 of another
+// Edition Line of the Series (Glénat), with its own Work.
+describe('shelfCheck: a Volume from another edition fills the Volume of the followed line', () => {
+  const other = volume(3, { isbn: '9782723446884', publisher: 'Glénat', work: { id: 'isbn:9782723446884', title: 'Blacksad 3' } });
+  const editions = new Map([[other.isbn, other]]);
+  const reader = (record = follow({ otherEditions: [other.isbn] }), copies = [copy(line[0]), copy(other), copy(line[3])]) => library({ copies, follows: [record] });
+
+  test('counted: "you have it in another edition", not missing, and the Series card counts it owned', () => {
+    const each = reader();
+
+    expect(otherEditionsToAsk(line[2], each, line)).toEqual([other.isbn]);
+    const answer = shelfCheck(line[2].isbn, line[2], each, line, editions);
+    expect(answer).toMatchObject({ kind: 'other-edition', other, series: { owned: 3, missing: 1, ownedVolumes: [1, 3, 4] } });
+  });
+
+  test('not counted: missing, as before', () => {
+    expect(shelfCheck(line[2].isbn, line[2], reader(follow()), line, editions).kind).toBe('missing');
+  });
+
+  test('through a shared Work, with no count: the same answer, not "already in your Library"', () => {
+    const shared: Saved<Copy> = { rkey: 'copy-shared', value: { isbn: other.isbn, works: [line[2].work.id], createdAt: '2026-11-06T11:00:00.000Z' } };
+
+    expect(shelfCheck(line[2].isbn, line[2], reader(follow(), [copy(line[0]), shared]), line, editions)).toMatchObject({ kind: 'other-edition', other });
+  });
+
+  test('a Copy of exactly this Edition is owned; a Dropped Series has no Volume from another edition', () => {
+    expect(shelfCheck(line[2].isbn, line[2], reader(undefined, [copy(line[0]), copy(other), copy(line[2])]), line, editions).kind).toBe('owned');
+    expect(shelfCheck(line[2].isbn, line[2], reader(follow({ status: 'dropped', otherEditions: [other.isbn] })), line, editions).kind).toBe('new');
+  });
+
+  test('offline: from the Editions this device keeps', async () => {
+    const kept = device([other, ...line], { [line[0].isbn]: line });
+
+    expect((await deviceShelfCheck(line[2].isbn, reader(), kept)).check).toMatchObject({ kind: 'other-edition', other });
   });
 });
 

@@ -351,6 +351,12 @@ What this instance keeps: ${privacy}`,
   // "I have it", the Search marks and the Search link of Scan mode (CORE-185).
   'check.have-it': 'I have it',
   'check.search-link': 'Search by title or author',
+  // A Volume from another edition (CORE-227): the Shelf Check answer, and the question after Quick Add.
+  'check.other-edition': (line: string) => `You have it in another edition (${line})`,
+  'check.count-question': (volume: number, line: string) => `Count it as Volume ${volume} of ${line}?`,
+  'check.count-yes': 'Yes',
+  'check.count-no': 'No',
+  'check.counted': (volume: number, line: string) => `It counts as Volume ${volume} of ${line}.`,
   'search.in-library': 'In Library',
   'search.on-to-buy': 'On To Buy',
   'find.title': 'Find it in the BnF catalogue',
@@ -649,6 +655,15 @@ What this instance keeps: ${privacy}`,
   'series.add-to-buy': 'Add to To Buy',
   'series.on-to-buy': 'On your To Buy list',
   'series.open-book': 'Open',
+  // A Volume from another edition (CORE-227), in the Volume sheet.
+  'series.other-edition': 'Volume from another edition',
+  'series.other-edition-add': 'I have it in another edition',
+  'series.other-edition-pick': (volume: number) => `Which Copy counts as Volume ${volume}?`,
+  'series.other-edition-none': (volume: number) => `Your Library has no Copy of Volume ${volume} from another edition.`,
+  'series.other-edition-loading': 'Finding your Copies…',
+  'series.counted': (volume: number) => `Volume ${volume} counts as owned.`,
+  'series.uncount': 'Do not count it',
+  'series.uncounted': (volume: number) => `Volume ${volume} no longer counts as owned.`,
 
   // Library (src/islands/Library.tsx)
   'library.title': 'Library',

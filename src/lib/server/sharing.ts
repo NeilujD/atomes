@@ -71,6 +71,8 @@ const categoryOf = (collection: string) => categoryNames.find((category) => cate
 // both count. A Label with Works, all of them Private, stays Private even on a
 // Series: its name and its Series could tell the Work. A Label with no Work at
 // all (on a Series only, or empty) is Shared, with its Private Works left out.
+// A follow is Shared without its Volumes from another edition
+// (`otherEditions`): they are the ISBNs of Copies, and a Copy is never Shared.
 function publicValue(collection: string, rkey: string, value: unknown, privateWorks: ReadonlySet<string>): object | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const record = value as Record<string, unknown>;
@@ -84,9 +86,10 @@ function publicValue(collection: string, rkey: string, value: unknown, privateWo
     }
     case categories.follows: {
       // Dismiss is Private (ADR 0023).
-      const shown = { ...record };
-      delete shown.dismissed;
-      return shown;
+      const shared = { ...record };
+      delete shared.dismissed;
+      delete shared.otherEditions;
+      return shared;
     }
     default:
       return undefined;
