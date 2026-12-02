@@ -28,6 +28,9 @@ export interface Onboarding {
   // When the added Volume is not the first: "Do you own Volumes 1–upTo?", asked
   // before the tiles. Undefined when the reader owns them all already.
   ask?: { upTo: number };
+  // The Volumes from another edition of the followed line (series.ts,
+  // otherEditionVolumes): owned, as a Copy is. None when not given.
+  others?: number[];
 }
 
 export interface Choices {
@@ -97,7 +100,7 @@ export function seriesRecords(series: NonNullable<Edition['series']>, volumes: E
   };
 }
 
-export function seriesOnboarding(anchor: Edition, volumes: Edition[], library: Library): Onboarding {
+export function seriesOnboarding(anchor: Edition, volumes: Edition[], library: Library, others: number[] = []): Onboarding {
   if (!anchor.series) throw new Error(`No Series for ISBN ${anchor.isbn}`);
   // One tile per Volume: a Volume can have several printings in one Edition
   // Line (One Piece 1, 2000 and 2013, or an omnibus of Volumes 1 and 2). The
@@ -122,14 +125,14 @@ export function seriesOnboarding(anchor: Edition, volumes: Edition[], library: L
   const steps = [0, ...[...numbers].sort((a, b) => a - b)];
   // The range starts where the Library says, from Volume 1 with no gap: never
   // from the highest Volume owned, which would tick Volumes the reader may not have.
-  const fromOne = (keep: (each: Edition) => boolean) => {
+  const fromOne = (keep: (each: Edition & { volume: number }) => boolean) => {
     const gap = steps.slice(1).findIndex((n) => {
       const each = byVolume.get(n);
       return !each || !keep(each);
     });
     return gap === -1 ? steps.at(-1)! : steps[gap];
   };
-  const ownedUpTo = fromOne((each) => isOwned(each, library));
+  const ownedUpTo = fromOne((each) => isOwned(each, library) || others.includes(each.volume));
   const before = steps.findLast((n) => n < Math.min(...anchor.volumes)) ?? 0;
   return {
     series: anchor.series,
@@ -145,6 +148,7 @@ export function seriesOnboarding(anchor: Edition, volumes: Edition[], library: L
       follow: true,
     },
     ...(before > ownedUpTo && { ask: { upTo: before } }),
+    ...(others.length > 0 && { others }),
   };
 }
 
@@ -209,7 +213,7 @@ export function volumeTiles(onboarding: Onboarding, library: Library, choices: C
   return onboarding.steps.slice(1).map((volume) => {
     const each = onboarding.volumes.find((known) => known.volume === volume);
     if (!each) return { isbn: null, volume, title: null, owned: false, read: false, kept: false, keptRead: false };
-    const kept = isOwned(each, library);
+    const kept = isOwned(each, library) || (onboarding.others?.includes(volume) ?? false);
     const keptRead = isRead(each, library);
     const owned = kept || (choices.tapped.get(each.isbn) ?? inRange({ volume, owned: false }, choices, 'owned'));
     const read = keptRead || (choices.readTapped.get(each.isbn) ?? inRange({ volume, owned }, choices, 'read'));
@@ -237,12 +241,20 @@ export function onboardingSave(onboarding: Onboarding, library: Library, choices
   const readingStatuses = isbnsOf(({ read }) => read).flatMap((isbn) => statusChange(edition(isbn).work.id, isbn, 'read', library, now, { dated: false }) ?? []);
 
   const status = choices.follow ? 'following' : 'dropped';
-  // A follow saved under an older identifier of the Series keeps its record key (ADR 0010).
+  // A follow saved under an older identifier of the Series keeps its record
+  // key (ADR 0010), and its Volumes from another edition.
   const current = library.follows.find(({ rkey }) => isSeries(onboarding.series, rkey));
+  const otherEditions = current?.value.otherEditions;
   const follow: Follow | undefined =
     current?.value.status === status
       ? undefined
-      : { series: current?.rkey ?? onboarding.series.id, anchorIsbn: onboarding.anchor.isbn, status, updatedAt: now.toISOString() };
+      : {
+          series: current?.rkey ?? onboarding.series.id,
+          anchorIsbn: onboarding.anchor.isbn,
+          ...(otherEditions && { otherEditions }),
+          status,
+          updatedAt: now.toISOString(),
+        };
   return { copies, readingStatuses, ...(follow && { follow }) };
 }
 

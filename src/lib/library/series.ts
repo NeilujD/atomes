@@ -21,6 +21,11 @@ export function seriesHref(isbn: string, from?: 'book'): string {
 // by that ISBN. An ISBN missing here could not be asked (offline).
 export type EditionLines = ReadonlyMap<string, Edition[]>;
 
+// The Volumes from another edition of a line, by Volume number (otherEditionVolumes).
+export type OtherEditions = ReadonlyMap<number, Edition>;
+
+const none: OtherEditions = new Map();
+
 // The Volume from which the reader collects the followed Edition Line: 1 when
 // they never switched. A `fromVolume` that is not a whole number (written by
 // another app) counts as no switch.
@@ -55,10 +60,11 @@ export interface CatalogAsk {
   editions(isbns: string[]): Promise<Map<string, Edition>>;
 }
 
-// Fills `lines` and `editions` so collectedVolumes can answer for these
-// follows: the followed Edition Lines and, after a switch, the Editions of
-// the Copies and the earlier lines. Asks only what is not there yet; a line
-// the Catalog cannot give now is asked again on the next call.
+// Fills `lines` and `editions` so collectedVolumes and otherEditionVolumes
+// can answer for these follows: the followed Edition Lines; after a switch,
+// the Editions of the Copies and the earlier lines; and the Editions of the
+// Volumes from another edition. Asks only what is not there yet; a line the
+// Catalog cannot give now is asked again on the next call.
 export async function askCollected(follows: Follow[], library: Library, lines: Map<string, Edition[]>, editions: Map<string, Edition>, ask: CatalogAsk) {
   const askLines = (isbns: string[]) =>
     Promise.all(
@@ -70,16 +76,30 @@ export async function askCollected(follows: Follow[], library: Library, lines: M
         }),
     );
   await askLines(follows.map(({ anchorIsbn }) => anchorIsbn));
-  if (!follows.some((each) => fromVolume(each) > 1)) return;
-  const unknown = library.copies.map(({ value }) => value.isbn).filter((isbn) => !editions.has(isbn));
+  if (follows.some((each) => fromVolume(each) > 1)) {
+    await askEditions(library.copies.map(({ value }) => value.isbn), editions, ask);
+    await askLines(
+      follows.flatMap((each) => {
+        const line = lines.get(each.anchorIsbn);
+        const anchor = line && earlierAnchor(each, library, line, editions);
+        return anchor ? [anchor] : [];
+      }),
+    );
+  }
+  for (const each of follows) {
+    const volumes = collectedVolumes(each, library, lines, editions);
+    if (volumes) await askOtherEditions(volumes, each, library, editions, ask);
+  }
+}
+
+// Fills `editions` with what otherEditionVolumes needs for these Volumes.
+export function askOtherEditions(volumes: Edition[], follow: Follow | undefined, library: Library, editions: Map<string, Edition>, ask: Pick<CatalogAsk, 'editions'>) {
+  return askEditions(otherEditionIsbns(volumes, follow, library), editions, ask);
+}
+
+async function askEditions(isbns: string[], editions: Map<string, Edition>, ask: Pick<CatalogAsk, 'editions'>) {
+  const unknown = [...new Set(isbns)].filter((isbn) => !editions.has(isbn));
   if (unknown.length > 0) for (const [isbn, edition] of await ask.editions(unknown)) editions.set(isbn, edition);
-  await askLines(
-    follows.flatMap((each) => {
-      const line = lines.get(each.anchorIsbn);
-      const anchor = line && earlierAnchor(each, library, line, editions);
-      return anchor ? [anchor] : [];
-    }),
-  );
 }
 
 // The ISBN to ask `/volumes` for to get the Edition Line collected before a
@@ -123,19 +143,22 @@ export interface SeriesStanding {
 
 // Where the reader stands in the Volumes of a Series. A Volume is read when
 // the Work of one of its printings is; it can be read and not owned
-// (borrowed): then it is not missing (glossary: Missing Volume).
-export function seriesStanding(volumes: Edition[], library: Library): SeriesStanding {
+// (borrowed): then it is not missing (glossary: Missing Volume). `others`:
+// the Volumes from another edition (otherEditionVolumes); each is owned, its
+// spine carries that Edition, and its Work says whether it is read.
+export function seriesStanding(volumes: Edition[], library: Library, others: OtherEditions = none): SeriesStanding {
   const numbered = byVolume(volumes);
-  const { owned, read } = ownedAndRead(numbered, library);
+  const { owned, read } = ownedAndRead(numbered, library, others);
   return {
     owned: owned.length,
     read: read.length,
-    missing: missingVolumes(volumes, library),
+    missing: missingVolumes(volumes, library, others),
     unknown: unknownVolumes(numbered, owned),
     spines: numbered.map(([volume, printings]) => ({
       volume,
       state: spineState(owned.includes(volume), read.includes(volume)),
       edition:
+        others.get(volume) ??
         printings.find((each) => isOwned(each, library)) ??
         printings.find((each) => currentStatus(each.work.id, library) === 'read') ??
         printings[0],
@@ -178,11 +201,17 @@ export function spineState(owned: boolean, read: boolean): SpineState {
   return read ? 'read-not-owned' : 'not-owned';
 }
 
-// The numbers of the Volumes owned (a printing is, isOwned) and read (the Work
-// of a printing is).
-function ownedAndRead(numbered: [number, Edition[]][], library: Library): { owned: number[]; read: number[] } {
-  const having = (rule: (printing: Edition) => boolean) => numbered.filter(([, printings]) => printings.some(rule)).map(([volume]) => volume);
-  return { owned: having((each) => isOwned(each, library)), read: having((each) => currentStatus(each.work.id, library) === 'read') };
+// The numbers of the Volumes owned (a printing is, isOwned, or a Volume from
+// another edition fills it) and read (the Work of a printing is; for a
+// Volume from another edition, its own Work).
+function ownedAndRead(numbered: [number, Edition[]][], library: Library, others: OtherEditions): { owned: number[]; read: number[] } {
+  const isRead = (each: Edition) => currentStatus(each.work.id, library) === 'read';
+  const having = (rule: (printings: Edition[], other: Edition | undefined) => boolean) =>
+    numbered.filter(([volume, printings]) => rule(printings, others.get(volume))).map(([volume]) => volume);
+  return {
+    owned: having((printings, other) => other !== undefined || printings.some((each) => isOwned(each, library))),
+    read: having((printings, other) => (other ? isRead(other) : printings.some(isRead))),
+  };
 }
 
 // Series cover rule, shared by the Series page and the Library Series mode:
@@ -195,11 +224,12 @@ export function seriesCover<Volume extends Edition>(volumes: Volume[]): Volume |
 }
 
 // The cover of the Series page: the printing the reader owns of the highest
-// Volume they own, cover or not. Undefined when they own none (the page then
-// uses seriesCover). Library Series mode keeps seriesCover.
-export function latestOwned(volumes: Edition[], library: Library): Edition | undefined {
+// Volume they own (a Volume from another edition: that Edition), cover or
+// not. Undefined when they own none (the page then uses seriesCover). Library
+// Series mode keeps seriesCover.
+export function latestOwned(volumes: Edition[], library: Library, others: OtherEditions = none): Edition | undefined {
   return byVolume(volumes)
-    .flatMap(([, printings]) => printings.filter((each) => isOwned(each, library)).slice(0, 1))
+    .flatMap(([volume, printings]) => others.get(volume) ?? printings.find((each) => isOwned(each, library)) ?? [])
     .at(-1);
 }
 
@@ -209,26 +239,118 @@ export function latestOwned(volumes: Edition[], library: Library): Edition | und
 // Volume, a single Volume before an omnibus; an omnibus that is the only
 // printing of two Missing Volumes is listed once. A Volume counts as owned by
 // ISBN or by Work (isOwned), so a Copy from another Edition Line of the Series
-// counts too.
-export function missingVolumes(volumes: Edition[], library: Library): Edition[] {
-  return notOwnedNorRead(volumes, library, true);
+// with the same Work counts too, and so does a Volume from another edition
+// (`others`, otherEditionVolumes).
+export function missingVolumes(volumes: Edition[], library: Library, others: OtherEditions = none): Edition[] {
+  return notOwnedNorRead(volumes, library, others, true);
 }
 
 // The numbered Volumes of an Edition Line that the reader does not own and has
 // not read (To Buy): the Missing Volumes and every Volume after the latest one
 // owned. A Volume read and not owned goes on To Buy only by hand. A
 // Volume the Catalog lists counts as in shops: it has no release dates yet.
-// One Edition per Volume, as for missingVolumes.
-export function notOwnedVolumes(volumes: Edition[], library: Library): Edition[] {
-  return notOwnedNorRead(volumes, library, false);
+// One Edition per Volume, and `others`, as for missingVolumes.
+export function notOwnedVolumes(volumes: Edition[], library: Library, others: OtherEditions = none): Edition[] {
+  return notOwnedNorRead(volumes, library, others, false);
 }
 
-function notOwnedNorRead(volumes: Edition[], library: Library, beforeLatest: boolean): Edition[] {
+function notOwnedNorRead(volumes: Edition[], library: Library, others: OtherEditions, beforeLatest: boolean): Edition[] {
   const numbered = byVolume(volumes);
-  const { owned, read } = ownedAndRead(numbered, library);
+  const { owned, read } = ownedAndRead(numbered, library, others);
   const latest = beforeLatest ? Math.max(0, ...owned) : Infinity;
   const listed = numbered.filter(([volume]) => volume < latest && !owned.includes(volume) && !read.includes(volume)).map(([, printings]) => printings[0]);
   return [...new Set(listed)];
+}
+
+// Volumes from another edition (glossary, ADR 0010 amendment 2026-12-02 (2)):
+// by Volume number of the collected Volumes `volumes`, the Edition from
+// another Edition Line, or from no line, that fills it. Two ways:
+// - the reader counted it: its ISBN is in the follow's `otherEditions`, they
+//   still have a Copy of it, and it is a single Volume of the same Series and
+//   of a number the line has. Of two for one number, the later one wins.
+// - a Copy of it already owns a printing of the line by its Work (isOwned):
+//   the Volume shows that Edition, with no question.
+// A Volume owned in the line itself is never filled. `editions` holds the
+// Catalog's Editions of these Copies (otherEditionIsbns); one it lacks fills
+// nothing. The app never decides by Volume number alone: lines number their
+// Volumes in other ways (box sets, Perfect Edition).
+export function otherEditionVolumes(volumes: Edition[], follow: Follow | undefined, library: Library, editions: Editions): Map<number, Edition> {
+  const inLine = new Set(volumes.map(({ isbn }) => isbn));
+  const copies = library.copies.map(({ value }) => value);
+  const filled = new Map<number, Edition>();
+  const open = new Map(
+    byVolume(volumes).filter(([, printings]) =>
+      !copies.some((copy) => inLine.has(copy.isbn) && printings.some((each) => copy.isbn === each.isbn || copy.works.includes(each.work.id))),
+    ),
+  );
+  for (const [volume, printings] of open) {
+    const shared = copies.find((copy) => !inLine.has(copy.isbn) && editions.has(copy.isbn) && printings.some((each) => copy.works.includes(each.work.id)));
+    if (shared) filled.set(volume, editions.get(shared.isbn)!);
+  }
+  for (const isbn of follow?.otherEditions ?? []) {
+    const edition = editions.get(isbn);
+    if (!edition || !copies.some((copy) => copy.isbn === isbn) || !countable(edition, follow?.series, inLine)) continue;
+    if (open.has(edition.volumes[0])) filled.set(edition.volumes[0], edition);
+  }
+  return filled;
+}
+
+// An Edition that can be a Volume from another edition of a line: one
+// Volume (no omnibus, no box set) of the Series, not in the line.
+function countable(edition: Edition, series: string | undefined, inLine: ReadonlySet<string>): boolean {
+  return series !== undefined && isSeries(edition.series, series) && edition.volumes.length === 1 && !inLine.has(edition.isbn);
+}
+
+// The ISBNs whose Editions otherEditionVolumes needs: the counted ones the
+// reader still has a Copy of, and the Copies not in the line that share a
+// Work with it.
+export function otherEditionIsbns(volumes: Edition[], follow: Follow | undefined, library: Library): string[] {
+  const inLine = new Set(volumes.map(({ isbn }) => isbn));
+  const works = new Set(volumes.map(({ work }) => work.id));
+  const owned = new Set(library.copies.map(({ value }) => value.isbn));
+  const counted = (follow?.otherEditions ?? []).filter((isbn) => owned.has(isbn));
+  const shared = library.copies.filter(({ value }) => !inLine.has(value.isbn) && value.works.some((work) => works.has(work))).map(({ value }) => value.isbn);
+  return [...new Set([...counted, ...shared])];
+}
+
+// Quick Add: the Volume number to ask "Count it as Volume n of the line?"
+// about, after the reader added a Copy of `edition`, or undefined. Only for
+// a Followed Series, a single Volume from another line that is not counted
+// yet, of a number the line has and the reader owns in no printing of it.
+// `library` holds the new Copy: one that owns a printing by its Work asks nothing.
+export function countQuestion(edition: Edition, follow: Follow | undefined, volumes: Edition[], library: Library): number | undefined {
+  if (follow?.status !== 'following' || follow.otherEditions?.includes(edition.isbn)) return undefined;
+  if (!countable(edition, follow.series, new Set(volumes.map(({ isbn }) => isbn)))) return undefined;
+  const volume = edition.volumes[0];
+  const printings = volumes.filter((each) => each.volumes.includes(volume));
+  return printings.length > 0 && !printings.some((each) => isOwned(each, library)) ? volume : undefined;
+}
+
+// The Volume sheet: the reader's Copies that can count as Volume `volume` of
+// the line, one per Edition, from the Catalog's Editions in `editions`.
+export function otherEditionChoices(volume: number, volumes: Edition[], follow: Follow, library: Library, editions: Editions): Edition[] {
+  const inLine = new Set(volumes.map(({ isbn }) => isbn));
+  const isbns = new Set(library.copies.map(({ value }) => value.isbn));
+  return [...isbns].flatMap((isbn) => {
+    const edition = editions.get(isbn);
+    return edition && countable(edition, follow.series, inLine) && edition.volumes[0] === volume ? [edition] : [];
+  });
+}
+
+// The follow to save when the reader counts `edition` as a Volume of the
+// line: it replaces the one counted for that Volume number, if any (by
+// `editions`; an ISBN the device does not know stays, and the later one wins).
+export function countOtherEdition(follow: Follow, edition: Edition, editions: Editions, now: Date): Follow {
+  const volume = edition.volumes[0];
+  const kept = (follow.otherEditions ?? []).filter((isbn) => isbn !== edition.isbn && editions.get(isbn)?.volumes[0] !== volume);
+  return { ...follow, otherEditions: [...kept, edition.isbn], updatedAt: now.toISOString() };
+}
+
+// "Do not count it": the follow without that ISBN; with none left, no list.
+export function uncountOtherEdition(follow: Follow, isbn: string, now: Date): Follow {
+  const { otherEditions, ...rest } = follow;
+  const kept = (otherEditions ?? []).filter((each) => each !== isbn);
+  return { ...rest, ...(kept.length > 0 && { otherEditions: kept }), updatedAt: now.toISOString() };
 }
 
 // The printings of each numbered Volume, in Volume order, the ones with the
@@ -266,8 +388,10 @@ export function switchLine(current: Follow, edition: Edition | undefined, line: 
   if (!isSeries(edition.series, current.series)) return { problem: 'other-series' };
   if (line.some(({ isbn }) => isbn === edition.isbn)) return { problem: 'same-line' };
   if (edition.volume === null) return { problem: 'no-volume' };
+  // The Volumes from another edition stay: the rule runs on each display.
   const follow: Follow = { series: current.series, anchorIsbn: edition.isbn, status: 'following', updatedAt: now.toISOString() };
   if (edition.volume > 1) follow.fromVolume = String(edition.volume);
+  if (current.otherEditions) follow.otherEditions = current.otherEditions;
   return { follow };
 }
 

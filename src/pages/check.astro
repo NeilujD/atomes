@@ -212,20 +212,30 @@ const answers = [
   } from '../lib/catalog/client';
   import { deviceCatalog } from '../lib/catalog/device';
   import { gotOn, quickAddCopy, saveCopy, typedDetails, type BookDetails, type Copy, type TypedFields } from '../lib/library/copy';
-  import { editionWork, readIsbn } from '../lib/library/ids';
+  import { editionWork, isSeries, readIsbn } from '../lib/library/ids';
   import { cameraProblem, loadReader, openCamera, watchBarcodes } from '../lib/scan/barcode';
   import { reportNetwork, reportWaiting } from '../lib/connection';
   import { compareText, pageLanguage, t } from '../lib/i18n/i18n';
   import { deviceBooks, matchOnDevice, type DeviceBook } from '../lib/library/device-search';
   import { readPreferredLanguage } from '../lib/preferred-language';
-  import { saveFollow } from '../lib/library/follow';
+  import { saveFollow, type Follow } from '../lib/library/follow';
   import { loadLibrary, savedText, sendWhenOnline, waitingCount, worstState } from '../lib/library/library';
-  import { addedOn, bookHref, currentStatus, statusChange, type Library } from '../lib/library/model';
+  import { addedOn, bookHref, currentStatus, lineLabel, statusChange, type Library } from '../lib/library/model';
   import { followOnRead, noOnboarding } from '../lib/library/onboarding';
   import { saveReadingStatus, statuses, type ReadingStatus, type Status } from '../lib/library/reading-status';
-  import { catalogAnswer, deviceShelfCheck, followedLine, keptOnDevice, readerLine, shelfCheck, type ShelfCheck } from '../lib/library/shelf-check';
+  import {
+    catalogAnswer,
+    deviceShelfCheck,
+    followedLine,
+    keptOnDevice,
+    otherEditionsToAsk,
+    readerLine,
+    shelfCheck,
+    type ShelfCheck,
+  } from '../lib/library/shelf-check';
   import type { SearchMarks } from '../lib/library/search-marks';
-  import { askCollected, followSeries } from '../lib/library/series';
+  import { askCollected, collectedVolumes, countOtherEdition, countQuestion, followSeries } from '../lib/library/series';
+  import { lineName } from '../lib/catalog/lines';
   import { handAdd, saveToBuy, toBuyList } from '../lib/library/to-buy';
   import { latestOnly } from '../lib/latest';
   import { lockWhileSaving } from '../lib/save-lock';
@@ -295,9 +305,23 @@ const answers = [
     cover: string | null;
     seriesLoading: boolean;
     following: boolean;
-    saving?: 'add' | 'read' | 'to-buy';
+    saving?: 'add' | 'read' | 'to-buy' | 'count';
+    // other-edition: the name of the Edition Line of the Edition the reader has.
+    otherLine?: string;
+    // After Quick Add: "Count it as Volume n of <line>?" (CountAsk).
+    count?: CountAsk;
   }
   let result: Result | undefined;
+  // A Volume from another edition to ask about (glossary): the Copy's
+  // Edition, the follow to change, and the Editions that tell which ISBN of
+  // the same Volume number it replaces.
+  interface CountAsk {
+    volume: number;
+    line: string;
+    edition: Edition;
+    follow: Follow;
+    editions: Map<string, Edition>;
+  }
   const noLibrary = (): Library => ({ copies: [], readingStatuses: [], follows: [], loans: [], toBuy: [] });
   let library = noLibrary();
   let sending = false;
@@ -418,13 +442,15 @@ const answers = [
       // A Followed Series: its Edition Line tells whether this Volume is missing.
       const anchor = read && followedLine(next.edition, library);
       const line = anchor ? await editionLine(anchor) : undefined;
+      // No Library to read (no copy on this device and no network): this device cannot tell.
+      check = read ? await checkOnline(next, line) : { kind: 'unknown', status: 'unread', followed: null };
       if (book !== next) return;
       skeleton.hidden = true;
-      // No Library to read (no copy on this device and no network): this device cannot tell.
-      check = read ? shelfCheck(next.isbn, next.edition, library, line) : { kind: 'unknown', status: 'unread', followed: null };
       seriesLoading = read !== undefined && seriesLineComes(next);
     }
-    result = { book: next, title, from, check, offline: onDevice !== undefined, cover, seriesLoading, following: false };
+    const otherLine = await otherLineOf(check, onDevice !== undefined);
+    if (book !== next) return;
+    result = { book: next, title, from, check, offline: onDevice !== undefined, cover, seriesLoading, following: false, otherLine };
     showResultScreen();
     openResult();
     if (seriesLoading) await addSeriesLine(next);
@@ -445,6 +471,9 @@ const answers = [
         seriesLoading: shown.seriesLoading,
         following: shown.following,
         saving: shown.saving,
+        otherLine: shown.otherLine,
+        count: shown.count && { volume: shown.count.volume, line: shown.count.line },
+        onCount: (yes: boolean) => void answerCount(shown, yes),
         entry,
         canScan: !scanButton.hidden,
         onClose: () => resultDialog.close(),
@@ -573,6 +602,23 @@ const answers = [
     }
   }
 
+  // The Shelf Check online: with the Editions of the Copies that can be a
+  // Volume from another edition in the followed line `line` (shelf-check.ts).
+  async function checkOnline(shown: Book, line: Edition[] | undefined): Promise<ShelfCheck> {
+    const isbns = otherEditionsToAsk(shown.edition, library, line);
+    const editions = isbns.length > 0 ? await lookupEditions(isbns).catch(() => new Map<string, Edition>()) : new Map<string, Edition>();
+    return shelfCheck(shown.isbn, shown.edition, library, line, editions);
+  }
+
+  // The name of the Edition Line of the Edition the reader has, for an
+  // other-edition answer. Offline, only a line kept on this device: asking
+  // would send the ISBN. No line: the name of that Edition alone.
+  async function otherLineOf(check: ShelfCheck, offline: boolean): Promise<string | undefined> {
+    if (!check.other) return undefined;
+    const line = offline ? await device.line(check.other.isbn) : await editionLine(check.other.isbn);
+    return lineLabel(lineName(line ?? [check.other]));
+  }
+
   // The Edition Line of `anchor` (`/volumes`); the one kept on this device
   // when the Catalog cannot say now.
   async function editionLine(anchor: string): Promise<Edition[] | undefined> {
@@ -585,7 +631,8 @@ const answers = [
   // Its place is kept from the first answer (seriesLoading).
   async function addSeriesLine(shown: Book) {
     const line = await editionLine(readerLine(shown.edition, library)!);
-    if (result?.book === shown) showResultScreen({ check: shelfCheck(shown.isbn, shown.edition, library, line), seriesLoading: false });
+    const check = await checkOnline(shown, line);
+    if (result?.book === shown) showResultScreen({ check, seriesLoading: false });
   }
 
   function seriesLineComes(shown: Book): boolean {
@@ -611,8 +658,9 @@ const answers = [
       library = loaded;
       const again = offline
         ? (await deviceShelfCheck(shown.isbn, library, device)).check
-        : shelfCheck(shown.isbn, shown.edition, library, await editionLine(change.anchorIsbn));
-      if (still()) showResultScreen({ check: again, following: false });
+        : await checkOnline(shown, await editionLine(change.anchorIsbn));
+      const otherLine = await otherLineOf(again, offline);
+      if (still()) showResultScreen({ check: again, following: false, otherLine });
     } catch (error) {
       toast(spaceErrorMessage(error), { error: true });
       if (still()) showResultScreen({ check, following: false });
@@ -668,8 +716,14 @@ const answers = [
   // follow it brings, followOnRead). `dated`: got today, so the Copy and the
   // Reading Status get today's day; "Already mine" chosen before the add: no
   // day, the book counts in All time (ADR 0019). 'leave' when Series
-  // Onboarding opens; 'saved' once a toast says it; undefined when nothing was saved.
-  async function saveCopyOf(current: Book, chosen: Status | undefined, dated: boolean, typedBook?: BookDetails): Promise<'leave' | 'saved' | undefined> {
+  // Onboarding opens; once a toast says it, what to ask next (a Volume from
+  // another edition), if anything; undefined when nothing was saved.
+  async function saveCopyOf(
+    current: Book,
+    chosen: Status | undefined,
+    dated: boolean,
+    typedBook?: BookDetails,
+  ): Promise<'leave' | { count?: CountAsk } | undefined> {
     const title = current.edition?.title ?? typedBook?.title ?? t('book.isbn', current.isbn);
     const space = await ownSpaceOrSay();
     if (!space) return;
@@ -709,8 +763,13 @@ const answers = [
         location.assign(`/onboarding?isbn=${isbn}`);
         return 'leave';
       }
+      // A Followed Series, a Volume from another Edition Line: count it?
+      const count =
+        why === 'followed' && current.edition && line
+          ? await countAsk(current.edition, line, { ...library, copies: [...library.copies, { rkey: saved.rkey, value: copy }] })
+          : undefined;
       const seriesTitle = current.edition?.series?.title ?? '';
-      const note = why === 'no-series' ? '' : t(`add.no-onboarding.${why}`, seriesTitle);
+      const note = why === 'no-series' || count ? '' : t(`add.no-onboarding.${why}`, seriesTitle);
       const undatedNote = dated ? '' : t('add.undated');
 
       const link = { href: bookHref(work), label: t('link.book-page') };
@@ -727,9 +786,47 @@ const answers = [
           toast(`${t('add.added', title)} ${t('saved.sent')}`, { link, action });
         });
       }
-      return 'saved';
+      return { count };
     } catch (error) {
       toast(spaceErrorMessage(error), { error: true });
+    }
+  }
+
+  // What to ask after the Copy of `edition` was added, when it can count as
+  // a Volume of the followed Edition Line `line` (series.ts, countQuestion).
+  // `after`: the Library with the new Copy. After a switch, the Volumes before
+  // it come from the earlier line (collectedVolumes).
+  async function countAsk(edition: Edition, line: Edition[], after: Library): Promise<CountAsk | undefined> {
+    const series = edition.series;
+    const follow = after.follows.find(({ rkey, value }) => isSeries(series, rkey) && value.status === 'following')?.value;
+    if (!follow) return undefined;
+    const lines = new Map([[follow.anchorIsbn, line]]);
+    const editions = new Map<string, Edition>();
+    await askCollected([follow], after, lines, editions, { volumes: editionLine, editions: lookupEditions }).catch(() => undefined);
+    const volume = countQuestion(edition, follow, collectedVolumes(follow, after, lines, editions) ?? line, after);
+    if (volume === undefined) return undefined;
+    return { volume, line: lineLabel(lineName(line)), edition, follow, editions };
+  }
+
+  // Yes saves the follow with the Copy counted (and the screen closes as
+  // after any add); No saves nothing.
+  async function answerCount(shown: Result, yes: boolean) {
+    const ask = shown.count;
+    if (!ask || result?.book !== shown.book || result.saving) return;
+    if (!yes) return backFrom(shown);
+    const space = await ownSpaceOrSay();
+    if (!space) return;
+    showResultScreen({ saving: 'count' });
+    try {
+      const state = await saveFollow(space, countOtherEdition(ask.follow, ask.edition, ask.editions, new Date()));
+      if (state !== 'refused') reportNetwork(state === 'sent');
+      reportWaiting(await waitingCount(space));
+      toast(`${t('check.counted', ask.volume, ask.line)} ${await savedText(space, state)}`, { error: state === 'refused' });
+      if (state === 'waiting') sendLater(space);
+      backFrom(shown);
+    } catch (error) {
+      toast(spaceErrorMessage(error), { error: true });
+      if (result?.book === shown.book) showResultScreen({ saving: undefined });
     }
   }
 
@@ -765,8 +862,9 @@ const answers = [
       return;
     }
     const chosen = statuses.find((status) => status === statusSelect.value);
+    // A typed book is in no Series: nothing to ask after.
     const done = await saveCopyOf(current, chosen, gotToday(addForm), fields.details);
-    if (done !== 'saved') return done;
+    if (!done || done === 'leave') return done;
     showForm(false);
     book = undefined;
     isbnInput.value = '';
@@ -781,8 +879,13 @@ const answers = [
     showResultScreen({ saving: read ? 'read' : 'add' });
     const done = await saveCopyOf(shown.book, read ? 'read' : undefined, dated);
     if (done === 'leave') return;
-    if (done !== 'saved') {
+    if (!done) {
       if (result?.book === shown.book) showResultScreen({ saving: undefined });
+      return;
+    }
+    // "Count it as Volume n of <line>?": the screen stays for the answer.
+    if (done.count && result?.book === shown.book) {
+      showResultScreen({ saving: undefined, count: done.count });
       return;
     }
     backFrom(shown);

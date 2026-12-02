@@ -17,6 +17,8 @@ export function ShelfCheckAnswer({ check, work }: AnswerProps) {
   const status = t(`status.${check.status}`);
   const [title, text] = {
     owned: [t('check.owned'), t('check.status', status)],
+    // Never here: a book with no Catalog data is in no Edition Line.
+    'other-edition': [t('check.owned'), ''],
     // A book with no Catalog data is in no Series: never missing.
     missing: [t('check.missing', check.followed?.title ?? ''), ''],
     read: [t('check.read', status), ''],

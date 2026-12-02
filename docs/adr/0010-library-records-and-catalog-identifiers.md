@@ -242,3 +242,25 @@ Decisions of the owner, 2026-12-02:
 - Rejected: one line per BnF Series record across publisher names. The joint imprint gives the same result with the rule that exists, and a fill from a Comics-USA printing searches both names.
 - Rejected: the Inventaire title to pick among records of one ISBN ("Sangoku"). It needs Inventaire's answer before BnF's is read, and a fill does not have it.
 - Not changed here: a Copy of another Edition Line does not fill a Volume of the line the reader follows. The Original Volumes 6, 8 and 9 show as missing in the 1993 line; a separate ticket decides whether they count.
+
+## Amendment 2026-12-02 (2): a Volume from another edition (CORE-227)
+
+The owner collects Dragon Ball (Glénat) in the 1993 edition. The shops no longer sell its Volumes 6, 8 and 9, so the owner has them in the Original edition (2003). Since the amendment above, these Copies are in their own Edition Line. Volume 6 still counts as owned: both Editions share an Inventaire Work. Volumes 8 and 9 have their own `isbn:` Works, because BnF has no record of the Original single Volumes. So the Series page of the 1993 line showed Volumes 8 and 9 as missing, and To Buy listed them.
+
+Decisions of the owner, 2026-12-02:
+
+- **The reader confirms.** A Copy counts as a Volume of the followed line only when the reader says so. The app never decides from the data.
+- **Scope:** the same Series, the same Volume number, and a single-Volume Edition (no omnibus, no box set), from any other Edition Line or from none.
+- **A counted Volume is owned** for the followed line: it is not a Missing Volume, it is not on To Buy, it is not a New Volume, and it counts in "n owned" (Series page, Series Onboarding, Shelf Check, To Buy). Statistics do not change.
+- **Display:** the spine and the Volume sheet show the Edition of the counted Copy (its cover) and the name of its Edition Line ("Glénat · 2003–2004"). The read state of the Volume comes from the Work of that Copy. The two Works keep their own Reading Status. The line's own Edition stays the one for "I bought it" and To Buy when the count goes.
+- **Storage:** a new optional field `otherEditions` on `app.atomes.follow`: a list of ISBN-13s, at most 500. At most one per Volume number: a new choice for a number replaces the old one. The field is optional, so the change is backward compatible; the owner publishes the changed lexicon. The device checks each ISBN before it saves the record.
+- **No clean-up:** the rule checks on each display that the reader still has a Copy of that ISBN. A deleted Copy leaves its Volume empty again.
+- **Where the app asks:** after Quick Add of a Copy of a Followed Series from another Edition Line, when the reader owns no printing of that Volume in the followed line: "Count it as Volume 8 of Glénat · 1993–2008?" (Yes, No). No stores nothing. On the Series page, the Volume sheet of a Volume not owned has "I have it in another edition": it lists the reader's Copies of that number in the other Edition Lines of the Series.
+- **Undo:** the Volume sheet of a counted Volume has "Do not count it", with Undo in its toast.
+- **A shared Work shows the same way:** a Copy that owns a Volume of the line through its Work (Volume 6) shows its own Edition and line, with no question.
+- **Shelf Check** of the line's Edition (1993 Volume 8) answers "You have it in another edition (Glénat · 2003–2004)", with no To Buy suggestion.
+- **A switch of Edition Line keeps the list** on the follow record. The rule runs on each display, so a number the new line does not have fills nothing.
+- **Sharing:** a Shared follow record goes to the PDS without `otherEditions`. These are ISBNs of Copies, and a Copy is never Shared.
+- Rejected: an automatic rule by Volume number. The box-set line (BnF 39250101) and the Perfect Edition number their Volumes in other ways, so the same number is not the same book.
+- Rejected: one Work per Series, Volume number and book size in the Catalog. It has the same problem, and it would change the data of every reader for the choice of one.
+- Rejected: a flag on the Copy record. A Copy does not know its Series or the line the reader follows; the follow record does.
