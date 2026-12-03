@@ -46,6 +46,26 @@ const titlesIn = (region: HTMLElement) => within(region).getAllByRole('link').ma
 afterEach(cleanup);
 
 describe('Home screen', () => {
+  test('shows the Editions kept on the device at once, then a newer Edition the Catalog gives after', async () => {
+    const { space } = memorySpace();
+    await saveCopy(space, { isbn: dune.isbn, works: [dune.work.id], createdAt: '2026-11-01T00:00:00.000Z' });
+    let update: ((editions: Map<string, Edition>) => void) | undefined;
+    const sources: Sources = {
+      open: () => Promise.resolve(space),
+      editions: (_, updated) => {
+        update = updated;
+        return Promise.resolve(new Map([[dune.isbn, dune]]));
+      },
+    };
+    render(<Home sources={sources} />);
+    const section = await screen.findByRole('region', { name: 'Owned, not read yet' });
+    expect(titlesIn(section)).toEqual(['Dune']);
+
+    update?.(new Map([[dune.isbn, { ...dune, title: 'Dune (new edition)' }]]));
+
+    expect(await screen.findAllByText('Dune (new edition)')).not.toHaveLength(0);
+  });
+
   test('a reader with three Owned-Unread books sees them, the last added first, each opening its Book page', async () => {
     await homeScreen([dune, horde, asterix]);
 

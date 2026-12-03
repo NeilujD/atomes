@@ -5,7 +5,8 @@
 // Series Correction sheet (src/islands/SeriesCorrection.tsx).
 import { useRef, useState } from 'preact/hooks';
 import type { Edition } from '../lib/catalog/catalog';
-import { correctEdition, findSeries, refreshCorrected, uncorrectEdition } from '../lib/catalog/client';
+import { correctEdition, findSeries, uncorrectEdition } from '../lib/catalog/client';
+import { refreshCorrected } from '../lib/catalog/device';
 import { reportNetwork, reportWaiting } from '../lib/connection';
 import { pageLanguage, t } from '../lib/i18n/i18n';
 import { addLabelBulk, moveUndo, ownedBulk, privacyChange, removeLabelBulk, statusBulk, writeAll, type Bulk, type Picked } from '../lib/library/bulk';
