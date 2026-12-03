@@ -67,11 +67,42 @@ export function bookHref(work: string): string {
 // Reading Status. An `isbn:` Work too: the Catalog gives it to a Volume it
 // knows only from BnF, and it remembers the ISBNs it does not know.
 export function bookIsbns(work: string, library: Library): string[] {
-  const isbns = [
-    ...library.copies.filter(({ value }) => value.works.includes(work)).map(({ value }) => value.isbn),
-    ...library.readingStatuses.filter(({ rkey }) => rkey === work).map(({ value }) => value.isbn),
-  ];
+  const { copiesByWork, statusesByWork } = indexOf(library);
+  const isbns = [...(copiesByWork.get(work) ?? []).map(({ value }) => value.isbn), ...(statusesByWork.get(work) ?? []).map(({ value }) => value.isbn)];
   return [...new Set(isbns)];
+}
+
+// The Library's records by key, made once per Library object: a screen asks
+// for every book, and filtering the full lists for each would cost N × N.
+// A Library is never changed in place (a save makes a new one), so the index
+// of an object stays true. Each list keeps the Library's order.
+interface Index {
+  copiesByWork: Map<string, Saved<Copy>[]>;
+  copiesByIsbn: Map<string, Saved<Copy>[]>;
+  statusesByWork: Map<string, Saved<ReadingStatus>[]>;
+  loansByCopy: Map<string, Saved<Loan>[]>;
+}
+
+const indexes = new WeakMap<Library, Index>();
+
+function indexOf(library: Library): Index {
+  let index = indexes.get(library);
+  if (index) return index;
+  index = { copiesByWork: new Map(), copiesByIsbn: new Map(), statusesByWork: new Map(), loansByCopy: new Map() };
+  for (const copy of library.copies) {
+    for (const work of new Set(copy.value.works)) push(index.copiesByWork, work, copy);
+    push(index.copiesByIsbn, copy.value.isbn, copy);
+  }
+  for (const status of library.readingStatuses) push(index.statusesByWork, status.rkey, status);
+  for (const loan of library.loans) push(index.loansByCopy, loan.value.copy, loan);
+  indexes.set(library, index);
+  return index;
+}
+
+function push<T>(map: Map<string, T[]>, key: string, item: T): void {
+  const list = map.get(key);
+  if (list) list.push(item);
+  else map.set(key, [item]);
 }
 
 // Undefined when the Work is not in the Library: no Copy and no Reading Status.
@@ -115,10 +146,8 @@ export function bookPage(work: string, library: Library, editions: Editions, lan
 }
 
 // The Copies of a Work, the first one added first.
-function copiesOf(work: string, library: Library): Saved<Copy>[] {
-  return library.copies
-    .filter(({ value }) => value.works.includes(work))
-    .sort((a, b) => a.value.createdAt.localeCompare(b.value.createdAt) || a.rkey.localeCompare(b.rkey));
+export function copiesOf(work: string, library: Library): Saved<Copy>[] {
+  return [...(indexOf(library).copiesByWork.get(work) ?? [])].sort((a, b) => a.value.createdAt.localeCompare(b.value.createdAt) || a.rkey.localeCompare(b.rkey));
 }
 
 // The Catalog's Edition of a Work of the Library, for every screen that shows
@@ -134,9 +163,7 @@ export function workEdition(work: string, library: Library, editions: Editions):
 // The Loans of one Copy, latest first: its history, and at most one open
 // Loan to show (two devices may each have opened one).
 export function loansOf(copy: string, library: Library): Saved<Loan>[] {
-  return library.loans
-    .filter(({ value }) => value.copy === copy)
-    .sort((a, b) => b.value.lentAt.localeCompare(a.value.lentAt) || b.rkey.localeCompare(a.rkey));
+  return [...(indexOf(library).loansByCopy.get(copy) ?? [])].sort((a, b) => b.value.lentAt.localeCompare(a.value.lentAt) || b.rkey.localeCompare(a.rkey));
 }
 
 // The Loan to save when the reader lends a Copy: open, from now.
@@ -157,16 +184,15 @@ export function returnLoans(copy: string, library: Library, now: Date): Saved<Lo
 // before the Catalog knew its Work). A lent Copy is still owned. When a Copy
 // gets an end date, a Copy with one stops counting here.
 export function isOwned(edition: Pick<Edition, 'isbn' | 'work'>, library: Library): boolean {
-  return library.copies.some(({ value }) => value.isbn === edition.isbn || value.works.includes(edition.work.id));
+  const { copiesByIsbn, copiesByWork } = indexOf(library);
+  return copiesByIsbn.has(edition.isbn) || copiesByWork.has(edition.work.id);
 }
 
 // When the reader added their first Copy of an Edition or of its Work (the
 // isOwned rule): the date Shelf Check shows. Undefined when they own none.
 export function addedOn(edition: Pick<Edition, 'isbn' | 'work'>, library: Library): string | undefined {
-  return library.copies
-    .filter(({ value }) => value.isbn === edition.isbn || value.works.includes(edition.work.id))
-    .map(({ value }) => value.createdAt)
-    .sort()[0];
+  const { copiesByIsbn, copiesByWork } = indexOf(library);
+  return [...(copiesByIsbn.get(edition.isbn) ?? []), ...(copiesByWork.get(edition.work.id) ?? [])].map(({ value }) => value.createdAt).sort()[0];
 }
 
 // "Owned" for a Work of the Library, by the rule above: a Copy lists the
@@ -238,8 +264,13 @@ export function currentStatus(work: string, library: Library): Status {
 
 // A status this app does not know (written by a newer client) counts as no record (ADR 0010).
 function currentReadingStatus(work: string, library: Library): ReadingStatus | undefined {
-  const value = library.readingStatuses.find(({ rkey }) => rkey === work)?.value;
+  const value = readingStatusOf(work, library);
   return value && statuses.includes(value.status) ? value : undefined;
+}
+
+// The Reading Status record of a Work as saved, a status this app does not know included.
+export function readingStatusOf(work: string, library: Library): ReadingStatus | undefined {
+  return indexOf(library).statusesByWork.get(work)?.[0]?.value;
 }
 
 // The name of an Edition Line (glossary): its publisher and the years of its
