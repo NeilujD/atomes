@@ -272,7 +272,7 @@
 
   /* Phone: the room the tab bar takes, and the selection bar above it (src/styles/selection.css). */
   --tab-bar-room: 68px;
-  --selection-bar-room: 196px;
+  --selection-bar-room: 60px;
 }
 
 /* Desktop with a pointer (Q12): smaller buttons. Lists keep --row. */

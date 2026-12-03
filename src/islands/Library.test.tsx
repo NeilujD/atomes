@@ -454,7 +454,7 @@ describe('Cover flow', () => {
     // On the phone the View is a menu (CORE-110).
     const chooseOnPhone = (mode: string) => fireEvent.change(screen.getByRole('combobox', { name: 'View' }), { target: { value: mode } });
 
-    test('the covers are a strip to swipe: no Previous, Next or slider, and every book is a link', async () => {
+    test('the covers are a strip to swipe, with the slider under it and no Previous or Next; every book is a link', async () => {
       phone();
       await libraryScreen();
       chooseOnPhone('flow');
@@ -463,7 +463,7 @@ describe('Cover flow', () => {
       expect(screen.getByText('1 of 3')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
-      expect(screen.queryByRole('slider')).toBeNull();
+      expect(slider().value).toBe('1');
       // The cover first; the title under the strip links too for the book in front.
       expect(['Astérix', 'Dune', 'La Horde du Contrevent'].map((name) => screen.getAllByRole('link', { name })[0].getAttribute('href'))).toEqual([
         '/book?work=wd%3AQ976165',
@@ -517,7 +517,10 @@ describe('Library state in its history entry', () => {
   test('the Cover flow move is saved too: the same entry opens on the same book', async () => {
     await libraryScreen();
     choose('Cover flow');
-    fireEvent.input(screen.getByRole('slider', { name: 'Browse your Library' }), { target: { value: '3' } });
+    // The thumb moves, then lifts: the browser sends input, then change.
+    const slider = screen.getByRole('slider', { name: 'Browse your Library' });
+    fireEvent.input(slider, { target: { value: '3' } });
+    fireEvent.change(slider);
     // Left in Grid, so the next screen draws its list first.
     choose('Grid');
 

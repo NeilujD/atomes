@@ -4,9 +4,9 @@
 // on by the speed of the drag (CORE-106). No native scroll: every cover is
 // placed from here, in the same frame as the finger, so nothing lags behind.
 // A tap on a side cover brings it to the front; a tap on the front one opens
-// its Book page. Desktop also has Previous, Next and a slider; the keyboard
-// has them and the arrow keys. The Library keeps the move, for the way back
-// from a Book (CORE-96).
+// its Book page. A slider under them goes far fast; desktop also has Previous
+// and Next, and the keyboard the arrow keys. The Library keeps the move, for
+// the way back from a Book (CORE-96).
 // How each cover stands, the drag and the spring: src/lib/library/flow.ts.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../lib/i18n/i18n';
@@ -27,7 +27,7 @@ const stillMs = 90;
 
 export function LibraryCoverFlow({ books, moved, onMove, wide }: { books: LibraryBook[]; moved: FlowMove | undefined; onMove: (moved: FlowMove) => void; wide: boolean }) {
   const position = flowPosition(books, moved);
-  const { stage, front, move } = useFlow(books, position, (to) => onMove(flowMove(books, to)));
+  const { stage, front, move, glide } = useFlow(books, position, (to) => onMove(flowMove(books, to)));
   const book = books.at(front);
   if (!book) return null;
 
@@ -88,24 +88,31 @@ export function LibraryCoverFlow({ books, moved, onMove, wide }: { books: Librar
         </span>
       </div>
 
-      {wide ? (
-        <div class="library-flow-controls">
-          {/* At an end the button stays in reach (`aria-disabled`): `disabled` would drop the focus of the keyboard. */}
+      <div class="library-flow-controls">
+        {/* At an end the button stays in reach (`aria-disabled`): `disabled` would drop the focus of the keyboard. */}
+        {wide && (
           <button class="button" type="button" aria-disabled={front === 0} onClick={() => move(front - 1)}>
             {t('library.flow.previous')}
           </button>
-          {/* The slider counts from 1, as the position above it does. */}
-          <input type="range" aria-label={t('library.flow.browse')} min={1} max={books.length} value={front + 1} onInput={(event) => move(event.currentTarget.valueAsNumber - 1)} />
+        )}
+        {/* The slider counts from 1, as the position above it does. Its thumb
+            takes the reader far fast: the covers glide under it, and the
+            Library keeps the book only on release (one save, not one a step). */}
+        <input
+          type="range"
+          aria-label={t('library.flow.browse')}
+          min={1}
+          max={books.length}
+          value={front + 1}
+          onInput={(event) => glide(event.currentTarget.valueAsNumber - 1)}
+          onChange={(event) => move(event.currentTarget.valueAsNumber - 1)}
+        />
+        {wide && (
           <button class="button" type="button" aria-disabled={front === last} onClick={() => move(front + 1)}>
             {t('library.flow.next')}
           </button>
-        </div>
-      ) : (
-        // Phone: where the book in front stands in the Library, as a thumb on a track.
-        <div class="library-flow-track" aria-hidden="true">
-          <span style={`--flow-at: ${last > 0 ? front / last : 0}`} />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -189,6 +196,9 @@ function useFlow(books: LibraryBook[], position: number, commit: (to: number) =>
     };
     state.frame = requestAnimationFrame(step);
   };
+
+  // Goes to `to` without keeping it (the slider while the thumb moves).
+  const glide = (to: number) => animate(Math.max(0, Math.min(books.length - 1, to)));
 
   // Comes to rest on `to` and keeps it.
   const move = (to: number) => {
@@ -317,5 +327,5 @@ function useFlow(books: LibraryBook[], position: number, commit: (to: number) =>
     };
   }, []);
 
-  return { stage, front, move };
+  return { stage, front, move, glide };
 }

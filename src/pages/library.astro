@@ -526,6 +526,8 @@ const t = translator(requestLanguage(Astro.request));
     flex-direction: column;
     max-height: var(--library-rail-height);
     transform: translateY(-50%);
+    /* A slide along the rail moves through the letters, not the page. */
+    touch-action: none;
   }
 
   .library-index button {
@@ -552,9 +554,7 @@ const t = translator(requestLanguage(Astro.request));
     --flow-stage: 200px;
     --flow-depth: 900px;
     --flow-shadow: 0 12px 28px -12px var(--scrim);
-    /* Phone: the track under the covers, and its thumb. */
-    --flow-track: 160px;
-    --flow-thumb: 24px;
+    /* Desktop: the widest the slider row grows. */
     --flow-controls: 560px;
     flex: 1;
     display: flex;
@@ -677,33 +677,6 @@ const t = translator(requestLanguage(Astro.request));
     pointer-events: none;
   }
 
-  /* Phone: where the book in front stands, a thumb on a track (no slider). */
-  .library-flow-track {
-    position: relative;
-    align-self: center;
-    width: var(--flow-track);
-    height: var(--stroke);
-    border-radius: var(--radius-pill);
-    background: var(--shade-faint);
-    overflow: hidden;
-  }
-
-  .library-flow-track span {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--flow-thumb);
-    border-radius: var(--radius-pill);
-    background: var(--ink);
-    transform: translateX(calc(var(--flow-at) * (var(--flow-track) - var(--flow-thumb))));
-    transition: transform var(--motion-slide) ease-out;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .library-flow-track span {
-      transition: none;
-    }
-  }
-
   .library-flow-info {
     display: flex;
     flex-direction: column;
@@ -759,12 +732,45 @@ const t = translator(requestLanguage(Astro.request));
     gap: var(--space-12);
   }
 
+  /* The slider: an ink thumb on a faint track, the same in every browser. */
   .library-flow-controls input {
     flex: 1;
     min-width: 0;
     min-height: var(--row);
     margin: 0;
-    accent-color: var(--ink);
+    background: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .library-flow-controls input::-webkit-slider-runnable-track {
+    height: var(--stroke);
+    border-radius: var(--radius-pill);
+    background: var(--shade-faint);
+  }
+
+  .library-flow-controls input::-moz-range-track {
+    height: var(--stroke);
+    border-radius: var(--radius-pill);
+    background: var(--shade-faint);
+  }
+
+  .library-flow-controls input::-webkit-slider-thumb {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    margin-top: calc((var(--stroke) - var(--icon-size)) / 2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    appearance: none;
+  }
+
+  .library-flow-controls input::-moz-range-thumb {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
   }
 
   @media (min-width: 960px) {

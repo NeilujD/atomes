@@ -1,44 +1,65 @@
 /* Bulk select (src/islands/Selection.tsx) in the Library and on the Series
    page. Global: islands render on the device. */
 
-/* The bar sticks to the bottom: above the tab bar on the phone, at the foot
-   of the panel on desktop. A raised card (theme.css), secondary buttons. */
+/* One raised pill of icons, no words: Done, the count, Select all, then the
+   actions at the end. Phone: fixed above the tab bar, wherever the page ends.
+   Desktop: it sticks to the foot of the panel. */
 .selection-bar {
-  position: sticky;
-  bottom: calc(var(--tab-bar-room) + env(safe-area-inset-bottom));
+  position: fixed;
+  inset: auto var(--space-20) calc(var(--tab-bar-room) + env(safe-area-inset-bottom));
   z-index: 4;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  margin-top: var(--space-16);
-}
-
-.selection-row {
-  display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-pill);
 }
 
 .selection-count {
-  flex: 1;
+  min-width: var(--target-min);
   margin: 0;
   font-size: var(--type-count);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .selection-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  gap: 0;
+  margin-inline-start: auto;
 }
 
-.selection-actions .button {
-  width: 100%;
+/* Bare round icons; they give way a little on a 360 px phone, never below a tap target. */
+.selection-action {
+  flex: 0 1 var(--icon-button);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  height: var(--icon-button);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
 }
 
-/* "Owned" (Series page): the fifth action takes the whole first row. */
-.selection-owned {
-  grid-column: 1 / -1;
+.selection-action:hover:not(:disabled) {
+  background: var(--fill-chip);
+}
+
+.selection-action:disabled {
+  opacity: var(--alpha-disabled);
+  cursor: default;
+}
+
+.selection-action svg {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  stroke-width: var(--icon-stroke);
 }
 
 .selection-choices {
@@ -59,8 +80,13 @@
   gap: var(--space-4);
 }
 
-/* The toasts stay above the bar on the phone (two rows of --button-height, a row, the card padding). */
+/* Phone: the page ends above the bar, and the toasts stay above it (an icon
+   button, the pill padding). */
 @media (max-width: 959.98px) {
+  .app:has(.selection-bar) .view-body {
+    padding-bottom: calc(var(--tab-bar-room) + var(--selection-bar-room) + var(--space-24) + env(safe-area-inset-bottom));
+  }
+
   .app:has(.selection-bar) .toasts {
     bottom: calc(var(--tab-bar-room) + var(--selection-bar-room) + env(safe-area-inset-bottom));
   }
@@ -68,16 +94,10 @@
 
 @media (min-width: 960px) {
   .selection-bar {
-    bottom: 0;
-  }
-
-  .selection-actions {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .selection-actions .button {
-    width: auto;
+    position: sticky;
+    inset: auto auto 0;
+    max-width: var(--confirm-width);
+    margin: var(--space-16) auto 0;
   }
 }
 

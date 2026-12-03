@@ -6,6 +6,7 @@
 // the Catalog answers next. Bulk select (CORE-109) opens it as "Move to
 // Series" for many Editions: known Volume numbers stay, and the sheet asks
 // only for the missing ones (moveCorrections, src/lib/library/bulk.ts).
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { Correction, Edition, NewSeries, SeriesFound } from '../lib/catalog/catalog';
 import { correctEdition, findSeries, uncorrectEdition, type CorrectionAnswer } from '../lib/catalog/client';
@@ -30,9 +31,9 @@ const live: Sources = {
 export interface SeriesCorrectionProps {
   // One on the Book page; the books picked in bulk select.
   editions: Edition[];
-  // Bulk select: the text of the button that opens the sheet. The Book page
-  // has its "Change" link and may edit the Volume number it knows.
-  button?: string;
+  // Bulk select: the button that opens the sheet, given what opens it. The
+  // Book page has its "Change" link and may edit the Volume number it knows.
+  button?: (open: () => void) => ComponentChildren;
   // The Catalog now gives these Editions, with `text` to tell the reader.
   onCorrected: (editions: Edition[], text: string) => void;
   sources?: Sources;
@@ -232,10 +233,8 @@ export function SeriesCorrection({ editions, button, onCorrected, sources = live
 
   return (
     <>
-      {bulk ? (
-        <button class="button" type="button" aria-haspopup="dialog" onClick={open}>
-          {button}
-        </button>
+      {button ? (
+        button(open)
       ) : (
         <button class="series-change" type="button" aria-haspopup="dialog" aria-label={edition.series ? t('book.series-change-label') : undefined} onClick={open}>
           {t(edition.series ? 'book.series-change' : 'book.series-add')}
