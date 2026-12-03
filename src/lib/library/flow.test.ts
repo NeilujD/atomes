@@ -6,9 +6,8 @@ const books = (...works: string[]) => works.map((work) => ({ work }));
 const five = books('a', 'b', 'c', 'd', 'e');
 
 describe('Where Cover flow stands', () => {
-  test('it starts on the book in the middle', () => {
-    expect(flowPosition(five, undefined)).toBe(2);
-    expect(flowPosition(books('a', 'b'), undefined)).toBe(1);
+  test('it starts on the first book', () => {
+    expect(flowPosition(five, undefined)).toBe(0);
     expect(flowPosition(books('a'), undefined)).toBe(0);
   });
 
@@ -22,11 +21,11 @@ describe('Where Cover flow stands', () => {
     expect(flowPosition(five, flowMove(five, 5))).toBe(4);
   });
 
-  test('other books (a search, a filter, another sort): it starts again in the middle', () => {
+  test('other books (a search, a filter, another sort): it starts again on the first one', () => {
     const moved = flowMove(five, 4);
 
-    expect(flowPosition(books('a', 'b', 'c'), moved)).toBe(1);
-    expect(flowPosition(books('e', 'd', 'c', 'b', 'a'), moved)).toBe(2);
+    expect(flowPosition(books('a', 'b', 'c'), moved)).toBe(0);
+    expect(flowPosition(books('e', 'd', 'c', 'b', 'a'), moved)).toBe(0);
   });
 });
 

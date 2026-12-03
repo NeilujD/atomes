@@ -12,11 +12,11 @@ export interface FlowMove {
 
 const worksOf = (books: Books) => books.map(({ work }) => work).join(' ');
 
-// The place of the book in front: where the reader moved to, else the middle.
-// Other books (a search, a filter, another sort): the flow starts again in
-// the middle.
+// The place of the book in front: where the reader moved to, else the first
+// book. Other books (a search, a filter, another sort): the flow starts again
+// on the first one.
 export function flowPosition(books: Books, moved: FlowMove | undefined): number {
-  return moved?.works === worksOf(books) ? moved.to : Math.floor(books.length / 2);
+  return moved?.works === worksOf(books) ? moved.to : 0;
 }
 
 // A move to the place `to` in these books; it stops at each end.
