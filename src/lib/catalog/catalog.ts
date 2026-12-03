@@ -5,6 +5,7 @@
 // with each Series Correction (ADR 0017), which no answer holds.
 // Node runs it in the Docker image with type stripping alone (scripts/watch.ts):
 // no import outside `node:` and relative `.ts` files that follow the same rule.
+import { createHash } from 'node:crypto';
 import type { Language } from '../i18n/i18n.ts';
 import { editionWork, seriesIdRank } from '../library/ids.ts';
 import { key, seriesKey, type Facts, type SourceName } from './facts.ts';
@@ -250,7 +251,9 @@ const maxFound = 10;
 
 // Sources add Series links to recent records months later (spike 0002): fetch
 // an Edition again after a month, and an unknown ISBN again after a day.
-const editionTtlMs = 30 * 24 * 3600 * 1000;
+// Editions stored together (a reader's evening of scans) must not expire
+// together: each ISBN adds its own 0 to 7 days, the same at every fetch.
+const editionTtlMs = (isbn: string) => (30 + (7 * createHash('sha256').update(isbn).digest().readUInt32BE(0)) / 2 ** 32) * 24 * 3600 * 1000;
 const missTtlMs = 24 * 3600 * 1000;
 // New Volumes come out about once a month in a Series.
 const fillTtlMs = 7 * 24 * 3600 * 1000;
@@ -555,12 +558,18 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
 
   // A reader's choice (CORE-40) stands for an ISBN the sources still miss: they
   // are asked about it as about an unknown ISBN, once a day.
+  // An expired Edition answers at once and is fetched again after the answer:
+  // a screen never waits for the source queue to refresh it. With `stored`, a
+  // reader's choice answers at once too, and is looked up after the answer.
   async function lookup(isbn: string, { stored = false }: { stored?: boolean } = {}): Promise<Lookup> {
     const row = editionRow(isbn);
     const chosen = row && isReader(toEdition(row));
-    if (row && !chosen && age(row.fetched_at) < editionTtlMs) return { found: toEdition(row) };
+    if (row && !chosen) {
+      if (age(row.fetched_at) >= editionTtlMs(isbn)) refreshLater(isbn);
+      return { found: toEdition(row) };
+    }
     if (row && stored) {
-      void lookup(isbn).catch(() => undefined);
+      refreshLater(isbn, () => lookup(isbn));
       return { found: toEdition(row) };
     }
     const miss = db.prepare('select checked_at from miss where isbn = ?').get(isbn) as { checked_at: string } | undefined;
@@ -571,12 +580,31 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     const merged = merge(isbn, facts);
     if (!merged) {
       if (failed) return { unavailable: true };
-      if (row && !chosen) return { found: toEdition(row) };
       db.prepare('insert or replace into miss (isbn, checked_at) values (?, ?)').run(isbn, now().toISOString());
       return row ? { found: toEdition(row) } : { notFound: true };
     }
     // An answer missing a source is not stored: the next lookup asks again.
     return { found: failed ? ownWork(merged.edition) : store(merged.edition, merged.record) };
+  }
+
+  // One refresh at a time per ISBN. A source that fails, or no longer knows
+  // the ISBN, keeps the stored row; nothing is logged.
+  const refreshing = new Set<string>();
+
+  function refreshLater(isbn: string, run: (isbn: string) => Promise<unknown> = refresh): void {
+    if (refreshing.has(isbn)) return;
+    refreshing.add(isbn);
+    setTimeout(() => {
+      run(isbn)
+        .catch(() => undefined)
+        .finally(() => refreshing.delete(isbn));
+    }, 0);
+  }
+
+  async function refresh(isbn: string): Promise<void> {
+    const { facts, failed } = await fetchFacts(options.fetch, isbn, { quiet: true });
+    const merged = failed ? undefined : merge(isbn, facts);
+    if (merged) store(merged.edition, merged.record);
   }
 
   // Adds the Volumes BnF lists for the Edition Line of `anchor` (CORE-31). A

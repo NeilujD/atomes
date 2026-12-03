@@ -8,6 +8,9 @@ data/
 data-phone/
 data-e2e/
 data-landing/
+# SQLite side files a test run leaves next to a fixture (WAL mode)
+*.sqlite-shm
+*.sqlite-wal
 
 # Playwright results and traces (bun run test:e2e)
 test-results/

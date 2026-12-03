@@ -79,6 +79,16 @@ afterEach(() => {
 });
 
 const edition = async (response: Response) => (await response.json()) as Edition;
+// An expired Edition answers at once and is fetched again after the answer:
+// the Edition once that fetch is stored.
+async function refreshed(catalog: Catalog, isbn: string): Promise<Edition> {
+  const before = (await edition(await answerEdition(catalog, isbn))).fetchedAt;
+  return vi.waitFor(async () => {
+    const after = await edition(await answerEdition(catalog, isbn));
+    expect(after.fetchedAt).not.toBe(before);
+    return after;
+  });
+}
 
 // A file from before the year and BnF Series record of each Edition (CORE-95).
 const beforeLineRecords = 'alter table edition drop column year; alter table edition drop column bnf_id;';
@@ -153,9 +163,12 @@ describe('GET /api/catalog/editions/{isbn}', () => {
     old.close();
 
     const offline = recordedFetch(['catalogue.bnf.fr', 'www.sudoc.fr', 'inventaire.io', 'openlibrary.org']);
-    const kept = await edition(await answerEdition(reopen(offline.fetch), dragonBallSuper1to2));
+    const down = reopen(offline.fetch);
+    await answerEdition(down, dragonBallSuper1to2);
+    await vi.waitFor(() => expect(offline.calls.length).toBeGreaterThan(0));
+    const kept = await edition(await answerEdition(down, dragonBallSuper1to2));
     const online = recordedFetch();
-    const fetched = await edition(await answerEdition(reopen(online.fetch), dragonBallSuper1to2));
+    const fetched = await refreshed(reopen(online.fetch), dragonBallSuper1to2);
 
     expect(offline.calls.length).toBeGreaterThan(0);
     expect(kept).toMatchObject({ volumes: [1], volume: 1 });
@@ -295,6 +308,87 @@ describe('GET /api/catalog/editions/{isbn}', () => {
     expect(again).toEqual({ ...stored, fetchedAt: new Date(0).toISOString() });
     expect(asked).toHaveLength(4);
   });
+
+  test('an expired Edition answers the stored row at once, then is fetched again after the answer', async () => {
+    const { catalog, file, reopen } = setup();
+    const stored = await edition(await answerEdition(catalog, onePiece56));
+    const db = new DatabaseSync(file);
+    db.prepare('update edition set fetched_at = ? where isbn = ?').run(new Date(0).toISOString(), onePiece56);
+    db.close();
+    const sources = recordedFetch();
+    const asked: string[] = [];
+    const later = reopen((url) => (asked.push(url), sources.fetch(url)));
+
+    const found = await later.lookup(onePiece56);
+    const askedBeforeAnswer = asked.length;
+
+    expect(found).toEqual({ found: { ...stored, fetchedAt: new Date(0).toISOString() } });
+    expect(askedBeforeAnswer).toBe(0);
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    await vi.waitFor(async () => expect((await edition(await answerEdition(later, onePiece56))).fetchedAt).not.toBe(new Date(0).toISOString()));
+  });
+
+  test('an expired Edition is fetched again once for lookups at the same time, and a source down logs nothing and keeps it', async () => {
+    const { catalog, file, reopen } = setup();
+    const stored = await edition(await answerEdition(catalog, onePiece56));
+    const expire = () => {
+      const db = new DatabaseSync(file);
+      db.prepare('update edition set fetched_at = ? where isbn = ?').run(new Date(0).toISOString(), onePiece56);
+      db.close();
+    };
+    expire();
+    const once = recordedFetch();
+    await refreshed(reopen(once.fetch), onePiece56);
+    expire();
+    const twice = recordedFetch();
+    const both = reopen(twice.fetch);
+    await Promise.all([both.lookup(onePiece56), both.lookup(onePiece56)]);
+    await refreshed(both, onePiece56);
+    expire();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const down = recordedFetch(['catalogue.bnf.fr']);
+    const offline = reopen(down.fetch);
+
+    await offline.lookup(onePiece56);
+    await vi.waitFor(() => expect(down.calls.length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(twice.calls).toEqual(once.calls);
+    expect(warn).not.toHaveBeenCalled();
+    expect(await edition(await answerEdition(offline, onePiece56))).toEqual({ ...stored, fetchedAt: new Date(0).toISOString() });
+    warn.mockRestore();
+  });
+
+  test('two Editions stored at the same time expire at different times, 30 to 37 days on', async () => {
+    const stored = new Date('2026-11-11T10:00:00.000Z');
+    let clock = stored;
+    const sources = recordedFetch();
+    const firstAsked = new Map<string, number>();
+    const fetch: SourceFetch = (url) => {
+      for (const isbn of [onePiece56, horde]) if (url.includes(isbn) && !firstAsked.has(isbn)) firstAsked.set(isbn, clock.getTime());
+      return sources.fetch(url);
+    };
+    const catalog = createCatalog({ file: ':memory:', fetch, host: 'catalog.test', accounts: noAccounts, now: () => clock });
+    open.push(catalog);
+    await catalog.lookup(onePiece56);
+    await catalog.lookup(horde);
+    firstAsked.clear();
+
+    const hour = 3600 * 1000;
+    for (let at = 29 * 24 * hour; at <= 38 * 24 * hour; at += hour) {
+      clock = new Date(stored.getTime() + at);
+      await catalog.lookup(onePiece56);
+      await catalog.lookup(horde);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    const days = [onePiece56, horde].map((isbn) => (firstAsked.get(isbn)! - stored.getTime()) / (24 * hour));
+    for (const day of days) {
+      expect(day).toBeGreaterThanOrEqual(30);
+      expect(day).toBeLessThanOrEqual(37);
+    }
+    expect(days[0]).not.toBe(days[1]);
+  });
 });
 
 describe('POST /api/catalog/editions', () => {
@@ -369,7 +463,8 @@ describe('POST /api/catalog/editions', () => {
     const body = (await (await ask(slow, { isbns: [onePiece56] })).json()) as { editions: Edition[] };
 
     expect(body.editions).toEqual([{ ...stored, fetchedAt: new Date(0).toISOString() }]);
-    expect(asked.length).toBeGreaterThan(0);
+    // The refresh starts after the answer.
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0));
   });
 });
 
@@ -729,10 +824,10 @@ describe('One Work per Volume number (ADR 0010, amendment 2026-11-14)', () => {
     await answerEdition(before, dragonBall1993[2]);
     await answerEdition(before, dragonBall1993[3]);
 
-    const later = at('2026-12-20T12:00:00.000Z');
-    const again = await edition(await answerEdition(later, dragonBall1993[2]));
+    const later = at('2026-12-22T12:00:00.000Z');
+    const again = await refreshed(later, dragonBall1993[2]);
 
-    expect(again.fetchedAt).toBe('2026-12-20T12:00:00.000Z');
+    expect(again.fetchedAt).toBe('2026-12-22T12:00:00.000Z');
     expect(again.work.id).toBe(`isbn:${dragonBall1993[2]}`);
     // A Volume looked up for the first time after the drop does not get it either.
     expect((await edition(await answerEdition(later, dragonBall1993[8]))).work.id).toBe(`isbn:${dragonBall1993[8]}`);
@@ -975,6 +1070,7 @@ describe('Dragon Ball, the 1993 edition and the 2003 Original edition (ADR 0010,
     old.close();
 
     const migrated = reopen();
+    await refreshed(migrated, pastel[1]);
     const { volumes } = await answerOf(migrated, pastel[1]);
 
     expect(volumes[0]).toMatchObject({ isbn: pastel[1], title: 'Sangoku' });
@@ -1064,13 +1160,13 @@ describe('A Catalog file of today, before page counts (migration, CORE-152)', ()
     expect((await edition(await answerEdition(catalog, onePiece112))).pages).toBeNull();
   });
 
-  test('an Edition gets its page count at its next fetch, 30 days on', async () => {
+  test('an Edition gets its page count at its next fetch, 30 to 37 days on', async () => {
     const file = fileOfToday();
 
     const catalog = createCatalog({ file, fetch: recordedFetch().fetch, host: 'catalog.test', accounts: noAccounts, now: () => new Date('2027-01-11T12:00:00.000Z') });
     open.push(catalog);
 
-    expect((await edition(await answerEdition(catalog, onePiece56))).pages).toBe(208);
+    expect((await refreshed(catalog, onePiece56)).pages).toBe(208);
   });
 
   test('a migrated file opens again with no change', () => {
@@ -1667,8 +1763,8 @@ describe('One Series across sources and identifiers (same_as, ADR 0010)', () => 
     expect((await edition(await answerEdition(catalog, onePiece56))).series?.id).toBe('wd:Q99999');
 
     fixed = true;
-    clock = new Date('2026-12-12T10:00:00.000Z'); // after a month the Edition is fetched again
-    const found = await edition(await answerEdition(catalog, onePiece56));
+    clock = new Date('2026-12-19T10:00:00.000Z'); // after 30 to 37 days the Edition is fetched again
+    const found = await refreshed(catalog, onePiece56);
 
     expect(found.series).toEqual({ id: 'wd:Q673', title: 'One Piece', sameAs: [] });
     expect(catalog.series('wd:Q99999')).toEqual({ id: 'wd:Q99999', title: 'One Piece', sameAs: [] });
@@ -1781,9 +1877,9 @@ describe('A Catalog file from before same_as (migration)', () => {
   });
 
   test('links the lost shared identifier when the Edition is fetched again', async () => {
-    const catalog = openV0(recordedFetch().fetch, new Date('2026-12-12T12:00:00.000Z'));
+    const catalog = openV0(recordedFetch().fetch, new Date('2026-12-19T12:00:00.000Z'));
 
-    const found = await edition(await answerEdition(catalog, onePiece56));
+    const found = await refreshed(catalog, onePiece56);
 
     expect(found.series).toEqual({ id: 'wd:Q673', title: 'One Piece', sameAs: [onePieceMinted] });
     expect(catalog.series(onePieceMinted)).toEqual(found.series);

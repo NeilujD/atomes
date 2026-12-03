@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Library } from '../library/model';
 import { newAndUpcoming } from '../library/new-volumes';
 import { openFile } from '../server/migrate';
@@ -268,9 +268,13 @@ test('a refetch gives no day learned to an Edition a lookup stored; a day asked 
   await watch('2026-11-30T03:00:00Z', { day: '2026-11-27' });
   at('2026-12-15T12:00:00Z');
 
-  const again = await catalog.lookup(rappa1);
+  // The expired Edition answers at once; the refetch lands after the answer.
+  const again = await vi.waitFor(async () => {
+    const found = await catalog.lookup(rappa1);
+    expect(found).toMatchObject({ found: { fetchedAt: '2026-12-15T12:00:00.000Z' } });
+    return found;
+  });
 
-  expect(again).toMatchObject({ found: { fetchedAt: '2026-12-15T12:00:00.000Z' } });
   expect(again).not.toHaveProperty('found.knownAt');
   expect(volume(await lineOf(catalog, rappa1), rappa2)).toMatchObject({ knownAt: '2026-11-28' });
 });
