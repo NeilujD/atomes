@@ -131,4 +131,66 @@ describe('freshListing', () => {
     expect(failed).toHaveLength(1);
     expect(load).toHaveBeenCalledTimes(1);
   });
+
+  describe('with a read from the device first', () => {
+    const kept: Listing & { onDevice: true } = { stale: true, onDevice: true };
+    const later = <T>(value: T, ms: number) => new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+
+    function early(load: () => Promise<Listing>, fromDevice: () => Promise<Listing>) {
+      const shown: Listing[] = [];
+      const failed: unknown[] = [];
+      const listing = freshListing(load, (next) => shown.push(next), (error) => failed.push(error), {
+        events: new EventTarget(),
+        early: fromDevice,
+      });
+      return { listing, shown, failed };
+    }
+
+    test('shows the copy while the store is slow, then the store', async () => {
+      const { listing, shown } = early(() => later(fresh, 2000), () => Promise.resolve(kept));
+
+      const refreshed = listing.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(shown).toEqual([kept]);
+      await vi.advanceTimersByTimeAsync(2000);
+      await refreshed;
+
+      expect(shown).toEqual([kept, fresh]);
+    });
+
+    test('the store answers first: the copy never shows', async () => {
+      const { listing, shown } = early(() => Promise.resolve(fresh), () => later(kept, 50));
+
+      const refreshed = listing.refresh();
+      await vi.advanceTimersByTimeAsync(50);
+      await refreshed;
+
+      expect(shown).toEqual([fresh]);
+    });
+
+    test('no copy on the device: only the store shows', async () => {
+      const { listing, shown } = early(() => later(fresh, 100), () => Promise.reject(new Error('No copy')));
+
+      const refreshed = listing.refresh();
+      await vi.advanceTimersByTimeAsync(100);
+      await refreshed;
+
+      expect(shown).toEqual([fresh]);
+    });
+
+    test('only the first read: a refresh after a save waits for the store', async () => {
+      const fromDevice = vi.fn(() => Promise.resolve(kept));
+      const { listing, shown } = early(() => later(fresh, 100), fromDevice);
+
+      const first = listing.refresh();
+      await vi.advanceTimersByTimeAsync(100);
+      await first;
+      const second = listing.refresh();
+      await vi.advanceTimersByTimeAsync(100);
+      await second;
+
+      expect(fromDevice).toHaveBeenCalledTimes(1);
+      expect(shown).toEqual([kept, fresh, fresh]);
+    });
+  });
 });
