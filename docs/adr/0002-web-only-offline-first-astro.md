@@ -16,3 +16,11 @@ Besides the local copy of the Library, the device keeps the Catalog Editions of 
 - Book data only, never Library data. Sign-out deletes it, with the local copy and the Catalog cache of the service worker.
 - The batch request is for signed-in readers only: the instance already keeps their Library (ADR 0012), so the list of ISBNs tells it nothing new. It logs nothing and keeps nothing of who asked. An ISBN lookup with no session stays one `GET` per ISBN, with the limit per IP address (ADR 0010).
 - An Edition can be up to 7 days older on the device than in the Catalog. A Series Correction made on this device asks its Edition again at once.
+
+## Amendment 2026-12-03: Home, Library and Statistics show the device first
+
+Before, a screen read the local copy only when the instance could not be reached: online, it first sent the waiting writes and synced, and only then showed the books. With 1000 books it opened faster offline than online. Now Home, Library and Statistics show the local copy, with the waiting writes in it, and the device Editions at once (`Space.onDevice()`, `src/lib/space/queued-store.ts`), then send the waiting writes and sync as before (ADR 0012), and draw the books again only when the answer differs.
+
+- The read from the device does not wait for a write or a sync in progress. A sent write goes into the copy before it leaves the queue, so this read always finds it in one of the two.
+- The copy shown first says nothing of the network: the connection status changes only on the instance's answer, as before.
+- A change made on another device shows after the sync, a moment later. The other screens (To Buy, Series, Book) still wait for the sync.
