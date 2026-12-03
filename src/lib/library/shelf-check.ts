@@ -2,7 +2,7 @@
 // missing it from a Followed Series. Pure, so the online answer of Check a
 // book and the offline one (CORE-37) are the same rule.
 import type { Edition, Lookup, Series } from '../catalog/catalog';
-import { deviceCatalog, type DeviceCatalog, type KeptCatalog } from '../catalog/device';
+import { onDevice, type DeviceCatalog, type KeptCatalog } from '../catalog/device';
 import { isNetworkFailure } from '../network';
 import { editionWork, isSeries } from './ids';
 import { currentStatus, isOwned, type Editions, type Library } from './model';
@@ -191,9 +191,8 @@ export function keptOnDevice(library: Library): { isbns: string[]; anchors: stri
 // a keep runs waits for it, then keeps the latest Library.
 let latest: Library | undefined;
 let running: Promise<void> | undefined;
-let shared: KeptCatalog | undefined;
 
-export function keepOnDevice(library: Library, catalog: KeptCatalog = (shared ??= deviceCatalog({}))): Promise<void> {
+export function keepOnDevice(library: Library, catalog: KeptCatalog = onDevice()): Promise<void> {
   latest = library;
   return (running ??= (async () => {
     try {

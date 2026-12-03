@@ -10,7 +10,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
 import type { Edition, LineSummary } from '../lib/catalog/catalog';
-import { coverUrl, lookupEditions, lookupVolumes } from '../lib/catalog/client';
+import { coverUrl, lookupVolumes } from '../lib/catalog/client';
+import { onDevice } from '../lib/catalog/device';
 import { reportNetwork, reportWaiting } from '../lib/connection';
 import { pageLanguage, t } from '../lib/i18n/i18n';
 import { takeAddedCopies } from '../lib/library/added-copies';
@@ -62,7 +63,7 @@ export interface Sources extends CatalogAsk {
 const live: Sources = {
   open: async () => (await openOwnSpace())?.space,
   volumes: async (isbn) => (await lookupVolumes(isbn))?.volumes,
-  editions: lookupEditions,
+  editions: (isbns) => onDevice().editions(isbns),
   lines: async (isbn) => (await lookupVolumes(isbn))?.lines,
   selection: liveSelection,
   scan: liveVolumeScan,
