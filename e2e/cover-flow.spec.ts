@@ -24,7 +24,7 @@ test('drag the covers: they come to rest on a cover, which comes to the front', 
 
   await page.goto('/library');
   await page.getByRole('combobox', { name: 'View' }).selectOption('Cover flow');
-  await expect(page.getByText('9 of 16', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 of 16', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Previous' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
   await expect(page.getByRole('slider')).toHaveCount(0);
@@ -32,12 +32,12 @@ test('drag the covers: they come to rest on a cover, which comes to the front', 
   // A drag a little past half a cover to the left: the flow comes to rest on the next cover.
   const covers = page.locator('.library-flow-cover');
   await dragFlow(page, 0.6);
-  await expect(page.getByText('10 of 16', { exact: true })).toBeVisible();
-  await expect(covers.nth(9)).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByText('2 of 16', { exact: true })).toBeVisible();
+  await expect(covers.nth(1)).toHaveAttribute('aria-current', 'true');
   // At rest: the cover in front stands in the middle of the screen.
   await expect
     .poll(async () => {
-      const box = (await covers.nth(9).boundingBox())!;
+      const box = (await covers.nth(1).boundingBox())!;
       return Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2);
     })
     .toBeLessThanOrEqual(1);
@@ -46,13 +46,13 @@ test('drag the covers: they come to rest on a cover, which comes to the front', 
 
   // A tap on the cover on the left side brings it to the front, and keeps the Library page.
   // The face of a side cover turns and stacks; the reader taps what they see.
-  await covers.nth(8).locator('.library-flow-face').click();
-  await expect(page.getByText('9 of 16', { exact: true })).toBeVisible();
-  await expect(covers.nth(8)).toHaveAttribute('aria-current', 'true');
+  await covers.nth(0).locator('.library-flow-face').click();
+  await expect(page.getByText('1 of 16', { exact: true })).toBeVisible();
+  await expect(covers.nth(0)).toHaveAttribute('aria-current', 'true');
   await expect(page).toHaveURL(/\/library$/);
 
   // A tap on the cover in front opens its Book page.
-  const href = await covers.nth(8).getAttribute('href');
-  await covers.nth(8).click();
+  const href = await covers.nth(0).getAttribute('href');
+  await covers.nth(0).click();
   await expect(page).toHaveURL(href!);
 });

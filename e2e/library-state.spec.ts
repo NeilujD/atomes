@@ -62,17 +62,17 @@ test('back from a Book, the Library keeps its search, filter, scroll and Cover f
   await toBookAndBack(page, book, 'browser');
   await asLeft();
 
-  // Cover flow, dragged to book 12 (CORE-106).
+  // Cover flow, dragged to book 4 (CORE-106).
   await page.getByRole('combobox', { name: 'View' }).selectOption('Cover flow');
-  await expect(page.getByText('9 of 16', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 of 16', { exact: true })).toBeVisible();
   await dragFlow(page, 3);
-  await expect(page.getByText('12 of 16', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 of 16', { exact: true })).toBeVisible();
   const front = page.locator('.library-flow-cover[aria-current="true"]');
 
   await toBookAndBack(page, front, 'arrow');
-  await expect(page.getByText('12 of 16', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 of 16', { exact: true })).toBeVisible();
   await toBookAndBack(page, front, 'browser');
-  await expect(page.getByText('12 of 16', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 of 16', { exact: true })).toBeVisible();
 
   // From a Book, the Library tab opens a clean Library.
   await front.click();
@@ -85,7 +85,7 @@ test('back from a Book, the Library keeps its search, filter, scroll and Cover f
   // No filter on, so no count (CORE-110); the Cover flow is over all 17 books.
   await expect(page.getByRole('button', { name: 'Sort and filter', exact: true })).toBeVisible();
   await expect(page.getByText('17 books', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('9 of 17', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 of 17', { exact: true })).toBeVisible();
 
   // A Book opened in a new tab, as from a bookmark: the back arrow opens the Library.
   const tab = await page.context().newPage();
