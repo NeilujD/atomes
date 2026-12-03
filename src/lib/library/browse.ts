@@ -3,7 +3,7 @@
 // rules are tested in Node; src/islands/Library.tsx only renders them.
 import { compareText, t, type Language } from '../i18n/i18n';
 import { labelsAtoZ, onSeries, type Label } from './label';
-import { bookPage, ownsWork, workEdition, type Editions, type Library } from './model';
+import { bookPage, copiesOf, ownsWork, readingStatusOf, workEdition, type Editions, type Library } from './model';
 import { statuses, type Status } from './reading-status';
 import type { Saved } from './records';
 
@@ -36,8 +36,8 @@ export function libraryBooks(library: Library, editions: Editions, labels: Saved
   return [...works].flatMap((work) => {
     const page = bookPage(work, library, editions);
     if (!page) return [];
-    const copies = library.copies.filter(({ value }) => value.works.includes(work)).map(({ value }) => value.createdAt);
-    const statusAt = library.readingStatuses.find(({ rkey }) => rkey === work)?.value.updatedAt ?? '';
+    const copies = copiesOf(work, library).map(({ value }) => value.createdAt);
+    const statusAt = readingStatusOf(work, library)?.updatedAt ?? '';
     // Unknown until the Catalog answers for its Edition: no Series Label until then.
     const series = workEdition(work, library, editions)?.series;
     return {
