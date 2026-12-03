@@ -6,7 +6,8 @@
 // tiles of Series Onboarding (onboarding.astro). The host mounts it to open
 // it, and asks the Catalog for the Edition Line again in `onChanged`.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { correctEdition, lookupEdition, refreshCorrected, uncorrectEdition } from '../lib/catalog/client';
+import { correctEdition, lookupEdition, uncorrectEdition } from '../lib/catalog/client';
+import { refreshCorrected } from '../lib/catalog/device';
 import { t } from '../lib/i18n/i18n';
 import { readIsbn } from '../lib/library/ids';
 import { isNetworkFailure } from '../lib/network';

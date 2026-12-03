@@ -6,7 +6,7 @@
 // The rules are in src/lib/library/home.ts; this file only renders them.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
-import { lookupEditions } from '../lib/catalog/client';
+import { onDevice } from '../lib/catalog/device';
 import { pageFormat, pageLanguage, t } from '../lib/i18n/i18n';
 import { libraryBooks, volumeLine, type LibraryBook } from '../lib/library/browse';
 import { ownedUnread, readingNow, yearCard, type YearCard } from '../lib/library/home';
@@ -26,7 +26,7 @@ export interface Sources extends ListingSources {
 
 const live: Sources = {
   open: async () => (await openOwnSpace())?.space,
-  editions: lookupEditions,
+  editions: (isbns, updated) => onDevice().editions(isbns, updated),
   newList: liveNewList.newList,
 };
 

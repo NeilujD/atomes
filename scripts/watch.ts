@@ -66,7 +66,8 @@ const db = opened('catalog.sqlite', (each) => (each.prepare('pragma user_version
 const libraryDb = opened('library.sqlite', (each) => each.prepare("select 1 from pragma_table_info('push_sent') where name = 'nightly'").get() !== undefined);
 
 // Sources ask for a contact URL, never an email (spike 0002). One BnF day takes about 30 s (spike 0007).
-const fetch = politeFetch(`Atomes/${packageJson.version} (+${appOrigin ?? sourceCodeUrl})`, 1100, 120_000);
+// No reader waits for the nightly run, so its queue has no limit (CORE-281).
+const fetch = politeFetch(`Atomes/${packageJson.version} (+${appOrigin ?? sourceCodeUrl})`, { timeoutMs: 120_000, maxWaitMs: Infinity });
 const catalog = createCatalog({
   file,
   fetch,

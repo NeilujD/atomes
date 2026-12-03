@@ -18,7 +18,8 @@ import { toast } from '../lib/toast';
 export interface ListingSources {
   // Undefined when signed out.
   open(): Promise<Space | undefined>;
-  editions(isbns: string[]): Promise<Map<string, Edition>>;
+  // The Editions of `isbns`; `updated` gets newer ones found after (device.ts).
+  editions(isbns: string[], updated?: (editions: Map<string, Edition>) => void): Promise<Map<string, Edition>>;
 }
 
 export interface Listed {
@@ -81,11 +82,16 @@ export function useLibraryListing(sources: ListingSources, { labels = false }: {
     }
 
     // The Editions of the Copies and Reading Statuses, when not asked yet. One
-    // the Catalog cannot answer for now shows its ISBN, and is asked again on the next read.
+    // the Catalog cannot answer for now shows its ISBN, and is asked again on
+    // the next read. Newer Editions found after show when they come.
     async function askCatalog(library: Library) {
       const isbns = [...library.copies, ...library.readingStatuses].map(({ value }) => value.isbn);
       const unknown = isbns.filter((isbn) => !editions.current.has(isbn));
-      for (const [isbn, edition] of await sources.editions(unknown)) editions.current.set(isbn, edition);
+      const updated = (newer: Map<string, Edition>) => {
+        for (const [isbn, edition] of newer) editions.current.set(isbn, edition);
+        setRead((shown) => shown && { ...shown });
+      };
+      for (const [isbn, edition] of await sources.editions(unknown, updated)) editions.current.set(isbn, edition);
     }
 
     start().catch(fail);

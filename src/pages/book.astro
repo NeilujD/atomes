@@ -209,7 +209,8 @@ const choices = [
   import { SeriesCorrection } from '../islands/SeriesCorrection';
   import { openOwnSpace } from '../lib/auth/server-client';
   import type { Edition } from '../lib/catalog/catalog';
-  import { lookupEditions, refreshCorrected } from '../lib/catalog/client';
+  import { lookupEditions } from '../lib/catalog/client';
+  import { refreshCorrected } from '../lib/catalog/device';
   import { showCover } from '../lib/cover';
   import { isEditionWork, isWorkId } from '../lib/library/ids';
   import { reportNetwork, reportWaiting } from '../lib/connection';

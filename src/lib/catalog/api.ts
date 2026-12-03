@@ -3,6 +3,11 @@
 // first check access (access.ts): a signed-out client over its limit gets 429.
 //
 // GET /api/catalog/editions/{isbn}          → 200 Edition, 400, 404, 429, 503
+// POST /api/catalog/editions { isbns }      → 200 { editions, notFound }, 400,
+//   401, 413: the Editions of 1 to 500 ISBNs in one request, for a signed-in
+//   reader's screens. A stored Edition answers at once (the sources are asked
+//   about an old one after); an ISBN not stored is looked up. An ISBN the
+//   sources cannot answer for now is in neither list.
 // GET /api/catalog/editions/{isbn}/volumes  → 200 { series, volumes, lines,
 //   fillFailed }: the known Volumes of the Edition Line of that (anchor) ISBN,
 //   by Volume number, and every Edition Line of its Series, named
@@ -55,6 +60,36 @@ async function withEdition(catalog: Catalog, raw: string | undefined, answer: (e
 
 export const answerEdition = (catalog: Catalog, isbn: string | undefined) =>
   withEdition(catalog, isbn, (edition) => json(200, edition));
+
+// The most ISBNs in one POST /api/catalog/editions: a Library screen sends one request per 500 books.
+export const maxBatchIsbns = 500;
+// 500 ISBNs of 17 characters as JSON, with room for spaces.
+const maxBatchBytes = 32_000;
+
+export async function answerEditions(catalog: Catalog, request: Request, { signedIn }: { signedIn: boolean }) {
+  if (!signedIn) return json(401, { error: 'SignedOut', message: 'Sign in to ask for many Editions at once.' });
+  const tooLarge = () => json(413, { error: 'TooLarge', message: `Send at most ${maxBatchIsbns} ISBNs.` });
+  if (Number(request.headers.get('content-length') ?? 0) > maxBatchBytes) return tooLarge();
+  const text = await request.text().catch(() => '');
+  if (text.length > maxBatchBytes) return tooLarge();
+  const body = (() => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      return undefined;
+    }
+  })();
+  const raw = typeof body === 'object' && body !== null ? (body as { isbns?: unknown }).isbns : undefined;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > maxBatchIsbns || !raw.every((each) => typeof each === 'string'))
+    return json(400, { error: 'InvalidIsbns', message: `Send { "isbns": [...] }: 1 to ${maxBatchIsbns} ISBN-13.` });
+  const isbns = [...new Set(raw.map(parseIsbn))];
+  if (!isbns.every(isIsbn13)) return invalidIsbn();
+  const answers = await Promise.all(isbns.map(async (isbn) => [isbn, await catalog.lookup(isbn, { stored: true })] as const));
+  return json(200, {
+    editions: answers.flatMap(([, answer]) => ('found' in answer ? [answer.found] : [])),
+    notFound: answers.flatMap(([isbn, answer]) => ('notFound' in answer ? [isbn] : [])),
+  });
+}
 
 export const answerVolumes = (catalog: Catalog, isbn: string | undefined, options: { fill: boolean }) =>
   withEdition(catalog, isbn, async (edition) => {
