@@ -211,13 +211,14 @@ export async function openLibrary(fetch: SourceFetch, isbn: string): Promise<Fac
 
 // Facts of every source that knows the ISBN, best source first. `failed` is
 // true when a source could not be asked, so the answer may be incomplete.
-export async function fetchFacts(fetch: SourceFetch, isbn: string): Promise<{ facts: Facts[]; failed: boolean }> {
+// `quiet`: a refresh in the background logs no failure.
+export async function fetchFacts(fetch: SourceFetch, isbn: string, { quiet = false } = {}): Promise<{ facts: Facts[]; failed: boolean }> {
   let failed = false;
   const ask = (source: () => Promise<Facts | undefined>) =>
     source().catch((error: unknown) => {
       failed = true;
       // Never log the ISBN: with the request time it could tell who scanned what.
-      console.warn('Catalog source failed:', error instanceof Error ? error.message : error);
+      if (!quiet) console.warn('Catalog source failed:', error instanceof Error ? error.message : error);
       return undefined;
     });
   const [fromBnf, fromInventaire] = await Promise.all([ask(() => bnf(fetch, isbn)), ask(() => inventaire(fetch, isbn))]);
