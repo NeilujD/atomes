@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import type { Edition } from '../catalog/catalog';
 import { deviceCatalog } from '../catalog/device';
+import { memoryEditionStore } from '../catalog/edition-store.fake';
 import { memoryLocalCopy } from '../space/local-copy.fake';
 import { catalogCacheName, deviceData, oauthCacheName } from './device-data';
 
@@ -50,14 +52,33 @@ describe('data this device keeps for the reader', () => {
       delete: () => Promise.resolve(true),
       open: () => Promise.resolve({ match: () => Promise.resolve(undefined), put: (path: string) => (puts.push(path), Promise.resolve()) }),
     };
+    const store = memoryEditionStore();
     let answer: (response: Response) => void = () => undefined;
-    const keeping = deviceCatalog({ caches, signedIn: () => true, fetch: () => new Promise((resolve) => (answer = resolve)) }).keep(['9782723478991'], []);
+    let answerEditions: (editions: { editions: Edition[]; notFound: string[] }) => void = () => undefined;
+    const keeping = deviceCatalog({
+      caches,
+      store,
+      signedIn: () => true,
+      fetch: () => new Promise((resolve) => (answer = resolve)),
+      ask: () => new Promise((resolve) => (answerEditions = resolve)),
+    }).keep(['9782723478991'], ['9782723478991']);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    await deviceData(memoryLocalCopy(), caches).clear();
-    answer(Response.json({ isbn: '9782723478991' }));
+    await deviceData(memoryLocalCopy(), caches, store).clear();
+    answer(Response.json({ volumes: [] }));
+    answerEditions({ editions: [{ isbn: '9782723478991' } as Edition], notFound: [] });
 
     expect(await keeping).toBe(false);
     expect(puts).toEqual([]);
+    expect(store.kept.size).toBe(0);
+  });
+
+  test('clearing it deletes the Editions the screens keep on this device', async () => {
+    const store = memoryEditionStore();
+    await store.write([{ edition: { isbn: '9782723478991' } as Edition, keptAt: 0 }]);
+
+    await deviceData(memoryLocalCopy(), undefined, store).clear();
+
+    expect(store.kept.size).toBe(0);
   });
 });

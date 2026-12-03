@@ -162,7 +162,9 @@ export interface Cover {
 export type CoverLookup = { found: Cover } | { notFound: true } | { unavailable: true };
 
 export interface Catalog {
-  lookup(isbn: string): Promise<Lookup>;
+  // With `stored`, a stored Edition answers at once, even an old one or a
+  // reader's choice; the sources are asked about it after, as a lookup would.
+  lookup(isbn: string, options?: { stored?: boolean }): Promise<Lookup>;
   // The Volumes of the Edition Line of `anchor` (ADR 0010), by Volume number.
   // Only `anchor` when it has no Series. With `fill`, asks BnF for the whole
   // Edition Line at most once a week; the Volumes known so far without `fill`
@@ -520,12 +522,17 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
   // A reader's choice (CORE-40) stands for an ISBN the sources still miss: they
   // are asked about it as about an unknown ISBN, once a day.
   // An expired Edition answers at once and is fetched again after the answer:
-  // a screen never waits for the source queue to refresh it.
-  async function lookup(isbn: string): Promise<Lookup> {
+  // a screen never waits for the source queue to refresh it. With `stored`, a
+  // reader's choice answers at once too, and is looked up after the answer.
+  async function lookup(isbn: string, { stored = false }: { stored?: boolean } = {}): Promise<Lookup> {
     const row = editionRow(isbn);
     const chosen = row && isReader(toEdition(row));
     if (row && !chosen) {
       if (age(row.fetched_at) >= editionTtlMs(isbn)) refreshLater(isbn);
+      return { found: toEdition(row) };
+    }
+    if (row && stored) {
+      refreshLater(isbn, () => lookup(isbn));
       return { found: toEdition(row) };
     }
     const miss = db.prepare('select checked_at from miss where isbn = ?').get(isbn) as { checked_at: string } | undefined;
@@ -547,11 +554,11 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
   // the ISBN, keeps the stored row; nothing is logged.
   const refreshing = new Set<string>();
 
-  function refreshLater(isbn: string): void {
+  function refreshLater(isbn: string, run: (isbn: string) => Promise<unknown> = refresh): void {
     if (refreshing.has(isbn)) return;
     refreshing.add(isbn);
     setTimeout(() => {
-      refresh(isbn)
+      run(isbn)
         .catch(() => undefined)
         .finally(() => refreshing.delete(isbn));
     }, 0);

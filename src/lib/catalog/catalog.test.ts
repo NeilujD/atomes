@@ -8,7 +8,7 @@ import { createAccounts } from '../server/accounts';
 import { migrate, openDatabase } from '../server/migrate';
 import { librarySteps } from '../server/migrations';
 import { checkBackToSources, createIpLimit } from './access';
-import { answerChoose, answerCorrect, answerCover, answerEdition, answerFindSeries, answerSearch, answerUncorrect, answerVolumes } from './api';
+import { answerChoose, answerCorrect, answerCover, answerEdition, answerEditions, answerFindSeries, answerSearch, answerUncorrect, answerVolumes } from './api';
 import type { Catalog, Edition, LineSummary, SearchFound, SeriesFound } from './catalog';
 import { createCatalog } from './catalog';
 import { catalogSteps } from './migrations';
@@ -388,6 +388,83 @@ describe('GET /api/catalog/editions/{isbn}', () => {
       expect(day).toBeLessThanOrEqual(37);
     }
     expect(days[0]).not.toBe(days[1]);
+  });
+});
+
+describe('POST /api/catalog/editions', () => {
+  const post = (body: unknown) =>
+    new Request('http://catalog.test/api/catalog/editions', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const ask = (catalog: Catalog, body: unknown, signedIn = true) => answerEditions(catalog, post(body), { signedIn });
+
+  test('gives the Editions of many ISBNs in one answer, and lists those no source knows', async () => {
+    const { catalog } = setup();
+    const response = await ask(catalog, { isbns: [onePiece56, '978-2-0729-2751-5', unknown, onePiece56] });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { editions: Edition[]; notFound: string[] };
+    expect(body.editions.map(({ isbn }) => isbn).sort()).toEqual([horde, onePiece56].sort());
+    expect(body.notFound).toEqual([unknown]);
+  });
+
+  test('leaves out an ISBN the sources cannot answer for now', async () => {
+    const { catalog } = setup(['catalogue.bnf.fr', 'www.sudoc.fr', 'inventaire.io', 'openlibrary.org']);
+    const body = (await (await ask(catalog, { isbns: [onePiece56] })).json()) as { editions: Edition[]; notFound: string[] };
+
+    expect(body).toEqual({ editions: [], notFound: [] });
+  });
+
+  test('is for signed-in readers only, and asks no source for a signed-out one', async () => {
+    const { catalog, calls } = setup();
+    const response = await ask(catalog, { isbns: [onePiece56] }, false);
+
+    expect(response.status).toBe(401);
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    ['no list', {}],
+    ['an empty list', { isbns: [] }],
+    ['501 ISBNs', { isbns: Array.from({ length: 501 }, () => onePiece56) }],
+    ['a number', { isbns: [9782723478991] }],
+    ['not JSON', 'isbns'],
+  ])('refuses %s', async (_, body) => {
+    const { catalog, calls } = setup();
+    expect((await ask(catalog, body)).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  test('refuses an ISBN that is not an ISBN-13, and a body too large to be 500 ISBNs', async () => {
+    const { catalog, calls } = setup();
+    const large = new Request('http://catalog.test/api/catalog/editions', { method: 'POST', body: JSON.stringify({ isbns: [onePiece56], pad: 'x'.repeat(40_000) }) });
+
+    expect((await ask(catalog, { isbns: [onePiece56, '9782723478990'] })).status).toBe(400);
+    expect((await answerEditions(catalog, large, { signedIn: true })).status).toBe(413);
+    expect(calls).toEqual([]);
+  });
+
+  test('gives a stored Edition at once even when it is due to be fetched again, and asks the sources after', async () => {
+    const { catalog, file } = setup();
+    const stored = await edition(await answerEdition(catalog, onePiece56));
+    const db = new DatabaseSync(file);
+    db.prepare('update edition set fetched_at = ? where isbn = ?').run(new Date(0).toISOString(), onePiece56);
+    db.close();
+    const asked: string[] = [];
+    const slow = createCatalog({
+      file,
+      fetch: (url) => {
+        asked.push(url);
+        return new Promise<Response>(() => {});
+      },
+      host: 'catalog.test',
+      accounts: noAccounts,
+    });
+    open.push(slow);
+
+    const body = (await (await ask(slow, { isbns: [onePiece56] })).json()) as { editions: Edition[] };
+
+    expect(body.editions).toEqual([{ ...stored, fetchedAt: new Date(0).toISOString() }]);
+    // The refresh starts after the answer.
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0));
   });
 });
 
