@@ -1,7 +1,7 @@
 <!--
-Title: Conventional Commit, with the milestone or the Linear ticket as scope. It sets the next version.
+Title: Conventional Commit, with the milestone or the Orbit ticket as scope. It sets the next version.
   feat(M14): …         New (minor)
-  fix(CORE-123): …     Fix (patch)
+  fix(ATO-123): …      Fix (patch)
   perf: / refactor: …  Improvement (patch)
   feat!: / fix!: …     Breaking change (major): needs a "### Migration" part below
   docs: / ci: / chore: / test: / build: / style: / revert: …  Maintenance: title only, no version bump
