@@ -204,6 +204,7 @@ describe('Owned or not', () => {
     expect(within(screen.getByRole('region', { name: 'A' })).getByRole('link', { name: /Astérix/ }).textContent).not.toContain('Not owned');
 
     choose('Cover flow');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(screen.getByRole('link', { current: true }).getAttribute('aria-label')).toBe('Dune, Not owned');
     expect(screen.getByRole('link', { name: 'Astérix' })).toBeTruthy();
@@ -316,7 +317,7 @@ describe('Library modes', () => {
 
     choose('Cover flow');
 
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Astérix' })).toBeNull();
   });
 
@@ -397,33 +398,34 @@ describe('Cover flow', () => {
   const current = () => screen.getByRole('link', { current: true }).getAttribute('aria-label');
   const slider = () => screen.getByRole<HTMLInputElement>('slider', { name: 'Browse your Library' });
 
-  test('starts on the book in the middle', async () => {
+  test('starts on the first book', async () => {
     await libraryScreen();
     choose('Cover flow');
 
-    expect(current()).toBe('Dune');
-    expect(screen.getByText('2 of 3')).toBeTruthy();
-    expect(slider().value).toBe('2');
+    expect(current()).toBe('Astérix');
+    expect(screen.getByText('1 of 3')).toBeTruthy();
+    expect(slider().value).toBe('1');
   });
 
   test('Next and Previous move one book, the slider follows, and each stops at its end', async () => {
     await libraryScreen();
     choose('Cover flow');
     const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    press('Previous');
+
+    expect([current(), slider().value]).toEqual(['Astérix', '1']);
+
+    press('Next');
+
+    expect([current(), slider().value]).toEqual(['Dune', '2']);
+    expect(screen.getByText('2 of 3')).toBeTruthy();
+
+    press('Next');
+    press('Next');
     press('Next');
 
     expect([current(), slider().value]).toEqual(['La Horde du Contrevent', '3']);
     expect(screen.getByText('3 of 3')).toBeTruthy();
-
-    press('Next');
-
-    expect(current()).toBe('La Horde du Contrevent');
-
-    press('Previous');
-    press('Previous');
-    press('Previous');
-
-    expect([current(), slider().value]).toEqual(['Astérix', '1']);
   });
 
   test('the slider goes straight to a book', async () => {
@@ -438,10 +440,10 @@ describe('Cover flow', () => {
   test('a cover on the side comes to the front when chosen; in front, it links to its Book page', async () => {
     await libraryScreen();
     choose('Cover flow');
-    fireEvent.click(screen.getByRole('link', { name: 'Astérix' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Dune' }));
 
-    expect([current(), slider().value]).toEqual(['Astérix', '1']);
-    expect(screen.getByRole('link', { current: true }).getAttribute('href')).toBe('/book?work=wd%3AQ976165');
+    expect([current(), slider().value]).toEqual(['Dune', '2']);
+    expect(screen.getByRole('link', { current: true }).getAttribute('href')).toBe('/book?work=wd%3AQ320481');
   });
 
   describe('on the phone', () => {
@@ -457,8 +459,8 @@ describe('Cover flow', () => {
       await libraryScreen();
       chooseOnPhone('flow');
 
-      expect(current()).toBe('Dune');
-      expect(screen.getByText('2 of 3')).toBeTruthy();
+      expect(current()).toBe('Astérix');
+      expect(screen.getByText('1 of 3')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
       expect(screen.queryByRole('slider')).toBeNull();
@@ -481,14 +483,14 @@ describe('Cover flow', () => {
     });
   });
 
-  test('a search starts again in the middle of the books it finds', async () => {
+  test('a search starts again on the first of the books it finds', async () => {
     await libraryScreen();
     choose('Cover flow');
-    fireEvent.input(slider(), { target: { value: '1' } });
+    fireEvent.input(slider(), { target: { value: '3' } });
     fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'd' } });
 
-    expect(current()).toBe('La Horde du Contrevent');
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(current()).toBe('Dune');
+    expect(screen.getByText('1 of 2')).toBeTruthy();
   });
 });
 
