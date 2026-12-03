@@ -42,12 +42,15 @@ export function useBookWindow<Item>(name: string, groups: Item[][], { rows, gues
     seen.current = { key, width: back?.width ?? 0, heights: back ? [...back.heights] : [], row: seen.current?.row ?? guess };
   }
   const [shown, setShown] = useState<boolean[]>([true]);
+  // The first chunk on the screen, where it stood on the screen and in the box.
+  const anchor = useRef<{ key: string; chunk: number; top: number; inBox: number } | undefined>(undefined);
 
   const measure = () => {
     const box = root.current;
     const at = seen.current;
     if (!box || !at) return;
-    const { width } = box.getBoundingClientRect();
+    const { width, top: boxTop } = box.getBoundingClientRect();
+    keepAnchor(box, boxTop, anchor.current?.key === key ? anchor.current : undefined);
     // A turned phone or a resized window: the heights change, maybe the columns.
     if (width !== at.width) {
       if (at.width !== 0) at.heights = [];
@@ -67,6 +70,11 @@ export function useBookWindow<Item>(name: string, groups: Item[][], { rows, gues
       at.heights[chunk] = height;
       if (element.tagName === 'UL') at.row = height / Math.ceil(element.childElementCount / columns);
       next[chunk] = bottom > -innerHeight && top < 2 * innerHeight;
+    }
+    const first = [...box.querySelectorAll<HTMLElement>('[data-chunk]')].find((element) => element.getBoundingClientRect().bottom > 0);
+    if (first) {
+      const { top } = first.getBoundingClientRect();
+      anchor.current = { key, chunk: Number(first.dataset.chunk), top, inBox: top - boxTop };
     }
     kept.current = { key, width, columns, heights: at.heights };
     setShown((before) => (next.length === before.length && next.every((each, chunk) => each === before[chunk]) ? before : next));
@@ -98,6 +106,28 @@ export function useBookWindow<Item>(name: string, groups: Item[][], { rows, gues
       })),
     ),
   };
+}
+
+// A chunk above the screen drawn at last, or emptied, takes a height other
+// than its guess: what is under it moves. Browsers with scroll anchoring move
+// the scroll to keep the screen still; for the others (Safari) the scroll
+// moves here by the same amount, so a jump to a letter lands on it.
+function keepAnchor(box: HTMLElement, boxTop: number, before: { chunk: number; top: number; inBox: number } | undefined) {
+  const element = before && box.querySelector<HTMLElement>(`[data-chunk="${before.chunk}"]`);
+  if (!before || !element) return;
+  const { top } = element.getBoundingClientRect();
+  const moved = top - boxTop - before.inBox;
+  // Moved in the box, and on the screen by as much: nothing kept it still.
+  if (Math.abs(moved) < 1 || Math.abs(top - before.top - moved) > 1) return;
+  scroller(box).scrollBy(0, moved);
+}
+
+// The page on the phone, the panel on desktop.
+function scroller(box: HTMLElement): Element | Window {
+  for (let element = box.parentElement; element; element = element.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight) return element;
+  }
+  return window;
 }
 
 // Each chunk: its books in a list (`class`), or the empty box of its height.

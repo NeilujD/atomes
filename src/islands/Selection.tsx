@@ -1,8 +1,9 @@
-// Bulk select (CORE-109), shared by the Library and the Series page: the bar
-// at the bottom with the count, "Select all", "Done" and four actions (Label,
-// Reading Status, Private, Move to Series), and "Owned" on the Series page. Each action ends with one toast
+// Bulk select (CORE-109), shared by the Library and the Series page: one row
+// of icons at the bottom, Done, the count and Select all, then four actions
+// (Label, Reading Status, Private, Move to Series), and "Owned" on the Series page. Each action ends with one toast
 // with Undo. The rules are in src/lib/library/bulk.ts; Move to Series is the
 // Series Correction sheet (src/islands/SeriesCorrection.tsx).
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { Edition } from '../lib/catalog/catalog';
 import { correctEdition, findSeries, uncorrectEdition } from '../lib/catalog/client';
@@ -194,49 +195,51 @@ export function SelectionBar({ picked, onAll, onDone, space, library, onSaved, s
   const none = count === 0 || busy;
   const { carried, others } = labelGroups(labelsAtoZ(labels, pageLanguage()), works);
 
+  // One row of icons, each named for screen readers and as a tooltip.
+  const action = (label: string, icon: ComponentChildren, onClick: () => void, { sheetOpens = true, off = none } = {}) => (
+    <button class="selection-action" type="button" aria-label={label} title={label} aria-haspopup={sheetOpens ? 'dialog' : undefined} disabled={off} onClick={onClick}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {icon}
+      </svg>
+    </button>
+  );
+
   return (
     <div class="selection-bar card card-raised" role="toolbar" aria-label={t('select.bar')}>
-      <div class="selection-row">
-        <p class="selection-count" aria-live="polite">
-          {t('select.count', count)}
-        </p>
-        <button class="button button-quiet" type="button" onClick={onAll}>
-          {t('select.all')}
-        </button>
-        <button class="button button-quiet" type="button" onClick={onDone}>
-          {t('select.done')}
-        </button>
-      </div>
-      <div class="selection-row selection-actions">
-        {owned && (
-          <button class="button selection-owned" type="button" disabled={none} onClick={markOwned}>
-            {t('select.owned')}
-          </button>
-        )}
-        <button class="button" type="button" aria-haspopup="dialog" disabled={none} onClick={() => open('label')}>
-          {t('select.label')}
-        </button>
-        <button class="button" type="button" aria-haspopup="dialog" disabled={none} onClick={() => open('status')}>
-          {t('select.status')}
-        </button>
-        <button class="button" type="button" aria-haspopup="dialog" disabled={none} onClick={() => open('private')}>
-          {t('select.private')}
-        </button>
+      <button class="selection-action" type="button" aria-label={t('select.done')} title={t('select.done')} onClick={onDone}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          {icons.done}
+        </svg>
+      </button>
+      {/* The number alone on the screen; its words for screen readers. */}
+      <p class="selection-count" aria-live="polite">
+        <span aria-hidden="true">{count}</span>
+        <span class="visually-hidden">{t('select.count', count)}</span>
+      </p>
+      <button class="selection-action" type="button" aria-label={t('select.all')} title={t('select.all')} onClick={onAll}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          {icons.all}
+        </svg>
+      </button>
+      <span class="selection-actions">
+        {owned && action(t('select.owned'), icons.owned, markOwned, { sheetOpens: false })}
+        {action(t('select.label'), icons.label, () => open('label'))}
+        {action(t('select.status'), icons.status, () => open('status'))}
+        {action(t('select.private'), icons.private, () => open('private'))}
         {editions.length > 0 && !busy ? (
           // A new set of books starts the sheet again.
           <SeriesCorrection
             key={editions.map(({ isbn }) => isbn).join(' ')}
             editions={editions}
-            button={t('select.move')}
+            button={(openSheet) => action(t('select.move'), icons.move, openSheet)}
             onCorrected={(found) => moved(found, editions)}
             sources={sources.correction}
           />
         ) : (
-          <button class="button" type="button" disabled>
-            {t('select.move')}
-          </button>
+          // No Catalog Edition among the picked books: nothing to move.
+          action(t('select.move'), icons.move, () => undefined, { off: true })
         )}
-      </div>
+      </span>
 
       {/* A tap on the backdrop closes it, as Escape does. */}
       <dialog
@@ -345,3 +348,45 @@ function labelGroups(labels: Saved<Label>[], works: string[]): { carried: Saved<
   const carried = labels.filter(({ value }) => value.works.some((work) => works.includes(work)));
   return { carried, others: labels.filter((label) => !carried.includes(label)) };
 }
+
+// Lucide icons: x, check-check, book-check, tag, book-open, lock, folder-input.
+const icons = {
+  done: <path d="M18 6 6 18M6 6l12 12" />,
+  all: (
+    <>
+      <path d="M18 6 7 17l-5-5" />
+      <path d="m22 10-7.5 7.5L13 16" />
+    </>
+  ),
+  owned: (
+    <>
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+      <path d="m9 9.5 2 2 4-4" />
+    </>
+  ),
+  label: (
+    <>
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+    </>
+  ),
+  status: (
+    <>
+      <path d="M12 5v16" />
+      <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />
+    </>
+  ),
+  private: (
+    <>
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </>
+  ),
+  move: (
+    <>
+      <path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1" />
+      <path d="M2 13h10" />
+      <path d="m9 16 3-3-3-3" />
+    </>
+  ),
+};
