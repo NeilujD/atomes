@@ -39,15 +39,15 @@ CI (`.github/workflows/ci.yml`) runs check, lint, test and build on every pull r
 
 ### Issue tracker
 
-Issues live in Linear, team `CORE`, project `atomes`, one milestone per gate. See `docs/agents/issue-tracker.md`.
+Issues live in Orbit, project `atomes` (keys `ATO-<number>`), one milestone per gate. Linear (team `CORE`) was the tracker before 2026-12-03: each Linear issue is now an Orbit task whose description names its old `CORE-` key. See `docs/agents/issue-tracker.md`.
 
-Before any work on a ticket, fetch it with its relations (Linear MCP `get_issue` with `includeRelations`). If a "blocked by" ticket is not Done or Canceled, do not start: tell the user and ask whether to work on the blocker first. The context Jean loads for a ticket does not list its relations. The SessionStart hook (`scripts/check-blockers.ts`) also checks the ticket of the branch, and needs `LINEAR_API_KEY` or `LINEAR_API_KEY_FILE` in `.env.local`.
+Before any work on a ticket, fetch it (Orbit MCP `get_task`) with its comments (`list_comments`): triage decisions are there. Blockers are a `Blocked by: ATO-…` line in the description (the Orbit MCP has no relations): fetch each one. If a blocker is not Done, Cancelled or Duplicate, do not start: tell the user and ask whether to work on the blocker first. The SessionStart hook (`scripts/check-blockers.ts`) still asks Linear, so it checks only a branch named after a `CORE-` key; it says nothing on an `ATO-` branch (ATO-208).
 
-The Linear MCP (`linear-server`, user level) can connect a few seconds after the session starts. Load its tools by name first (ToolSearch `select:mcp__linear-server__get_issue,mcp__linear-server__list_comments`), and read the comments too: triage decisions are there. Jean starts a sub-session (a run that another session starts with `send_chat_message`) with the `jean` MCP only, so a sub-session has no Linear tools. There, the **orchestrator brief** replaces the fetch. The orchestrator fetches the ticket through the Linear MCP and puts in the brief: the status, each "blocked by" ticket with its status, the comments, and the description word for word. With that brief, the sub-session starts, and checks the blockers from the brief. In any other session where the tools are still missing, stop and tell the user to check `/mcp`. Reach Linear only through the MCP or an orchestrator brief: never read `.env.local` or write a GraphQL script, and never start from the Jean context alone.
+The Orbit MCP (`orbit`, user level) can connect a few seconds after the session starts. Load its tools by name first (ToolSearch `select:mcp__orbit__get_task,mcp__orbit__list_comments`). It cannot set labels: tell the user which label to set by hand. Jean starts a sub-session (a run that another session starts with `send_chat_message`) with the `jean` MCP only, so a sub-session has no Orbit tools. There, the **orchestrator brief** replaces the fetch. The orchestrator fetches the ticket through the Orbit MCP and puts in the brief: the status, each blocker with its status, the comments, and the description word for word. With that brief, the sub-session starts, and checks the blockers from the brief. In any other session where the tools are still missing, stop and tell the user to check `/mcp`. Reach Orbit only through the MCP or an orchestrator brief: never write a script against its API, and never start from the Jean context alone.
 
 ### Triage labels
 
-Default five triage roles, used as Linear labels with the same names. See `docs/agents/triage-labels.md`.
+Default five triage roles, used as Orbit labels with the same names. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
@@ -59,7 +59,7 @@ Write every pull request body with the `mattpocock-skills:pr` skill: sections Su
 
 Releases come from PR titles and bodies (README "Releasing", `scripts/release.ts`):
 
-- **Title:** Conventional Commit with the milestone or ticket as scope: `feat(M14): …` (minor), `fix(CORE-123): …` (patch), `perf:` / `refactor:` (patch), `!` after the type (major). `docs:`, `ci:`, `chore:`, `test:`, `build:`, `style:`, `revert:` go to Maintenance, by title only, and bump no version. The required `pr-title` check refuses any other title.
+- **Title:** Conventional Commit with the milestone or ticket as scope: `feat(M14): …` (minor), `fix(ATO-123): …` (patch), `perf:` / `refactor:` (patch), `!` after the type (major). `docs:`, `ci:`, `chore:`, `test:`, `build:`, `style:`, `revert:` go to Maintenance, by title only, and bump no version. The required `pr-title` check refuses any other title.
 - **Body:** after Summary, Evidence, Merge Danger, always end with `## Release notes`: text for readers, in the words of `GLOSSARY.md`; `none` when readers see no change. A breaking change needs `### Migration`. A step on production before the deploy (a Coolify setting, a script) goes in `### Before you deploy`.
 - **Check before opening:** `PR_TITLE='…' PR_BODY="$(cat body.md)" PR_HEAD=<branch> node scripts/release.ts check-pr`.
 - **Merge:** squash only. Never change the bot's `chore(release): vX.Y.Z` PR by hand, except its highlights block. Merging it deploys production.
