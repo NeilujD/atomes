@@ -107,10 +107,14 @@ export function browse(books: LibraryBook[], labels: Saved<Label>[], asked: Libr
   const query = liveQuery(asked, labels);
   const compare = compareText(language);
   const words = fold(query.text).split(/\s+/).filter(Boolean);
-  const searched = (book: LibraryBook) => {
-    const found = fold(searchedText(book, query.searchIn));
-    return words.every((word) => found.includes(word));
-  };
+  // Each book's text is folded once, not once for each count below.
+  const found = new Set(
+    books.filter((book) => {
+      const text = fold(searchedText(book, query.searchIn));
+      return words.every((word) => text.includes(word));
+    }),
+  );
+  const searched = (book: LibraryBook) => found.has(book);
   // Every filter but `skip`, so a chip can count what choosing it would give.
   const kept = (skip?: 'status' | 'owned' | 'label') =>
     books.filter(

@@ -13,11 +13,12 @@ import { pageLanguage, t } from '../lib/i18n/i18n';
 import { browse, clearAll, libraryBooks, liveQuery, searchIns, sorts, volumeLine, type Browsed, type LibraryBook, type LibraryQuery, type SearchIn, type SortBy } from '../lib/library/browse';
 import type { FlowMove } from '../lib/library/flow';
 import { letterGroups } from '../lib/library/letters';
-import { savedLibraryState, type LibraryState } from '../lib/library/library-state';
+import { savedLibraryState, type KeptWindow, type LibraryState } from '../lib/library/library-state';
 import { groupings, modes, readGrouping, readMode, saveGrouping, saveMode, type Grouping, type Mode } from '../lib/library/mode';
 import { bookHref, bookIsbns, workEdition } from '../lib/library/model';
 import { seriesHref } from '../lib/library/series';
 import { librarySeries, seriesCards, type LibrarySeries } from '../lib/library/series-mode';
+import { Chunks, useBookWindow, type WindowKeep } from './book-window';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
 import { LibraryCoverFlow } from './LibraryCoverFlow';
@@ -80,6 +81,10 @@ export function Library({ sources }: { sources: Sources }) {
 
   useEffect(() => remember({ query: asked, flow: moved }), [asked, moved]);
 
+  // The heights of the chunks of books now, kept with the scroll; the saved ones for the way back.
+  const heights = useRef<KeptWindow | undefined>(undefined);
+  const bookWindow: WindowKeep = { kept: heights, saved: saved.window };
+
   // The scroll is the island's to put back, once the books are drawn.
   // Kept as the page goes: at `pageswap` where there is one, since Chrome makes
   // the page shorter by `pagehide` during a page transition, which cuts the
@@ -90,7 +95,7 @@ export function Library({ sources }: { sources: Sources }) {
     const keep = () => {
       if (kept) return;
       kept = true;
-      remember({ scroll: { page: scrollY, panel: panel()?.scrollTop ?? 0 } });
+      remember({ scroll: { page: scrollY, panel: panel()?.scrollTop ?? 0 }, window: heights.current });
     };
     // Back from the back/forward cache: the next departure keeps the scroll again.
     const shown = () => (kept = false);
@@ -275,11 +280,9 @@ export function Library({ sources }: { sources: Sources }) {
         </div>
       ) : selecting ? (
         // Bulk select: the books the filter shows, in a grid whatever the mode, each a toggle.
-        <ul class="library-grid">
-          {found.books.map((book) => (
-            <Book key={book.work} book={book} picked={selected.includes(book.work)} onPick={() => pick(book.work)} />
-          ))}
-        </ul>
+        <BookGrid name="select" books={found.books} keep={bookWindow}>
+          {(book) => <Book key={book.work} book={book} picked={selected.includes(book.work)} onPick={() => pick(book.work)} />}
+        </BookGrid>
       ) : cards ? (
         <ul class="library-grid">
           {cards.map((each) => (
@@ -287,15 +290,13 @@ export function Library({ sources }: { sources: Sources }) {
           ))}
         </ul>
       ) : listed ? (
-        <LibraryList groups={listed.groups} />
+        <LibraryList groups={listed.groups} keep={bookWindow} />
       ) : mode === 'flow' ? (
         <LibraryCoverFlow books={found.books} moved={moved} onMove={setMoved} wide={wide} />
       ) : (
-        <ul class="library-grid">
-          {found.books.map((book) => (
-            <Book key={book.work} book={book} />
-          ))}
-        </ul>
+        <BookGrid name="grid" books={found.books} keep={bookWindow}>
+          {(book) => <Book key={book.work} book={book} />}
+        </BookGrid>
       )}
       {selecting && space && (
         <SelectionBar
@@ -539,6 +540,16 @@ const modeIcons: Record<Mode, ComponentChildren> = {
     </>
   ),
 };
+
+// Grid, and bulk select: the covers near the screen only (book-window.tsx).
+function BookGrid({ name, books, keep, children }: { name: string; books: LibraryBook[]; keep: WindowKeep; children: (book: LibraryBook) => ComponentChildren }) {
+  const { root, groups } = useBookWindow(name, [books], { rows: 8, guess: 240, ...keep });
+  return (
+    <div class="library-chunks" ref={root}>
+      <Chunks chunks={groups[0] ?? []} class="library-grid" item={children} />
+    </div>
+  );
+}
 
 // In bulk select (`onPick`), a toggle that picks the book instead of a link to it.
 function Book({ book, picked, onPick }: { book: LibraryBook; picked?: boolean; onPick?: () => void }) {
