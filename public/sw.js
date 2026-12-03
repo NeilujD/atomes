@@ -31,8 +31,10 @@ const SHELL = [
   '/icons/atomes-icon-staging-512.png',
 ];
 
-// Catalog answers and covers (`/api/catalog/...`), network first: offline, a
-// Book page still shows a book looked up before. Book data only, never Library
+// Catalog answers (`/api/catalog/...`), network first: offline, a Book page
+// still shows a book looked up before. Covers, cache first: a screen of covers
+// asks the network only for those this device does not keep yet. A cover that
+// changes under the same ISBN shows after the next sign-out. Book data only, never Library
 // data, but it tells which books were looked up: sign-out deletes this cache
 // (src/lib/auth/device-data.ts). Its own cache, so a new worker keeps it.
 // Check a book also keeps there, under the same paths, the Editions of the
@@ -76,6 +78,8 @@ self.addEventListener('fetch', (event) => {
     // query names the reader's books, and the shell stays after sign-out. A
     // page is the same for every query; its script reads the query.
     event.respondWith(networkFirst(event, CACHE, '/', new URL(url.pathname, self.location.origin).href));
+  } else if (isCover(url.pathname)) {
+    event.respondWith(cacheFirst(event, CATALOG_CACHE));
   } else if (url.pathname.startsWith('/api/catalog/')) {
     event.respondWith(networkFirst(event, CATALOG_CACHE));
   } else {
@@ -91,6 +95,20 @@ function isAdmin(pathname) {
 
 function isSearch(pathname) {
   return pathname === '/api/catalog/find' || pathname.startsWith('/api/catalog/find/');
+}
+
+function isCover(pathname) {
+  return /^\/api\/catalog\/editions\/[^/]+\/cover$/.test(pathname);
+}
+
+// Serves the kept response; else asks the network and keeps a good one.
+async function cacheFirst(event, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(event.request);
+  if (cached) return cached;
+  const response = await fetch(event.request);
+  if (response.ok) event.waitUntil(cache.put(event.request, response.clone()));
+  return response;
 }
 
 // Keeps the last good response under `key`; offline, serves it, else the `fallback` path.
