@@ -210,7 +210,7 @@ const answers = [
     lookupEditions,
     lookupVolumes,
   } from '../lib/catalog/client';
-  import { deviceCatalog } from '../lib/catalog/device';
+  import { onDevice } from '../lib/catalog/device';
   import { gotOn, quickAddCopy, saveCopy, typedDetails, type BookDetails, type Copy, type TypedFields } from '../lib/library/copy';
   import { editionWork, isSeries, readIsbn } from '../lib/library/ids';
   import { cameraProblem, loadReader, openCamera, watchBarcodes } from '../lib/scan/barcode';
@@ -276,7 +276,7 @@ const answers = [
   // The Space opens once; undefined when signed out.
   const own = openOwnSpace();
   // The Catalog data this device keeps for Shelf Check offline.
-  const device = deviceCatalog({});
+  const device = onDevice();
   // Lookups can answer out of order (offline ones too): only the latest shows.
   const startLookUp = latestOnly();
   // Where a lookup came from: after Add, the reader goes back there.

@@ -35,12 +35,35 @@ export async function lookupEdition(isbn: string): Promise<Lookup> {
   return { unavailable: true };
 }
 
-// The Catalog's Editions of these ISBNs; an ISBN it could not answer is left out.
+// The most ISBNs in one request (maxBatchIsbns in api.ts).
+export const editionsBatch = 500;
+
+// The Catalog's answer for at most `editionsBatch` ISBNs, in one request: the
+// Editions it found, and the ISBNs no source knows. An ISBN it cannot answer
+// for now is in neither. Rejects when the request fails.
+export async function askEditions(isbns: string[]): Promise<{ editions: Edition[]; notFound: string[] }> {
+  const response = await fetch('/api/catalog/editions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ isbns }),
+  });
+  if (!response.ok) throw new Error(`Catalog answered ${response.status}`);
+  const answer = (await response.json()) as { editions: Answered[]; notFound: string[] };
+  return { editions: answer.editions.map(withVolumes), notFound: answer.notFound };
+}
+
+// The ISBNs in groups of `editionsBatch`, each ISBN once.
+export function batches(isbns: string[]): string[][] {
+  const unique = [...new Set(isbns)];
+  return Array.from({ length: Math.ceil(unique.length / editionsBatch) }, (_, i) => unique.slice(i * editionsBatch, (i + 1) * editionsBatch));
+}
+
+// The Catalog's Editions of these ISBNs, one request per `editionsBatch`; an
+// ISBN it could not answer is left out. A screen that reads the Library asks
+// the Editions kept on this device first (device.ts).
 export async function lookupEditions(isbns: string[]): Promise<Map<string, Edition>> {
-  const answers = await Promise.all(
-    [...new Set(isbns)].map((isbn) => lookupEdition(isbn).catch(() => ({ unavailable: true }) as const)),
-  );
-  return new Map(answers.flatMap((answer) => ('found' in answer ? [[answer.found.isbn, answer.found] as const] : [])));
+  const answers = await Promise.all(batches(isbns).map((batch) => askEditions(batch).catch(() => ({ editions: [] }))));
+  return new Map(answers.flatMap(({ editions }) => editions.map((edition) => [edition.isbn, edition] as const)));
 }
 
 // The Volumes the Catalog knows in the Edition Line of `isbn` (its anchor
@@ -157,12 +180,4 @@ export async function findSeries(title: string): Promise<SeriesAnswer> {
   const response = await fetch(`/api/catalog/series?${new URLSearchParams({ title })}`);
   if (response.ok) return { found: ((await response.json()) as { series: SeriesFound[] }).series };
   return response.status === 401 ? { signedOut: true } : { failed: true };
-}
-
-// After a Series Correction, this device asks again for the Edition and its
-// Edition Line: the service worker keeps the new answers (network first),
-// for Shelf Check offline too (device.ts). The line it left is asked again
-// when a page shows it.
-export async function refreshCorrected(isbn: string): Promise<void> {
-  await Promise.all([fetch(editionPath(isbn)), fetch(volumesPath(isbn))]).catch(() => undefined);
 }

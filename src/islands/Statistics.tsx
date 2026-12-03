@@ -6,7 +6,7 @@
 // comes from src/lib/library/stats.ts; this file only renders them.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
-import { lookupEditions } from '../lib/catalog/client';
+import { onDevice } from '../lib/catalog/device';
 import { monthNames, pageFormat, pageLanguage, t } from '../lib/i18n/i18n';
 import { dayOf } from '../lib/library/day';
 import { labelsAtoZ, type Label } from '../lib/library/label';
@@ -26,7 +26,7 @@ export type Sources = ListingSources;
 
 const live: Sources = {
   open: async () => (await openOwnSpace())?.space,
-  editions: lookupEditions,
+  editions: (isbns, updated) => onDevice().editions(isbns, updated),
 };
 
 export default function StatisticsIsland() {
