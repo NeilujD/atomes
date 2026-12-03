@@ -4,6 +4,7 @@ import { t } from '../lib/i18n/i18n';
 import { volumeLine, type LibraryBook } from '../lib/library/browse';
 import { otherLetters, type Listed } from '../lib/library/letters';
 import { bookHref } from '../lib/library/model';
+import { Chunks, useBookWindow, type WindowKeep } from './book-window';
 import { Cover } from './Cover';
 import { NotOwnedChip } from './NotOwnedChip';
 
@@ -38,19 +39,17 @@ function jump(from: HTMLElement, target: string) {
   group.focus({ preventScroll: true });
 }
 
-export function LibraryList({ groups }: Pick<Listed, 'groups'>) {
+// The rows near the screen only (book-window.tsx); every letter stays, so the index finds it.
+export function LibraryList({ groups, keep }: Pick<Listed, 'groups'> & { keep: WindowKeep }) {
+  const { root, groups: chunked } = useBookWindow('list', groups.map(({ books }) => books), { rows: 24, guess: 60, ...keep });
   return (
-    <div class="library-list">
-      {groups.map(({ letter, target, books }) => (
+    <div class="library-list" ref={root}>
+      {groups.map(({ letter, target }, at) => (
         <section key={target} id={target} class="library-group" aria-labelledby={`${target}-title`} tabIndex={-1}>
           <h2 id={`${target}-title`} class="library-letter small-heading" aria-label={spoken(letter)}>
             {letter ?? t('library.sort.added')}
           </h2>
-          <ul>
-            {books.map((book) => (
-              <Row key={book.work} book={book} />
-            ))}
-          </ul>
+          <Chunks chunks={chunked[at] ?? []} item={(book) => <Row key={book.work} book={book} />} />
         </section>
       ))}
     </div>
