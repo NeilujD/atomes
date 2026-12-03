@@ -85,6 +85,11 @@ export interface Space {
   // With no network, or while the store fails: the local copy, marked stale, if
   // this device has one.
   list(collection: string): Promise<Listing>;
+  // The same store, read from this device only: its `list` gives the local
+  // copy with the waiting writes in it, marked stale, with no network and no
+  // wait for a list or a write in progress; it throws when this device has no
+  // copy. A screen shows it first, then the answer of `list` (ADR 0002).
+  onDevice(): Space;
   // Sends the waiting writes, oldest first. Stops at the first network failure.
   sendWaiting(): Promise<void>;
   // The writes not sent: waiting ones and refused ones, oldest first.
@@ -187,12 +192,14 @@ export function openQueuedStore(
     return (await localCopy.readSync(syncKey)) ? [] : undefined;
   }
 
+  // The waiting writes of the collection.
+  async function waitingIn(collection: string): Promise<PendingWrite[]> {
+    return (await localCopy.readQueue(queueKey)).filter((pending) => pending.collection === collection && pending.refused === undefined);
+  }
+
   // The copy with the waiting writes of the collection laid over it, as a listing shows it.
-  async function withWaiting(collection: string, copy: SpaceRecord[]): Promise<SpaceRecord[]> {
-    const waiting = (await localCopy.readQueue(queueKey)).filter(
-      (pending) => pending.collection === collection && pending.refused === undefined,
-    );
-    return withWrites(copy, waiting).map(({ rkey, value }) => ({ rkey, value }));
+  async function withWaiting(collection: string, copy: SpaceRecord[], waiting?: PendingWrite[]): Promise<SpaceRecord[]> {
+    return withWrites(copy, waiting ?? (await waitingIn(collection))).map(({ rkey, value }) => ({ rkey, value }));
   }
 
   async function write(change: PendingWrite): Promise<WriteState> {
@@ -243,6 +250,9 @@ export function openQueuedStore(
           if (error instanceof StaleError) stale = true;
           else refused = error.message;
         }
+        // Into the copy before out of the queue, so that a read from the device
+        // (listOnDevice) finds the write in one of them.
+        if (!stale && refused === undefined) await keepInCopy(next, rev);
         // Read again: a sign-out in another tab may have cleared the queue during the send.
         const queue = await localCopy.readQueue(queueKey);
         const sent = (pending: PendingWrite) => JSON.stringify(pending) === JSON.stringify(next);
@@ -256,8 +266,6 @@ export function openQueuedStore(
           staleKeys.add(recordKey(next));
           const seen = (await localCopy.read(copyKey(next.collection)))?.find(({ rkey }) => rkey === next.rkey);
           onStale({ collection: next.collection, rkey: next.rkey, value: next.record ?? seen?.value });
-        } else if (refused === undefined) {
-          await keepInCopy(next, rev);
         }
       }
     });
@@ -306,15 +314,27 @@ export function openQueuedStore(
     });
   }
 
-  return {
+  // Not in turn, so it does not wait for the network. The queue is read before
+  // the copy: a write sent between the two reads is then in one of them, as
+  // sendWaiting keeps it in the copy before it takes it out of the queue.
+  async function listOnDevice(collection: string): Promise<Listing> {
+    const waiting = await waitingIn(collection);
+    const copy = await storeCopy(collection);
+    if (!copy) throw new Error('No copy of the Library on this device');
+    return { records: await withWaiting(collection, copy, waiting), stale: true };
+  }
+
+  const space: Space = {
     ensure: () => remote.ensure(),
     put: (collection, rkey, value) => write({ collection, rkey, record: { $type: collection, ...value } }),
     delete: (collection, rkey) => write({ collection, rkey }),
     get: (collection, rkey) => remote.get(collection, rkey),
     list,
+    onDevice: () => ({ ...space, list: listOnDevice }),
     sendWaiting,
     pending: () => localCopy.readQueue(queueKey),
   };
+  return space;
 }
 
 // The records of one collection with these writes of the same collection applied
