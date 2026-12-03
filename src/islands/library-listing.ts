@@ -1,7 +1,8 @@
 // The reading of the Library that the Home and Library screens share: the
 // reader's records (and their Labels, for the Library), with the Catalog
 // Editions of their books. A fresh listing (src/lib/space/fresh-listing.ts)
-// shows the copy on this device first, then the store's answer.
+// shows the copy on this device and the device Editions first, with no wait
+// for the network, then the store's answer when it differs.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Edition } from '../lib/catalog/catalog';
 import { reportNetwork, reportWaiting } from '../lib/connection';
@@ -62,21 +63,30 @@ export function useLibraryListing(sources: ListingSources, { labels = false }: {
       // No session: the gate (AppShell) is sending the visitor to the sign-in screen.
       if (!own) return;
       space.current = own;
+      // `from` reads the store, or with `own.onDevice()` only the copy on this device.
+      const read = async (from: Space, onDevice: boolean) => {
+        const [records, listed] = await Promise.all([loadLibrary(from), labels ? listLabels(from) : { records: [], stale: false }]);
+        await askCatalog(records.library);
+        return { library: records.library, labels: listed.records, stale: records.stale || listed.stale, onDevice, waiting: await waitingCount(own) };
+      };
+      // What the screen shows, to draw it again only when the store's answer differs.
+      let drawn: string | undefined;
       listing.current = freshListing(
-        async () => {
-          const [records, listed] = await Promise.all([loadLibrary(own), labels ? listLabels(own) : { records: [], stale: false }]);
-          await askCatalog(records.library);
-          return { library: records.library, labels: listed.records, stale: records.stale || listed.stale, waiting: await waitingCount(own) };
-        },
+        () => read(own, false),
         (fresh) => {
           // Stale: the store did not answer, so this is the copy on this device.
-          reportNetwork(!fresh.stale);
+          // The copy shown before the store answers says nothing of the network.
+          if (!fresh.onDevice) reportNetwork(!fresh.stale);
           reportWaiting(fresh.waiting);
           loaded.current = true;
           setMessage(undefined);
+          const next = JSON.stringify([fresh.library, fresh.labels]);
+          if (next === drawn) return;
+          drawn = next;
           setRead({ library: fresh.library, labels: fresh.labels });
         },
         fail,
+        { early: () => read(own.onDevice(), true) },
       );
       await listing.current.refresh();
     }
@@ -99,6 +109,8 @@ export function useLibraryListing(sources: ListingSources, { labels = false }: {
 
   const refresh = async (moved: Edition[] = []) => {
     for (const edition of moved) editions.current.set(edition.isbn, edition);
+    // The records may not change, but the moved Editions show.
+    if (moved.length > 0) setRead((shown) => shown && { ...shown });
     await listing.current?.refresh();
   };
 

@@ -19,6 +19,7 @@ export function memorySpace(state: WriteState = 'sent') {
     get: (collection, rkey) => Promise.resolve(of(collection).get(rkey)),
     list: (collection) =>
       Promise.resolve({ records: [...of(collection)].map(([rkey, value]) => ({ rkey, value })), stale: false }),
+    onDevice: () => space,
     sendWaiting: () => Promise.resolve(),
     pending: () => Promise.resolve([]),
   };
