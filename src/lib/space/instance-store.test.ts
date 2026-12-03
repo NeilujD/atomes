@@ -154,6 +154,62 @@ describe('the instance store', () => {
     });
   });
 
+  // What a screen shows before the store answers (ADR 0002).
+  describe('read from the device', () => {
+    test('gives the copy with the waiting writes in it, marked stale, and calls nothing', async () => {
+      const remote = server();
+      const copy = memoryLocalCopy();
+      const store = openInstanceStore(remote.handler, owner, copy);
+      await store.put(collection, newRecordKey(), { text: 'one' });
+      await store.list(collection);
+      remote.network.online = false;
+      await store.put(collection, newRecordKey(), { text: 'waiting' });
+      remote.network.online = true;
+      const calls = remote.calls.length;
+
+      const listing = await openInstanceStore(remote.handler, owner, copy).onDevice().list(collection);
+
+      expect(listing.stale).toBe(true);
+      expect(textsOf(listing.records)).toEqual(['waiting', 'one']);
+      expect(remote.calls).toHaveLength(calls);
+    });
+
+    test('fails when this device has no copy yet', async () => {
+      await expect(openInstanceStore(server().handler, owner, memoryLocalCopy()).onDevice().list(collection)).rejects.toThrow();
+    });
+
+    test('a write being sent is never missing from it', async () => {
+      const remote = server();
+      const kept = memoryLocalCopy();
+      const store = openInstanceStore(remote.handler, owner, kept);
+      await store.list(collection);
+      const rkey = newRecordKey();
+      // After each change the send makes to the device, read from the device.
+      const seen: string[][] = [];
+      const look = async () => {
+        seen.push((await store.onDevice().list(collection)).records.map((record) => record.rkey));
+      };
+      const copy: typeof kept = {
+        ...kept,
+        write: async (key, records) => {
+          await kept.write(key, records);
+          await look();
+        },
+        writeQueue: async (key, writes) => {
+          await kept.writeQueue(key, writes);
+          await look();
+        },
+      };
+      const sending = openInstanceStore(remote.handler, owner, copy);
+      await sending.list(collection);
+      seen.length = 0;
+
+      expect(await sending.put(collection, rkey, { text: 'one' })).toBe('sent');
+      expect(seen.length).toBeGreaterThan(1);
+      expect(seen.every((rkeys) => rkeys.includes(rkey))).toBe(true);
+    });
+  });
+
   test('delete removes the record from the server, the listing and the local copy', async () => {
     const remote = server();
     const copy = memoryLocalCopy();
