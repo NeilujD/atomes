@@ -3,7 +3,7 @@
 // renders them.
 import { compareText, type Language } from '../i18n/i18n';
 import type { LibraryBook } from './browse';
-import type { Editions, Library } from './model';
+import { readingStatusOf, type Editions, type Library } from './model';
 import { statistics } from './stats';
 
 // Owned-Unread (glossary): a Copy (`owned`, by ownsWork) and the Reading Status unread. The last added first.
@@ -19,7 +19,7 @@ export function ownedUnread(books: LibraryBook[], language: Language): LibraryBo
 export function readingNow(books: LibraryBook[], library: Library, language: Language): LibraryBook[] {
   const compare = compareText(language);
   const startedAt = (book: LibraryBook) => {
-    const value = library.readingStatuses.find(({ rkey }) => rkey === book.work)?.value;
+    const value = readingStatusOf(book.work, library);
     return value?.startedAt ?? value?.updatedAt ?? '';
   };
   return books.filter((book) => book.status === 'reading').sort((a, b) => startedAt(b).localeCompare(startedAt(a)) || compare(a.title, b.title));
