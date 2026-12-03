@@ -84,6 +84,12 @@ describe('Book page', () => {
     expect(page?.copies.map(({ acquiredAt }) => acquiredAt)).toEqual(['2026-11-18T00:00:00.000Z', undefined]);
   });
 
+  test('a Copy that lists its Work twice is one Copy', () => {
+    const page = bookPage(work, library({ copies: [copy('3m2a', { works: [work, work] })] }), catalog);
+
+    expect(page?.copies.map(({ rkey }) => rkey)).toEqual(['3m2a']);
+  });
+
   test('a status this app does not know counts as no record: unread', () => {
     const page = bookPage(work, library({ copies: [copy('3m2a')], readingStatuses: [status('lent' as Status)] }), catalog);
 

@@ -9,7 +9,7 @@ import { allBooks, browse, libraryBooks, type LibraryBook } from './browse';
 import { dayOf } from './day';
 import type { Label } from './label';
 import type { Loan } from './loan';
-import { workEdition, type Editions, type Library } from './model';
+import { readingStatusOf, workEdition, type Editions, type Library } from './model';
 import { statuses, type Status } from './reading-status';
 import type { Saved } from './records';
 
@@ -114,6 +114,7 @@ export function statistics({ library, editions, labels, query, today, language }
   const works = new Set(books.map(({ work }) => work));
   // A Copy is in when one of its Works is.
   const copies = library.copies.filter(({ value }) => value.works.some((work) => works.has(work)));
+  const copyKeys = new Set(copies.map(({ rkey }) => rkey));
   const reads = readsOf(books, library);
   const finishDays = reads.map(({ finishedAt }) => finishedAt);
   const acquiredDays = copies.map(({ value }) => value.acquiredAt);
@@ -152,7 +153,7 @@ export function statistics({ library, editions, labels, query, today, language }
       language,
     ),
     loans: loanNumbers(
-      library.loans.flatMap(({ value }) => (copies.some(({ rkey }) => rkey === value.copy) ? [value] : [])),
+      library.loans.flatMap(({ value }) => (copyKeys.has(value.copy) ? [value] : [])),
       inPeriod,
     ),
     pagesRead: pagesRead(
@@ -172,9 +173,10 @@ export function statistics({ library, editions, labels, query, today, language }
 // omnibus shows once, under its first Work.
 function addedCopies(copies: Library['copies'], books: LibraryBook[], inPeriod: (stored: string | undefined) => boolean, language: Language): AddedCopy[] {
   const compare = compareText(language);
+  const byWork = new Map(books.map((book) => [book.work, book]));
   return copies
     .flatMap(({ value: { works, acquiredAt } }) => {
-      const book = books.find(({ work }) => work === works[0]);
+      const book = byWork.get(works[0]);
       return acquiredAt !== undefined && inPeriod(acquiredAt) && book ? [{ work: book.work, title: book.title, volume: book.volume, day: acquiredAt }] : [];
     })
     .sort((a, b) => b.day.localeCompare(a.day) || compare(a.title, b.title));
@@ -227,7 +229,7 @@ function loanNumbers(loans: Loan[], inPeriod: (day: string) => boolean): Statist
 // a Work marked back to another status (a bulk mark keeps it) counts nowhere.
 function readsOf(books: LibraryBook[], library: Library): { book: LibraryBook; finishedAt: string | undefined }[] {
   return books.flatMap((book) =>
-    book.status === 'read' ? [{ book, finishedAt: library.readingStatuses.find(({ rkey }) => rkey === book.work)?.value.finishedAt }] : [],
+    book.status === 'read' ? [{ book, finishedAt: readingStatusOf(book.work, library)?.finishedAt }] : [],
   );
 }
 
