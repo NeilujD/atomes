@@ -9,15 +9,25 @@ import { dragFlow, expect, quickAdd, test } from './test';
 // the navigation stops is an unhandled rejection in WebKit.
 const islandsLoaded = (page: Page) => expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
+// While the page transition (src/lib/page-transition.ts) runs, its layer takes
+// the taps: Playwright then scrolls the page to try the tap elsewhere, and a
+// drag moves nothing. The Library can show its books before the transition ends.
+const transitionDone = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.getAnimations().some((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition'))))
+    .toBe(false);
+
 // Opens a Book from the Library, then goes back one way or the other.
 async function toBookAndBack(page: Page, book: Locator, back: 'arrow' | 'browser') {
   await book.click();
   await expect(page).toHaveURL(/\/book\?work=/);
   await expect(page.getByRole('heading', { name: 'Reading Status' })).toBeVisible();
   await islandsLoaded(page);
+  await transitionDone(page);
   if (back === 'arrow') await page.getByRole('link', { name: 'Back' }).click();
   else await page.goBack();
   await expect(page).toHaveURL(/\/library$/);
+  await transitionDone(page);
 }
 
 test('back from a Book, the Library keeps its search, filter, scroll and Cover flow position', async ({ page, signIn }) => {
