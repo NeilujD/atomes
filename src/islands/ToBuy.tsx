@@ -6,7 +6,8 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { openOwnSpace } from '../lib/auth/server-client';
 import type { Edition } from '../lib/catalog/catalog';
-import { lookupEditions, lookupVolumes } from '../lib/catalog/client';
+import { lookupVolumes } from '../lib/catalog/client';
+import { onDevice } from '../lib/catalog/device';
 import { reportNetwork, reportWaiting } from '../lib/connection';
 import { pageLanguage, t } from '../lib/i18n/i18n';
 import { saveCopy } from '../lib/library/copy';
@@ -31,7 +32,7 @@ export interface Sources extends CatalogAsk {
 const live: Sources = {
   open: async () => (await openOwnSpace())?.space,
   volumes: async (isbn) => (await lookupVolumes(isbn))?.volumes,
-  editions: lookupEditions,
+  editions: (isbns) => onDevice().editions(isbns),
 };
 
 export default function ToBuyIsland() {
