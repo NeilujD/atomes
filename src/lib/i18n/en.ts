@@ -40,6 +40,9 @@ export const en = {
   'book.volume': (volume: number | string) => `Volume ${volume}`,
   // The Volumes of an Edition: one, or the range of an omnibus.
   'book.volumes': (volumes: number[]) => (volumes.length > 1 ? `Volumes ${volumes[0]}–${volumes.at(-1)}` : `Volume ${volumes[0]}`),
+  'book.volume-nav': 'Other Volumes in your Library',
+  'book.volume-previous': (volume: string) => `Previous: ${volume}`,
+  'book.volume-next': (volume: string) => `Next: ${volume}`,
   'status.unread': 'Not yet',
   'status.reading': 'Reading',
   'status.read': 'Read',
@@ -598,7 +601,6 @@ What this instance keeps: ${privacy}`,
   'series.mark-read': 'Mark read',
   'series.add-to-buy': 'Add to To Buy',
   'series.on-to-buy': 'On your To Buy list',
-  'series.open-book': 'Open',
   // A Volume from another edition (CORE-227), in the Volume sheet.
   'series.other-edition': 'Volume from another edition',
   'series.other-edition-add': 'I have it in another edition',

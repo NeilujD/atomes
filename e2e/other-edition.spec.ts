@@ -44,7 +44,7 @@ test('Dragon Ball: the Original Volume 8 counts as Volume 8 of the 1993 line, st
   await spine.click();
   const sheet = page.getByRole('dialog').filter({ hasText: 'Volume from another edition' });
   // The Original line holds the Editions the Catalog knows: in this run, Volume 8 only (2004).
-  await expect(sheet.getByText(/^Glénat · (?:2003–)?2004$/)).toBeVisible();
+  await expect(sheet.getByText(/^Volume from another edition · Glénat · (?:2003–)?2004$/)).toBeVisible();
 
   // "Do not count it": Volume 8 is missing again, and Undo is in the toast.
   await sheet.getByRole('button', { name: 'Do not count it' }).click();

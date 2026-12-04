@@ -18,3 +18,19 @@ test('on a 360 px phone in French, the Library is no wider than the screen', asy
   const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
   expect(width.page).toBe(width.screen);
 });
+
+test('on a 360 px phone, Series Onboarding with named Volumes is no wider than the screen', async ({ page, signIn }) => {
+  await signIn();
+  // Les chefs-d'oeuvre de Lovecraft (Ki-oon): each tile shows the book title, cut with an ellipsis.
+  await quickAdd(page, '9791032708248');
+  // Volume 7: Onboarding asks first about the Volumes before it.
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.locator('[data-tiles].named')).toBeVisible();
+  // The recorded titles fit; a long one, as on production, must not widen the page.
+  await page.locator('[data-tiles] .tile-title').first().evaluate((title) => {
+    title.textContent = 'Une jeunesse au Moyen-Orient, 1984-1985 : la suite de l’histoire, tome deux';
+  });
+
+  const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
+  expect(width.page).toBe(width.screen);
+});
