@@ -858,10 +858,12 @@ const steppers = [
   /*
    * A Series of stories (CORE-205): one tile per row, the number then the
    * book title, cut with an ellipsis. The read mark sits under the number.
+   * minmax(0, …): a long title never makes the column, and the page, wider
+   * than the screen.
    */
   .tiles.named,
   .tiles.named :global(.tile-grid) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tiles.named :global(.tile) {

@@ -629,59 +629,68 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
           // The body fills the sheet: a tap inside never reaches the dialog itself.
           <div class="series-sheet-body">
             {/* First, so the sheet opens with focus on Close, not on a save. */}
-            <button class="button button-quiet series-sheet-close" type="button" onClick={() => sheet.current?.close()}>
-              {t('common.close')}
+            <button class="series-sheet-close" type="button" aria-label={t('common.close')} title={t('common.close')} onClick={() => sheet.current?.close()}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
             </button>
-            <EditionCover class="series-sheet-cover" edition={spine.edition} series={seriesTitle} />
-            <div class="series-sheet-text">
-              <h2 class="series-sheet-title" id="series-sheet-title">
-                {spine.edition.volumeTitle ?? spine.edition.title}
-              </h2>
-              <p>{t('book.volume', spine.volume)}</p>
-              {fromOther && <p class="series-hint">{t('series.other-edition')}</p>}
-              <p class="series-hint">{lineOf(spine.edition)}</p>
-              <p class="series-hint">{t('series.state', spine.state)}</p>
-              {spine.state === 'read-not-owned' && onToBuy && <p class="series-hint">{t('series.on-to-buy')}</p>}
-              <div class="series-actions">
-                {spine.state === 'read-not-owned' && !onToBuy && (
-                  <button class="button button-main" type="button" disabled={saving} aria-busy={saving ? 'true' : undefined} onClick={() => addToBuy(spine)}>
-                    {t('series.add-to-buy')}
-                  </button>
-                )}
-                {spine.state === 'not-owned' && (
-                  <button class="button button-main" type="button" disabled={saving} aria-busy={saving ? 'true' : undefined} onClick={() => buy(spine)}>
-                    {t('tobuy.bought')}
-                  </button>
-                )}
-                {spine.state !== 'read' && spine.state !== 'read-not-owned' && (
-                  <button class="button" type="button" disabled={saving} onClick={() => markRead(spine)}>
-                    {t('series.mark-read')}
-                  </button>
-                )}
-                {follow && notOwned && choosing?.volume !== spine.volume && (
-                  <button class="button" type="button" disabled={saving} onClick={() => void findOtherEditions(spine.volume, follow, volumes)}>
+            {/* The book: one tap opens its Book page. */}
+            <a class="series-sheet-book" href={bookHref(spine.edition.work.id)}>
+              <EditionCover class="series-sheet-cover" edition={spine.edition} series={seriesTitle} />
+              <span class="series-sheet-text">
+                <h2 class="series-sheet-title" id="series-sheet-title">
+                  {spine.edition.volumeTitle ?? spine.edition.title}
+                </h2>
+                <span class="series-hint">
+                  <span>{t('book.volume', spine.volume)}</span> · <span>{t('series.state', spine.state)}</span>
+                </span>
+                {fromOther && <span class="series-hint">{`${t('series.other-edition')} · ${lineOf(spine.edition)}`}</span>}
+                {spine.state === 'read-not-owned' && onToBuy && <span class="series-hint">{t('series.on-to-buy')}</span>}
+              </span>
+              <svg class="series-sheet-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </a>
+            <div class="series-sheet-actions">
+              {spine.state === 'read-not-owned' && !onToBuy && (
+                <button class="button button-main" type="button" disabled={saving} aria-busy={saving ? 'true' : undefined} onClick={() => addToBuy(spine)}>
+                  {t('series.add-to-buy')}
+                </button>
+              )}
+              {spine.state === 'not-owned' && (
+                <button class="button button-main" type="button" disabled={saving} aria-busy={saving ? 'true' : undefined} onClick={() => buy(spine)}>
+                  {t('tobuy.bought')}
+                </button>
+              )}
+              {spine.state !== 'read' && spine.state !== 'read-not-owned' && (
+                <button class="button" type="button" disabled={saving} onClick={() => markRead(spine)}>
+                  {t('series.mark-read')}
+                </button>
+              )}
+            </div>
+            {follow && ((notOwned && choosing?.volume !== spine.volume) || counted) && (
+              <div class="series-sheet-more">
+                {notOwned && choosing?.volume !== spine.volume && (
+                  <button class="button button-quiet" type="button" disabled={saving} onClick={() => void findOtherEditions(spine.volume, follow, volumes)}>
                     {t('series.other-edition-add')}
                   </button>
                 )}
-                {follow && counted && (
-                  <button class="button" type="button" disabled={saving} onClick={() => uncount(spine.edition.isbn, follow, spine.volume)}>
+                {counted && (
+                  <button class="button button-quiet" type="button" disabled={saving} onClick={() => uncount(spine.edition.isbn, follow, spine.volume)}>
                     {t('series.uncount')}
                   </button>
                 )}
-                <a class="button button-quiet" href={bookHref(spine.edition.work.id)}>
-                  {t('series.open-book')}
-                </a>
               </div>
-              {follow && notOwned && choosing?.volume === spine.volume && (
-                <OtherEditionChoices
-                  volume={spine.volume}
-                  found={choosing.found}
-                  lineOf={lineOf}
-                  saving={saving}
-                  onPick={(edition) => count(edition, follow, spine.volume)}
-                />
-              )}
-            </div>
+            )}
+            {follow && notOwned && choosing?.volume === spine.volume && (
+              <OtherEditionChoices
+                volume={spine.volume}
+                found={choosing.found}
+                lineOf={lineOf}
+                saving={saving}
+                onPick={(edition) => count(edition, follow, spine.volume)}
+              />
+            )}
           </div>
         )}
       </dialog>
