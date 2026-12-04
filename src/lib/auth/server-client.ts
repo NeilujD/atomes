@@ -46,9 +46,13 @@ export function serverAuthClient(deps: ServerClientDeps): AuthClient {
   return {
     async init() {
       let response: Response;
+      let answer: Account | undefined;
       const timeout = AbortSignal.timeout(sessionTimeoutMs);
       try {
         response = await deps.fetch('/api/session', { cache: 'no-store', credentials: 'same-origin', signal: timeout });
+        // The body too: WebKit cuts the answer of a page that leaves, and the
+        // status can have come by then. That is the network failing, as below.
+        if (response.ok) answer = (await response.json()) as Account;
       } catch (caught) {
         // A server that does not answer is out of reach, as with no network.
         // Read the signal, not the error: WebKit rejects with AbortError, not TimeoutError.
@@ -63,8 +67,8 @@ export function serverAuthClient(deps: ServerClientDeps): AuthClient {
         deps.storage.removeItem(accountKey);
         return undefined;
       }
-      if (!response.ok) throw new Error(`HTTP ${response.status} for /api/session`);
-      const { id, handle, email, atproto, admin } = (await response.json()) as Account;
+      if (!answer) throw new Error(`HTTP ${response.status} for /api/session`);
+      const { id, handle, email, atproto, admin } = answer;
       const account: Account = { id, handle, email, atproto, admin };
       // First answer with an Account on a device of before Accounts: the local
       // copy, the write queue and the sync state move from the DID key, once,
