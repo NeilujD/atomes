@@ -148,7 +148,11 @@ describe('Move to Series (bulk select)', () => {
       },
       uncorrect: () => Promise.reject(new Error('not asked')),
     };
-    render(<SeriesCorrection editions={editions} button="Move to Series" onCorrected={(next) => (result.found = next)} sources={sources} />);
+    render(<SeriesCorrection editions={editions} button={(open) => (
+          <button type="button" onClick={open}>
+            Move to Series
+          </button>
+        )} onCorrected={(next) => (result.found = next)} sources={sources} />);
     return { corrections, result };
   }
 

@@ -133,6 +133,13 @@
   }
 }
 
+/* Far off the screen (src/lib/glow.ts): nothing moves, nothing is drawn, no layer is kept. */
+[data-glow-away] :is(.glow-blob, .glow-halo, .glow-ring) {
+  visibility: hidden;
+  animation-play-state: paused;
+  will-change: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .glow-ring {
     display: none;

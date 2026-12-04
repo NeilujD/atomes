@@ -224,6 +224,7 @@ const tabCurrent = (key: Section) => ariaCurrent(key) ?? (key === 'settings' && 
   import { gateScreen, signOutHere } from '../lib/auth/server-client';
   import { startBackArrow } from '../lib/back';
   import { startConnectionStatus } from '../lib/connection';
+  import { stopGlowsAway } from '../lib/glow';
   import { toast } from '../lib/toast';
 
   // Every screen but the sign-in screen and the privacy notice needs a
@@ -245,6 +246,7 @@ const tabCurrent = (key: Section) => ariaCurrent(key) ?? (key === 'settings' && 
 
   startConnectionStatus();
   startBackArrow();
+  stopGlowsAway();
 
   // Keep the theme-color metas right, follow the system while open, and follow
   // a change of Appearance or contrast made in Settings in another tab.

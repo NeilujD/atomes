@@ -13,17 +13,43 @@ const spoken = (letter: string | null) => (letter === otherLetters ? t('library.
 
 // The A to Z index, in the toolbar: a row of letters on desktop, a rail on the
 // right edge on the phone. Only the letters with books, and only in a long List.
+// A finger that slides along it jumps to each letter it passes, as in a
+// contacts app; a tap, a click or the keyboard jumps to one.
 export function LetterIndex({ index }: Pick<Listed, 'index'>) {
   if (index.length === 0) return null;
   return (
-    <nav class="library-index" aria-label={t('library.index')}>
+    <nav class="library-index" aria-label={t('library.index')} onPointerDown={startScrub} onPointerMove={scrub}>
       {index.map(({ letter, target }) => (
-        <button key={letter} type="button" aria-label={spoken(letter)} onClick={(event) => jump(event.currentTarget, target)}>
+        <button key={letter} type="button" data-target={target} aria-label={spoken(letter)} onClick={(event) => jump(event.currentTarget, target)}>
           {letter}
         </button>
       ))}
     </nav>
   );
+}
+
+// The index holds the pointer until it lifts, so the slide goes on when the
+// finger leaves the narrow rail, and the click at the end goes to the index,
+// not back to the letter the slide started on.
+function startScrub(event: PointerEvent) {
+  if (event.button !== 0) return;
+  const index = event.currentTarget as HTMLElement;
+  index.setPointerCapture(event.pointerId);
+  delete index.dataset.at;
+  scrub(event);
+}
+
+// The letter under the pointer, read inside the index so a finger beside the
+// rail still counts; each new one jumps.
+function scrub(event: PointerEvent) {
+  const index = event.currentTarget as HTMLElement;
+  if (!index.hasPointerCapture(event.pointerId)) return;
+  const box = index.getBoundingClientRect();
+  const inside = (at: number, from: number, to: number) => Math.min(Math.max(at, from + 1), to - 1);
+  const letter = document.elementFromPoint(inside(event.clientX, box.left, box.right), inside(event.clientY, box.top, box.bottom))?.closest<HTMLElement>('button[data-target]');
+  if (!letter || !index.contains(letter) || index.dataset.at === letter.dataset.target) return;
+  index.dataset.at = letter.dataset.target;
+  jump(letter, letter.dataset.target!);
 }
 
 // Shows the group of a letter and moves the focus there, so the next Tab is
