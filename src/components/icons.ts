@@ -8,6 +8,8 @@ import Bug from '@lucide/astro/icons/bug';
 import ChartColumn from '@lucide/astro/icons/chart-column';
 import Check from '@lucide/astro/icons/check';
 import ChevronDown from '@lucide/astro/icons/chevron-down';
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
 import CircleExclamationPoint from '@lucide/astro/icons/circle-exclamation-point';
 import ClipboardPaste from '@lucide/astro/icons/clipboard-paste';
 import CodeXml from '@lucide/astro/icons/code-xml';
@@ -56,6 +58,8 @@ export const icons = {
   'chart-column': ChartColumn,
   check: Check,
   'chevron-down': ChevronDown,
+  'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight,
   'circle-exclamation-point': CircleExclamationPoint,
   'clipboard-paste': ClipboardPaste,
   'code-xml': CodeXml,

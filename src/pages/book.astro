@@ -79,6 +79,17 @@ const choices = [
           <div class="line series-line" data-series-line>
             <span data-series></span><span data-series-correction></span>
           </div>
+          <!-- The Volumes before and after this one in the Library (seriesNeighbours, src/lib/library/series.ts). -->
+          <nav class="volume-nav" aria-label={t('book.volume-nav')} data-volume-nav hidden>
+            <a class="volume-step" href="/library" data-volume-step="previous" hidden>
+              <Icon name="chevron-left" />
+              <span data-volume-step-label></span>
+            </a>
+            <a class="volume-step volume-step-next" href="/library" data-volume-step="next" hidden>
+              <span data-volume-step-label></span>
+              <Icon name="chevron-right" />
+            </a>
+          </nav>
         </div>
 
         <section class="group card" aria-labelledby="status-title">
@@ -210,7 +221,7 @@ const choices = [
   import { openOwnSpace } from '../lib/auth/server-client';
   import type { Edition } from '../lib/catalog/catalog';
   import { lookupEditions } from '../lib/catalog/client';
-  import { refreshCorrected } from '../lib/catalog/device';
+  import { onDevice, refreshCorrected } from '../lib/catalog/device';
   import { showCover } from '../lib/cover';
   import { isEditionWork, isWorkId } from '../lib/library/ids';
   import { reportNetwork, reportWaiting } from '../lib/connection';
@@ -220,11 +231,11 @@ const choices = [
   import { pageLanguage, t } from '../lib/i18n/i18n';
   import { loadLibrary, savedText, sendWhenOnline, waitingCount, worstState } from '../lib/library/library';
   import { saveLoan } from '../lib/library/loan';
-  import { bookIsbns, bookPage, dayCorrection, lend, returnLoans, statusChange, type BookPage, type Library } from '../lib/library/model';
+  import { bookHref, bookIsbns, bookPage, dayCorrection, lend, returnLoans, statusChange, type BookPage, type Library } from '../lib/library/model';
   import { followOnRead } from '../lib/library/onboarding';
   import { removeCopy, type Removed } from '../lib/library/remove-copy';
   import { saveReadingStatus, statuses, type ReadingStatus } from '../lib/library/reading-status';
-  import { seriesHref, suggestsDrop } from '../lib/library/series';
+  import { seriesHref, seriesNeighbours, suggestsDrop } from '../lib/library/series';
   import { isNetworkFailure } from '../lib/network';
   import { freshListing } from '../lib/space/fresh-listing';
   import { spaceErrorMessage, type Space, type WriteState } from '../lib/space/queued-store';
@@ -346,6 +357,7 @@ const choices = [
     ].filter(Boolean);
     seriesLine.replaceChildren(...parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part])), ...(known && parts.length ? [' · '] : []));
     article.querySelector<HTMLElement>('[data-series-line]')!.hidden = !known && parts.length === 0;
+    showNeighbours();
     renderIsland(
       known
         ? h(SeriesCorrection, {
@@ -385,6 +397,45 @@ const choices = [
     const addCopy = article.querySelector<HTMLAnchorElement>('[data-add-copy]')!;
     addCopy.href = `/check?isbn=${page.isbn}`;
     addCopy.querySelector('[data-add-copy-label]')!.textContent = t(page.copies.length > 0 ? 'book.add-copy' : 'book.add-first-copy');
+  }
+
+  // Previous and Next in the Series, among the books of the Library. They
+  // replace this page in the history: the back arrow still goes back to the
+  // screen the reader came from, not through each Volume.
+  const volumeNav = article.querySelector<HTMLElement>('[data-volume-nav]')!;
+  function showNeighbours() {
+    const near = seriesNeighbours(work, library, editions);
+    for (const step of volumeNav.querySelectorAll<HTMLAnchorElement>('[data-volume-step]')) {
+      const which = step.dataset.volumeStep as 'previous' | 'next';
+      const book = near[which];
+      step.hidden = !book;
+      if (!book) continue;
+      const label = t('book.volumes', book.volumes);
+      step.href = bookHref(book.work);
+      step.querySelector('[data-volume-step-label]')!.textContent = label;
+      step.setAttribute('aria-label', t(`book.volume-${which}`, label));
+    }
+    volumeNav.hidden = !near.previous && !near.next;
+  }
+  volumeNav.addEventListener('click', (event) => {
+    const step = (event.target as Element).closest<HTMLAnchorElement>('[data-volume-step]');
+    if (!step || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    location.replace(step.href);
+  });
+
+  // The Editions of the other books of the Library, from this device first
+  // (src/lib/catalog/device.ts): only Previous and Next need them, so the
+  // book shows without waiting.
+  async function askLibraryEditions() {
+    if (!page?.series) return;
+    const isbns = [...library.copies.map(({ value }) => value.isbn), ...library.readingStatuses.map(({ value }) => value.isbn)].filter((isbn) => !editions.has(isbn));
+    if (isbns.length === 0) return;
+    const keep = (found: Map<string, Edition>) => {
+      for (const [isbn, edition] of found) editions.set(isbn, edition);
+      showNeighbours();
+    };
+    keep(await onDevice().editions([...new Set(isbns)], keep));
   }
 
   // The Catalog gives the Edition a Series Correction made or deleted: this
@@ -646,6 +697,7 @@ const choices = [
         reportWaiting(loaded.waiting);
         library = loaded.library;
         render();
+        askLibraryEditions().catch(() => undefined);
       },
       fail,
     );
@@ -860,6 +912,43 @@ const choices = [
     position: relative;
     z-index: 1;
   }
+
+  /* Previous and Next in the Series: two quiet chips, Previous at the start, Next at the end. */
+  .volume-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+
+  .volume-nav[hidden] {
+    display: none;
+  }
+
+  .volume-step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--target-min);
+    padding: var(--space-4) var(--space-12) var(--space-4) var(--space-8);
+    border-radius: var(--radius-pill);
+    background: var(--fill-chip);
+    color: var(--ink);
+    font-size: var(--type-chip);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .volume-step[hidden] {
+    display: none;
+  }
+
+  .volume-step-next {
+    margin-inline-start: auto;
+    padding: var(--space-4) var(--space-8) var(--space-4) var(--space-12);
+  }
+
 
   .strong {
     font-weight: 600;

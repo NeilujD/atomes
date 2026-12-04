@@ -25,6 +25,7 @@ import {
   suggestsDrop,
   switchLine,
   uncountOtherEdition,
+  seriesNeighbours,
 } from './series';
 
 const blacksad = { id: 'wd:Q1000001', title: 'Blacksad', sameAs: [] };
@@ -667,5 +668,40 @@ describe('"I have it in another edition" in the Volume sheet', () => {
 
     expect(otherEditionChoices(3, lineA, follow(), each, known)).toEqual([lineB[2]]);
     expect(otherEditionChoices(5, lineA, follow(), each, known)).toEqual([]);
+  });
+});
+
+describe('The Volumes before and after a book, in the Library (Book page)', () => {
+  const neighbours = (edition: Edition, chosen: Library, known = editions) => {
+    const { previous, next } = seriesNeighbours(edition.work.id, chosen, known);
+    return [previous?.volume, next?.volume];
+  };
+
+  test('the nearest Volume of the same Series on each side, owned or only read; a gap is skipped', () => {
+    const reader = library({ copies: owns(lineA, 1, 3), readingStatuses: [status(lineA[5], 'read')] });
+    expect(neighbours(lineA[2], reader)).toEqual([1, 6]);
+    expect(seriesNeighbours(lineA[2].work.id, reader, editions).next?.work).toBe(lineA[5].work.id);
+  });
+
+  test('none before the first or after the last; none for a book with no Volume number or no Series', () => {
+    const reader = library({ copies: owns(lineA, 1, 2) });
+    expect(neighbours(lineA[0], reader)).toEqual([undefined, 2]);
+    expect(neighbours(lineA[1], reader)).toEqual([1, undefined]);
+    const loose = volume(4, 'A', { volume: null, volumes: [] });
+    expect(neighbours(loose, library({ copies: [copy(loose), ...owns(lineA, 1)] }), new Map([[loose.isbn, loose], [lineA[0].isbn, lineA[0]]]))).toEqual([undefined, undefined]);
+  });
+
+  test('at one Volume number in two Edition Lines, the book of the same publisher comes first', () => {
+    const reader = library({ copies: [...owns(lineA, 2), ...owns(lineB, 1, 3), ...owns(lineA, 3)] });
+    const { previous, next } = seriesNeighbours(lineA[1].work.id, reader, editions);
+    expect([previous?.work, next?.work]).toEqual([lineB[0].work.id, lineA[2].work.id]);
+  });
+
+  test('an omnibus stands for all its Volumes: the next book after Volumes 1-3 is Volume 4', () => {
+    const omnibus = volume(1, 'A', { isbn: isbn('979109999900'), work: { id: 'wd:Q2999999', title: 'Blacksad 1-3' }, volume: null, volumes: [1, 2, 3] });
+    const known = new Map([...editions, [omnibus.isbn, omnibus]]);
+    const reader = library({ copies: [copy(omnibus), ...owns(lineA, 4)] });
+    expect(neighbours(omnibus, reader, known)).toEqual([undefined, 4]);
+    expect(neighbours(lineA[3], reader, known)).toEqual([1, undefined]);
   });
 });

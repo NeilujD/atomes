@@ -518,43 +518,118 @@ li.series-label-chip {
   color: var(--ink);
 }
 
+/* Safari focuses the sheet itself when it opens: no ring round the whole sheet; its controls keep theirs. */
+.series-sheet:focus {
+  outline: none;
+}
+
 .series-sheet::backdrop {
   background: var(--scrim);
 }
 
+/* The Volume sheet: the book as one link (cover, title, Volume and state,
+   a chevron), a round Close, then one row of actions. */
 .series-sheet-body {
   display: grid;
-  grid-template-columns: var(--series-thumb) minmax(0, 1fr);
-  gap: var(--space-16) var(--space-20);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-16) var(--space-8);
   align-items: start;
-  padding: var(--space-20) var(--space-20) max(var(--space-20), env(safe-area-inset-bottom));
+  padding: var(--space-16) var(--space-16) max(var(--space-20), env(safe-area-inset-bottom));
+}
+
+.series-sheet-book {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: var(--series-sheet-cover) minmax(0, 1fr) var(--icon-size);
+  gap: var(--space-12);
+  align-items: center;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.series-sheet-cover {
+  width: var(--series-sheet-cover);
 }
 
 .series-sheet-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  font-size: var(--type-body);
+  min-width: 0;
 }
 
 .series-sheet-title {
-  font-size: var(--type-heading);
-  line-height: 1.2;
-  letter-spacing: var(--tracking-tight);
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.series-sheet .series-actions {
-  margin-top: var(--space-12);
+.series-sheet-book:hover .series-sheet-title {
+  text-decoration: underline;
+}
+
+.series-sheet-chevron,
+.series-sheet-close svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  stroke-width: var(--icon-stroke);
+}
+
+.series-sheet-chevron {
+  color: var(--text-quiet);
+}
+
+/* First in the markup, at the end of the first row on the screen. */
+.series-sheet-close {
+  grid-area: 1 / 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-quiet);
+  cursor: pointer;
+}
+
+.series-sheet-close:hover {
+  background: var(--fill-chip);
+}
+
+/* The actions share one row, as wide as the sheet. */
+.series-sheet-actions,
+.series-sheet-more {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-8);
+}
+
+.series-sheet-actions:empty {
+  display: none;
+}
+
+.series-sheet-actions .button {
+  flex: 1;
+}
+
+.series-sheet-more {
+  flex-wrap: wrap;
+  margin-top: calc(var(--space-8) * -1);
 }
 
 /* "I have it in another edition": the Copies to count, under the actions. */
 .series-sheet .series-other-editions {
-  margin: var(--space-12) 0 0;
-}
-
-.series-sheet-close {
   grid-column: 1 / -1;
-  justify-self: end;
+  margin: 0;
 }
 
 @media (min-width: 960px) {
@@ -567,7 +642,7 @@ li.series-label-chip {
   }
 
   .series-sheet-body {
-    padding: var(--space-24);
+    padding: var(--space-20);
   }
 }
 

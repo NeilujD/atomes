@@ -402,18 +402,20 @@ describe('Volume sheet', () => {
   const sheet = () => within(screen.getByRole('dialog'));
   const spine = (name: string) => screen.getByRole('button', { name });
 
-  test('each spine is a button that opens the Volume sheet: cover, title, Volume number, state, actions', async () => {
+  test('each spine is a button that opens the Volume sheet: the book as one link (cover, title, Volume, state), then its actions', async () => {
     await seriesPage('following');
 
     fireEvent.click(spine('Volume 2: not owned'));
 
     expect(sheet().getByRole('heading', { name: 'Blacksad' })).toBeTruthy();
-    expect(sheet().getByText('Volume 2', { selector: 'p' })).toBeTruthy();
-    expect(sheet().getByText('Dargaud · 2001–2005')).toBeTruthy();
+    expect(sheet().getByText('Volume 2', { selector: '.series-hint > span' })).toBeTruthy();
+    // The Edition Line is the page's: the sheet names it only for a Volume from another edition.
+    expect(sheet().queryByText('Dargaud · 2001–2005')).toBeNull();
     expect(sheet().getByText('Not owned')).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'I bought it' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Mark read' })).toBeTruthy();
-    expect(sheet().getByRole('link', { name: 'Open' }).getAttribute('href')).toBe(bookHref(lineA[1].work.id));
+    // The book itself is the link to its Book page.
+    expect(sheet().getByRole('link').getAttribute('href')).toBe(bookHref(lineA[1].work.id));
   });
 
   test('"I bought it" saves one Copy of the Volume, got today, and the spine turns owned', async () => {
@@ -529,7 +531,7 @@ describe('Volume sheet', () => {
     expect(dialog.open).toBe(false);
 
     fireEvent.click(spine('Volume 4: not owned'));
-    expect(sheet().getByText('Volume 4', { selector: 'p' })).toBeTruthy();
+    expect(sheet().getByText('Volume 4', { selector: '.series-hint > span' })).toBeTruthy();
     fireEvent.click(dialog);
     expect(dialog.open).toBe(false);
   });

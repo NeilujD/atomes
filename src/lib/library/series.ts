@@ -6,7 +6,7 @@
 import type { Edition } from '../catalog/catalog';
 import type { Follow } from './follow';
 import { isSeries } from './ids.ts';
-import { currentStatus, isOwned, type Editions, type Library } from './model.ts';
+import { currentStatus, isOwned, workEdition, type Editions, type Library } from './model.ts';
 import type { Status } from './reading-status';
 
 // The Series page of the Series of an Edition: `/series?isbn=<ISBN>`. The page
@@ -405,4 +405,37 @@ export function suggestsDrop(edition: Edition | undefined, chosen: Status, libra
   const series = edition?.series;
   if (!series || chosen !== 'abandoned') return false;
   return library.follows.some(({ rkey, value }) => isSeries(series, rkey) && value.status === 'following');
+}
+
+// A book of the Library next to another in its Series: its Work and its
+// Volumes (several for an omnibus), `volume` the first of them.
+export interface SeriesNeighbour {
+  work: string;
+  volume: number;
+  volumes: number[];
+}
+
+// The books before and after `work` in its Series, among the books of the
+// Library (a Copy or a Reading Status): Previous and Next on the Book page.
+// A gap is skipped; an omnibus stands for each of its Volumes. At one Volume
+// number in two Edition Lines, the book of the same publisher comes first.
+// None for a book with no Series or no Volume number.
+export function seriesNeighbours(work: string, library: Library, editions: Editions): { previous?: SeriesNeighbour; next?: SeriesNeighbour } {
+  const numbered = (each: string) => {
+    const edition = workEdition(each, library, editions);
+    const volumes = edition?.volumes.length ? edition.volumes : edition?.volume != null ? [edition.volume] : [];
+    return edition?.series && volumes.length > 0 ? { work: each, volume: Math.min(...volumes), last: Math.max(...volumes), volumes, series: edition.series.id, publisher: edition.publisher } : undefined;
+  };
+  const book = numbered(work);
+  if (!book) return {};
+  const works = new Set([...library.copies.flatMap(({ value }) => value.works), ...library.readingStatuses.map(({ rkey }) => rkey)]);
+  const others = [...works].flatMap((each) => (each === work ? [] : (numbered(each) ?? []))).filter(({ series }) => series === book.series);
+  // The nearest first; then the same publisher; then by Work, so the choice never changes between two reads.
+  const nearest = (candidates: typeof others, distance: (each: (typeof others)[number]) => number) =>
+    candidates.sort((a, b) => distance(a) - distance(b) || Number(a.publisher !== book.publisher) - Number(b.publisher !== book.publisher) || a.work.localeCompare(b.work))[0];
+  const shown = (found: (typeof others)[number] | undefined): SeriesNeighbour | undefined => found && { work: found.work, volume: found.volume, volumes: found.volumes };
+  return {
+    previous: shown(nearest(others.filter(({ last }) => last < book.volume), ({ last }) => book.volume - last)),
+    next: shown(nearest(others.filter(({ volume }) => volume > book.last), ({ volume }) => volume - book.last)),
+  };
 }

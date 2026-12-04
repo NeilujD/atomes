@@ -78,8 +78,13 @@ jobs:
           fetch-depth: 2
       - name: Find the changed specs
         id: specs
+        # In the container the workspace has another owner: git refuses it
+        # unless it is a safe directory, and `git diff` then compares nothing.
+        # No pipe on the diff: a failed diff fails the step.
         run: |
-          specs=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- 'e2e/*.spec.ts' | tr '\n' ' ')
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          changed=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- 'e2e/*.spec.ts')
+          specs=$(printf '%s' "$changed" | tr '\n' ' ')
           echo "${specs:-No changed spec}"
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
       - if: steps.specs.outputs.specs != ''
