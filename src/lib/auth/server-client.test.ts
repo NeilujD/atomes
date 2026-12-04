@@ -42,6 +42,19 @@ describe('a session check the server never answers', () => {
   });
 });
 
+// WebKit cuts the requests of a page that leaves for another one. The status
+// of the session check can have come by then, and its body not ("GET
+// /api/session -> 200, Load request cancelled" in the E2E traces).
+test('a session answer cut after its status keeps a reader with a saved account on the screen', async () => {
+  const account = { id: 'account-reader', handle: 'reader.example' };
+  const storage = { getItem: () => JSON.stringify(account), setItem: () => {}, removeItem: () => {} };
+  // What WebKit gives; the Response of happy-dom would wrap the error in a DOMException.
+  const cut = { ok: true, status: 200, json: () => Promise.reject(new TypeError('Load failed')) } as Response;
+  const client = serverAuthClient({ fetch: () => Promise.resolve(cut), storage, submitSignIn: () => {}, localCopy: memoryLocalCopy() });
+
+  expect(await gate(client, '/book?work=inv%3Ac2867d73')).toBeUndefined();
+});
+
 // New Volume alerts (ADR 0023): no push reaches a device the reader signed out of.
 describe('sign-out on a device with New Volume alerts on', () => {
   function clientWith(subscription: { endpoint: string; unsubscribe(): Promise<boolean> } | null) {
