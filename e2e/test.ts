@@ -23,7 +23,7 @@ export const test = base.extend<{ signIn: (other?: string) => Promise<void>; dev
   },
 
   devServerPage: [
-    async ({ context, baseURL }, use) => {
+    async ({ context, baseURL }, use, testInfo) => {
       // No test reaches a PDS or a real book source: the browser may ask only
       // the dev server. A request to any other host is refused, and fails the test.
       const origin = new URL(baseURL!).origin;
@@ -40,6 +40,10 @@ export const test = base.extend<{ signIn: (other?: string) => Promise<void>; dev
       // fails here too, not only in CI (CLAUDE.md, `bun run test:e2e`).
       const slow = Number(process.env.E2E_SLOW_SCRIPTS ?? 0);
       if (slow > 0) {
+        // A page loads its modules in a chain, so each page comes about 1 s
+        // later for 300 ms (CI, WebKit: new-volumes takes 15 s without, 27 to
+        // 32 s with). The time limit of the test counts the time added here.
+        testInfo.setTimeout(testInfo.timeout * 3);
         await context.route(
           (url) => url.origin === origin,
           async (route) => {
