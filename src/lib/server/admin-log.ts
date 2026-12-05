@@ -17,7 +17,10 @@ export type AdminAction =
   | 'account.add-exists'
   | 'account.delete'
   | 'identity.show'
-  | 'identity.find';
+  | 'identity.find'
+  // Release Reports (ADR 0023): the target is the Account that made the report.
+  | 'report.approve'
+  | 'report.delete';
 
 export interface LogLine {
   at: number;
@@ -26,7 +29,7 @@ export interface LogLine {
   action: AdminAction;
   // An Account ID, or an Invite token hash for invite.*; null for a search with no match.
   target: string | null;
-  // A reason, a label or a count; never an email address.
+  // A reason, a label, a count or the Volume of a Release Report; never an email address.
   detail: string | null;
 }
 

@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, expect, test, vi } from 'vitest';
+import { makePushKeys } from '../lib/server/web-push';
 import Privacy from './privacy.astro';
 
 // The Privacy notice names the operator of this instance and their contact,
@@ -93,4 +94,25 @@ test('with no Rybbit, no page loads a script from another host, and the notice s
 
   expect(html).not.toContain('<script src=');
   expect(html).not.toContain('Rybbit');
+});
+
+// Web Push (ADR 0023): the notice tells what a push subscription holds and who carries it, where the instance sends pushes.
+test('with push keys, the notice tells what a push subscription holds and names the push services', async () => {
+  const keys = makePushKeys();
+  vi.stubEnv('PUSH_PUBLIC_KEY', keys.publicKey);
+  vi.stubEnv('PUSH_PRIVATE_KEY', keys.privateKey);
+
+  const html = await render();
+
+  expect(html).toContain('New Volume alerts');
+  expect(html).toMatch(/Apple.*Google.*Mozilla/s);
+});
+
+test('with no push keys, the notice says nothing of push', async () => {
+  vi.stubEnv('PUSH_PUBLIC_KEY', '');
+  vi.stubEnv('PUSH_PRIVATE_KEY', '');
+
+  const html = await render();
+
+  expect(html).not.toContain('push service');
 });

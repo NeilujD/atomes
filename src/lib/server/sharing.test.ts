@@ -84,6 +84,16 @@ describe('sharing a category', () => {
   });
 });
 
+describe('a shared follow (ADR 0023)', () => {
+  test('never carries the Volumes the reader dismissed: Dismiss is Private', async () => {
+    library.put(owner, 'app.atomes.follow', 'wd:Q673', { ...follow('wd:Q673'), since: at, dismissed: ['113'] });
+
+    await sharing.setShared(owner, 'follows', true);
+
+    expect(pds.get(owner)!.records.get('app.atomes.follow/wd:Q673')).toEqual({ ...follow('wd:Q673'), since: at });
+  });
+});
+
 describe('a shared follow with Volumes from another edition (CORE-227)', () => {
   test('reaches the PDS without them: they are ISBNs of Copies, which are never Shared; the instance keeps them', async () => {
     const counted = { ...follow('wd:Q673'), otherEditions: ['9782723446884', '9782723446907'] };

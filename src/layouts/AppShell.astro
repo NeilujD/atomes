@@ -41,10 +41,11 @@ const t = translator(language);
 // they keep the previous page right for the next transition.
 const boot = (flow ? bootScript : bootScript + gateBootScript) + pageTransitionScript;
 
-// New & upcoming stays out until its screen exists (CORE-68): no link to a missing page.
+// New & upcoming (CORE-68) has no tab: the phone reaches it from the Home section.
 const sidebarItems: { key: Section; href: string; label: string; icon: IconName }[] = [
   { key: 'home', href: '/', label: t('nav.home'), icon: 'house' },
   { key: 'library', href: '/library', label: t('nav.library'), icon: 'library' },
+  { key: 'new', href: '/new', label: t('nav.new'), icon: 'sparkles' },
   { key: 'to-buy', href: '/to-buy', label: t('nav.to-buy'), icon: 'shopping-bag' },
   { key: 'statistics', href: '/statistics', label: t('nav.statistics'), icon: 'chart-column' },
 ];

@@ -3,11 +3,12 @@
 // so the reader's browser never asks a source for one (ADR 0001). It stores
 // books only, no Library data; the one reader identity is the Account kept
 // with each Series Correction (ADR 0017), which no answer holds.
+// Node runs it in the Docker image with type stripping alone (scripts/watch.ts):
+// no import outside `node:` and relative `.ts` files that follow the same rule.
 import { createHash } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
-import type { Language } from '../i18n/i18n';
-import { editionWork, seriesIdRank } from '../library/ids';
-import { key, seriesKey, type Facts, type SourceName } from './facts';
+import type { Language } from '../i18n/i18n.ts';
+import { editionWork, seriesIdRank } from '../library/ids.ts';
+import { key, seriesKey, type Facts, type SourceName } from './facts.ts';
 import {
   bookHeight,
   fitsLine,
@@ -23,10 +24,11 @@ import {
   samePublisher,
   sameSize,
   type LineName,
-} from './lines';
-import { inTransaction, migrate } from '../server/migrate';
-import { catalogSteps, type DidAccounts } from './migrations';
-import { dropSharedWorks, losesWork } from './shared-works';
+} from './lines.ts';
+import { inTransaction, migrate, openFile } from '../server/migrate.ts';
+import { catalogSteps, type DidAccounts } from './migrations.ts';
+import { createReleaseReports, type ReleaseReports } from './release-reports.ts';
+import { dropSharedWorks, losesWork } from './shared-works.ts';
 import {
   answerCache,
   authorWorks,
@@ -38,10 +40,10 @@ import {
   type EditionsFound,
   type Found,
   type VolumeResult,
-} from './search';
-import { shownEditions } from './shown';
-import type { Publisher, SourceFetch } from './sources';
-import { bnfSearch, fetchFacts, inventaireEditions, isCoverUrl, type Listed } from './sources';
+} from './search.ts';
+import { shownEditions } from './shown.ts';
+import type { Publisher, SourceFetch } from './sources.ts';
+import { bnfSearch, fetchFacts, inventaireEditions, isCoverUrl, type Listed } from './sources.ts';
 
 // `id` is the best identifier the Catalog knows (ADR 0010 order); `sameAs`
 // holds the others that name the same Series, oldest first.
@@ -70,6 +72,14 @@ export interface Edition {
   // The page count, of all its Volumes for an omnibus (CORE-152). Optional:
   // answers kept on a device from before have none.
   pages?: number | null;
+  // The release day (`YYYY-MM-DD`), when BnF prints one (ADR 0023); else only
+  // `year` is known. `knownAt`: the day the nightly watch stored the Edition,
+  // none for an Edition a lookup or a line fill stored. `announced`: the
+  // watch read only a BnF announcement for it ("Actualité" record). Optional:
+  // answers kept on a device from before have none.
+  releaseDay?: string;
+  knownAt?: string;
+  announced?: true;
   // Licence Ouverte (BnF, SUDOC) asks to show the source and its date.
   // `reader`: no source knows the ISBN, a reader picked its Series (CORE-40).
   sources: EditionSource[];
@@ -165,6 +175,8 @@ export interface Catalog {
   // With `stored`, a stored Edition answers at once, even an old one or a
   // reader's choice; the sources are asked about it after, as a lookup would.
   lookup(isbn: string, options?: { stored?: boolean }): Promise<Lookup>;
+  // The Edition this Catalog stores for the ISBN, if any. Asks no source.
+  stored(isbn: string): Edition | undefined;
   // The Volumes of the Edition Line of `anchor` (ADR 0010), by Volume number.
   // Only `anchor` when it has no Series. With `fill`, asks BnF for the whole
   // Edition Line at most once a week; the Volumes known so far without `fill`
@@ -174,6 +186,13 @@ export interface Catalog {
   // Every Edition Line this Catalog knows in the Series of `edition`, the
   // earliest first. None when the Edition is in no Series.
   lines(edition: Edition): LineSummary[];
+  // The nightly watch (ADR 0023): stores the Editions of these BnF records
+  // that join an Edition Line this Catalog already has, with the rules of the
+  // line fill, and sets the release day and announcement of the Editions it
+  // already stores. Never makes a Series or an Edition Line. Asks Inventaire
+  // for the Works of the new Editions, as the fill does; throws when it fails,
+  // and then stores nothing. Gives the Editions stored or updated.
+  watched(listed: Listed[]): Promise<Edition[]>;
   // The Edition Lines and books BnF lists under a title (and publisher): one
   // page of 50 records. Only the typed words leave the server.
   search(title: string, publisher?: string): Promise<SearchFound | { unavailable: true }>;
@@ -204,8 +223,11 @@ export interface Catalog {
   // The Account that made the Correction of this Edition, if any.
   correctionAccount(isbn: string): string | undefined;
   // A deleted Account (CORE-55): its Series Corrections stay, for every
-  // reader, with no author.
+  // reader, with no author; its Release Reports go.
   forgetAuthor(account: string): void;
+  // Release Reports (ADR 0023): "It's out" and "Announced", Unconfirmed until
+  // BnF or the Admin confirms them.
+  reports: ReleaseReports;
   // The Series Corrections of each author, and those made since `since`
   // (admin panel, ADR 0020): counts only.
   correctionCounts(since: Date): Map<string, { total: number; recent: number }>;
@@ -266,6 +288,9 @@ type EditionRow = {
   pages: number | null;
   sources: string;
   fetched_at: string;
+  release_day: string | null;
+  known_at: string | null;
+  announced: number | null;
   corrected: number;
 };
 
@@ -285,13 +310,15 @@ const minted = (id: string) => id.startsWith('atomes:');
 // `accounts`: the Accounts of library.sqlite, read by a migration step.
 export function createCatalog(options: { file: string; fetch: SourceFetch; host: string; accounts: DidAccounts; now?: () => Date }): Catalog {
   const now = options.now ?? (() => new Date());
-  const db = new DatabaseSync(options.file);
+  // With a lock wait: the server and the nightly watch (scripts/watch.ts) both write.
+  const db = openFile(options.file);
   // WAL: the hourly backup reads a snapshot while the server keeps writing (docs/backups.md).
   db.exec('pragma journal_mode = wal');
   migrate(db, catalogSteps(options.accounts));
 
   const editionRow = (isbn: string) => db.prepare(`${selectEdition} where edition.isbn = ?`).get(isbn) as EditionRow | undefined;
   const age = (iso: string) => now().getTime() - Date.parse(iso);
+  const today = () => now().toISOString().slice(0, 10);
   const mint = () => `atomes:${options.host}:${ulid(now())}`;
 
   const seriesRow = (where: string, value: string | number) =>
@@ -461,6 +488,7 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
       volume: volumes[0] ?? null,
       year: pick((f) => f.year) ?? null,
       pages: pick((f) => f.pages) ?? null,
+      releaseDay: pick((f) => f.releaseDay),
       sources: facts.map((f) => f.source),
       fetchedAt: now().toISOString(),
     };
@@ -475,13 +503,19 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
   }
 
   // Stores the Edition with no check of shared Works: a fill checks its
-  // Series once, after every Edition it adds.
-  function write(edition: Edition, record: string | undefined, line: string | null): void {
+  // Series once, after every Edition it adds. A refetch keeps the release day
+  // when the new answer has none, the day the Catalog learned of the Edition
+  // and the announcement. Only the watch sets these two (`watched`): a line
+  // fill at Series Onboarding stores Volumes out long before, never New.
+  function write(edition: Edition, record: string | undefined, line: string | null, watched?: { announced: boolean }): void {
     const series = edition.series && byIdentifier(edition.series.id);
+    const old = db.prepare('select release_day, known_at, announced from edition where isbn = ?').get(edition.isbn) as
+      | Pick<EditionRow, 'release_day' | 'known_at' | 'announced'>
+      | undefined;
     db.prepare(
       `insert or replace into edition (isbn, title, volume_title, authors, publisher, language, format, cover, work_id,
-        work_title, series, volume, volumes, edition_line, year, bnf_id, pages, sources, fetched_at)
-        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        work_title, series, volume, volumes, edition_line, year, bnf_id, pages, sources, fetched_at, release_day, known_at, announced)
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       edition.isbn,
       edition.title,
@@ -502,6 +536,9 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
       edition.pages ?? null,
       JSON.stringify(edition.sources),
       edition.fetchedAt,
+      edition.releaseDay ?? old?.release_day ?? null,
+      old ? old.known_at : watched ? today() : null,
+      watched ? Number(watched.announced) : (old?.announced ?? null),
     );
     db.prepare('delete from miss where isbn = ?').run(edition.isbn);
   }
@@ -784,6 +821,61 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     return true;
   }
 
+  // A record of the watch may join a Series only when this Catalog has an
+  // Edition Line of it for the record's publisher and language: by its BnF
+  // Series record, else by its title, as `seriesFor` finds a Series. Read
+  // only: `merge` would make a Series for an unknown one.
+  function inKnownSeries(facts: Facts): boolean {
+    const bnfId = facts.series?.bnfId;
+    const title = facts.series?.title;
+    const candidates = [
+      ...(bnfId ? seriesRows('series.bnf_id = ?', bnfId) : []),
+      ...(title ? seriesRows('series.n in (select series from series_title where title_key = ?)', seriesKey(title)) : []),
+    ];
+    return candidates.some(({ n }) => {
+      const prefix = linePrefix(n, { publisher: facts.publisher ?? null, language: facts.language ?? null });
+      const lines = db.prepare('select distinct edition_line as line from edition where series = ? and edition_line is not null').all(n) as { line: string }[];
+      return lines.some(({ line }) => samePrefix(line, prefix));
+    });
+  }
+
+  async function watched(listed: Listed[]): Promise<Edition[]> {
+    const stored = (isbn: string) => db.prepare('select 1 from edition where isbn = ?').get(isbn) !== undefined;
+    const known = listed.filter(({ isbn }) => stored(isbn));
+    // The rule of the line fill: a Volume number, in a Series this Catalog knows.
+    const added = listed.filter(({ isbn, facts }) => !stored(isbn) && facts.volumes?.length && inKnownSeries(facts));
+    const fromInventaire = await inventaireEditions(options.fetch, added.map(({ isbn }) => isbn));
+    // Merging finds the Series, in a transaction of its own.
+    const merged = added.flatMap(({ isbn, facts }) => {
+      const found = merge(isbn, [facts, ...(fromInventaire.get(isbn) ? [fromInventaire.get(isbn)!] : [])]);
+      return found ? [{ ...found, announced: facts.announcement === true }] : [];
+    });
+    const changed: string[] = [];
+    inTransaction(db, () => {
+      // A legal-deposit record ends an announcement; a release day stays once known.
+      for (const { isbn, facts } of known) {
+        db.prepare(
+          'update edition set release_day = coalesce(?, release_day), announced = iif(?, coalesce(announced, 1), 0) where isbn = ?',
+        ).run(facts.releaseDay ?? null, Number(facts.announcement === true), isbn);
+        changed.push(isbn);
+      }
+      // Into an Edition Line that holds Editions already: the watch makes none.
+      const series = new Set<number>();
+      for (const { edition, record, announced } of merged) {
+        const line = lineOf(edition, record);
+        if (!line || !db.prepare('select 1 from edition where edition_line = ?').get(line)) continue;
+        write(edition, record, line, { announced });
+        series.add(Number(line.slice(0, line.indexOf('|'))));
+        changed.push(edition.isbn);
+      }
+      for (const n of series) dropSharedWorks(db, n);
+    });
+    return changed.flatMap((isbn) => {
+      const row = editionRow(isbn);
+      return row ? [toEdition(row)] : [];
+    });
+  }
+
   // What `run` gives, with every change it made to the Catalog file undone.
   function undone<T>(run: () => T): T {
     db.exec('savepoint undone');
@@ -950,8 +1042,11 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     return row?.account ?? undefined;
   }
 
+  const reports = createReleaseReports(db, now);
+
   function forgetAuthor(account: string) {
     db.prepare('update series_correction set account = null where account = ?').run(account);
+    reports.forget(account);
   }
 
   function correctionCounts(since: Date) {
@@ -998,7 +1093,12 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
 
   return {
     lookup,
+    stored: (isbn) => {
+      const row = editionRow(isbn);
+      return row && toEdition(row);
+    },
     cover,
+    watched,
     search,
     find: async (words, language) => {
       const found = await searched((fetch) => find(fetch, words, language));
@@ -1018,6 +1118,7 @@ export function createCatalog(options: { file: string; fetch: SourceFetch; host:
     uncorrect,
     correctionAccount,
     forgetAuthor,
+    reports,
     correctionCounts,
     findSeries,
     link,
@@ -1066,6 +1167,9 @@ function toEdition(row: EditionRow): Edition {
     volume: row.volume,
     year: row.year,
     pages: row.pages,
+    ...(row.release_day ? { releaseDay: row.release_day } : {}),
+    ...(row.known_at ? { knownAt: row.known_at } : {}),
+    ...(row.announced ? { announced: true as const } : {}),
     sources: JSON.parse(row.sources) as EditionSource[],
     fetchedAt: row.fetched_at,
     ...(row.corrected ? { corrected: true as const } : {}),

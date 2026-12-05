@@ -11,7 +11,9 @@ import { lexicons } from '../library/records';
 import type { AccountId, Accounts, Did } from './accounts';
 import { sessionCookieHeader } from './auth';
 import type { AuthStore } from './auth-store';
+import type { Experimental } from './experimental';
 import type { LibraryStore } from './library-store';
+import type { PushSubscriptions } from './push';
 import type { Sharing } from './sharing';
 
 // What the delete of an Account needs: every store that keeps a row of it.
@@ -24,6 +26,10 @@ export interface DeleteDeps {
   revoke: (did: Did) => Promise<void>;
   // The Catalog keeps a Series Correction for every reader, without its author.
   catalog: { forgetAuthor(account: AccountId): void };
+  // The push subscriptions of every device of the Account (ADR 0023).
+  push: Pick<PushSubscriptions, 'forget'>;
+  // The Experimental switch of Settings.
+  experimental: Pick<Experimental, 'forget'>;
 }
 
 export interface AccountDataDeps extends DeleteDeps {
@@ -65,14 +71,17 @@ function exportLibrary({ account, accounts, library }: AccountDataDeps): Respons
 // delete by an Admin (ADR 0020): the Shared records on the PDS first, while the
 // OAuth session can still reach it; then every row of the instance, whatever
 // the PDS answered: the Library, the author of its Series Corrections, its
-// sessions, its open Invites, its role, its identities and the Account.
+// push subscriptions, its Experimental switch, its sessions, its open Invites, its role, its
+// identities and the Account.
 // `sharedLeft`: the Shared records stay on the PDS, which could not be reached.
-export async function forgetAccount(account: AccountId, { accounts, library, sharing, auth, revoke, catalog }: DeleteDeps): Promise<{ sharedLeft: boolean }> {
+export async function forgetAccount(account: AccountId, { accounts, library, sharing, auth, revoke, catalog, push, experimental }: DeleteDeps): Promise<{ sharedLeft: boolean }> {
   const { did } = accounts.identitiesOf(account);
   const { sharedLeft } = await sharing.forget(account);
   if (did) await revoke(did).catch(() => undefined);
   library.forget(account);
   catalog.forgetAuthor(account);
+  push.forget(account);
+  experimental.forget(account);
   auth.forget(account, did);
   accounts.forget(account);
   return { sharedLeft };

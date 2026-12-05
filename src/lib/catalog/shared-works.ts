@@ -8,7 +8,7 @@
 // Edition of the Series stored later, reprints included: nothing tells which
 // Volume the Work was meant for.
 import type { DatabaseSync } from 'node:sqlite';
-import { shownEditions } from './shown';
+import { shownEditions } from './shown.ts';
 
 // Editions of one Volume number (reprints, other Edition Lines) share a Work,
 // and so does an omnibus with each Volume it covers: only Editions that hold

@@ -4,14 +4,15 @@ import { readerDid } from './readers';
 
 export { expect };
 
-export const test = base.extend<{ signIn: () => Promise<void>; devServerPage: void }>({
+export const test = base.extend<{ signIn: (other?: string) => Promise<void>; devServerPage: void }>({
   // Signs this browser in as the reader of this spec file, with no PDS
   // (/dev/sign-in-as, CORE-71). Through a request, not a page: opening the
   // Library it lands on would start a session check that the next page.goto
-  // cuts, and the cut check sends WebKit to the sign-in screen.
+  // cuts, and the cut check sends WebKit to the sign-in screen. `other`: as a
+  // second reader of this spec file instead (readerDid).
   signIn: async ({ page, baseURL }, use, testInfo) => {
-    await use(async () => {
-      const did = readerDid(testInfo.project.name, testInfo.file);
+    await use(async (other?: string) => {
+      const did = readerDid(testInfo.project.name, testInfo.file, other);
       const answer = await page.request.get(`/dev/sign-in-as?did=${encodeURIComponent(did)}`, { maxRedirects: 0 });
       expect(answer.status(), `sign-in as ${did}`).toBe(303);
       // The session cookie is Secure. WebKit on Linux (CI) does not send a
@@ -22,7 +23,7 @@ export const test = base.extend<{ signIn: () => Promise<void>; devServerPage: vo
   },
 
   devServerPage: [
-    async ({ context, baseURL }, use) => {
+    async ({ context, baseURL }, use, testInfo) => {
       // No test reaches a PDS or a real book source: the browser may ask only
       // the dev server. A request to any other host is refused, and fails the test.
       const origin = new URL(baseURL!).origin;
@@ -39,6 +40,10 @@ export const test = base.extend<{ signIn: () => Promise<void>; devServerPage: vo
       // fails here too, not only in CI (CLAUDE.md, `bun run test:e2e`).
       const slow = Number(process.env.E2E_SLOW_SCRIPTS ?? 0);
       if (slow > 0) {
+        // A page loads its modules in a chain, so each page comes about 1 s
+        // later for 300 ms (CI, WebKit: new-volumes takes 15 s without, 27 to
+        // 32 s with). The time limit of the test counts the time added here.
+        testInfo.setTimeout(testInfo.timeout * 3);
         await context.route(
           (url) => url.origin === origin,
           async (route) => {

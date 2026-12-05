@@ -8,6 +8,7 @@
 //        bun scripts/record-catalog-answers.ts --find "Dix petits nègres"
 //        bun scripts/record-catalog-answers.ts --series wd:Q42490 7
 //        bun scripts/record-catalog-answers.ts --editions wd:Q17177225
+//        bun scripts/record-catalog-answers.ts --watch 2026-11-27
 // `--fill` also records the BnF search and Inventaire answers that list the
 // whole Edition Line of each ISBN (Catalog `volumes`). `--search` records the
 // BnF search by a typed title and an optional publisher (Catalog `search`).
@@ -19,13 +20,15 @@
 // with `--fill <anchor>`.
 // `--editions` records the Editions of one Work (Catalog `editions`) and, for
 // a Work with none, of each book it is printed in (CORE-193).
+// `--watch` records every record BnF made on one day (the nightly watch, ADR
+// 0023): about 4 MB, to trim to the records a test needs (fixtures/README.md).
 // Review the diff before committing: answers change when the sources fix data.
 import { writeFile } from 'node:fs/promises';
 import { createCatalog } from '../src/lib/catalog/catalog';
 import { fixtureDir, fixtureName } from '../src/lib/catalog/recorded.fake';
 import { authorPageSize, type WorkResult } from '../src/lib/catalog/search';
 import type { SourceFetch } from '../src/lib/catalog/sources';
-import { bnfSearch, fetchFacts, politeFetch } from '../src/lib/catalog/sources';
+import { bnfCreated, bnfSearch, fetchFacts, politeFetch } from '../src/lib/catalog/sources';
 
 const real = politeFetch('Atomes/record (+https://github.com/NeilujD/atomes)', { timeoutMs: 60_000, maxWaitMs: Infinity });
 const recording: SourceFetch = async (url) => {
@@ -40,6 +43,14 @@ if (process.argv[2] === '--search') {
   const [title, publisher] = process.argv.slice(3);
   const { listed } = await bnfSearch(recording, title, publisher, 50);
   console.log(listed.map(({ isbn, facts, year }) => `${isbn} ${year} ${facts.series?.title} ${facts.volumes?.join('-')} | ${facts.title} | ${facts.publisher}`).join('\n'));
+  process.exit(0);
+}
+
+if (process.argv[2] === '--watch') {
+  const { records, listed } = await bnfCreated(recording, process.argv[3]);
+  console.log(`${records} records, ${listed.length} with an ISBN-13. With a Volume number:`);
+  for (const { isbn, facts } of listed.filter(({ facts }) => facts.volumes?.length))
+    console.log(`${isbn} ${facts.releaseDay ?? facts.year} ${facts.announcement ? 'Actualité' : ''} | ${facts.series?.title} ${facts.volumes?.join('-')} | ${facts.publisher} | ${facts.format}`);
   process.exit(0);
 }
 

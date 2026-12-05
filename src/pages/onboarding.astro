@@ -151,6 +151,7 @@ const steppers = [
   import { lineName } from '../lib/catalog/lines';
   import { lineLabel, type Library } from '../lib/library/model';
   import { notNow } from '../lib/library/not-now';
+  import { offerAlerts, pushKey } from '../lib/push/device';
   import {
     answer,
     onboardingSave,
@@ -388,8 +389,20 @@ const steppers = [
     if (onboarding) render(onboarding);
   });
 
+  // New Volume alerts (ADR 0023): the VAPID key of the instance, known before
+  // a tap, since the permission prompt needs the tap. None: no push here.
+  let alertsKey: string | null = null;
+  void pushKey((input, init) => fetch(input, init)).then((key) => (alertsKey = key));
+  // The ask in progress: Save waits for the answer before it leaves the page,
+  // since leaving closes the permission prompt.
+  let asking: Promise<unknown> = Promise.resolve();
+  const offer = () => {
+    asking = Promise.all([asking, offerAlerts((input, init) => fetch(input, init), alertsKey, localStorage)]);
+  };
+
   followSwitch.addEventListener('change', () => {
     choices = { ...choices, follow: followSwitch.checked };
+    if (followSwitch.checked) offer();
   });
 
   // "Do you own Volumes 1–N?": the answer sets the range, then the ranges and the tiles show.
@@ -492,7 +505,7 @@ const steppers = [
       progressText.textContent = text;
       // The Series page says it again, with Undo for exactly these Copies.
       handOverAddedCopies(sessionStorage, { rkeys, text });
-      setTimeout(() => location.replace(done), state === 'waiting' ? doneMs * 2 : doneMs);
+      setTimeout(() => void asking.then(() => location.replace(done)), state === 'waiting' ? doneMs * 2 : doneMs);
     } catch (error) {
       toast(spaceErrorMessage(error), { error: true });
     } finally {
@@ -503,6 +516,8 @@ const steppers = [
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    // The switch is on from the start: saving with it on asks too, once per device.
+    if (onboarding && choices.follow) offer();
     if (onboarding) void save(onboarding);
   });
 

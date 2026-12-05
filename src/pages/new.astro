@@ -1,0 +1,160 @@
+---
+// New & upcoming (ADR 0023): the New Volumes of the Followed Series and the
+// Upcoming ones (src/islands/NewVolumes.tsx). Rendered on the device: the list
+// comes from the server, else the one kept on the device.
+import AppShell from '../layouts/AppShell.astro';
+import '../styles/glow.css';
+import NewVolumes, { NewVolumesSkeleton } from '../islands/NewVolumes';
+import { requestLanguage, translator } from '../lib/i18n/i18n';
+
+const t = translator(requestLanguage(Astro.request));
+---
+
+<AppShell title={t('nav.new')} current="new">
+  <!-- Cobalt blobs behind the top of the screen (Q9): cobalt marks New and Upcoming Volumes. -->
+  <div class="glow new-volumes-glow" aria-hidden="true">
+    <span class="glow-blob glow-b1 new-volumes-b1"></span>
+    <span class="glow-blob glow-b2 new-volumes-b2"></span>
+  </div>
+  <NewVolumes client:only="preact">
+    <NewVolumesSkeleton slot="fallback" />
+  </NewVolumes>
+</AppShell>
+
+<style is:global>
+  /* Global: the island renders on the device, outside this page's scoped styles. */
+  .new-volumes {
+    /* The size of this screen that has no token: the row thumbnail. */
+    --new-volumes-cover: 40px;
+    max-width: var(--page-width);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-28);
+  }
+
+  .new-volumes-message,
+  .new-volumes-as-of {
+    color: var(--text-quiet);
+    font-size: var(--type-small);
+  }
+
+  .new-volumes-message {
+    font-size: var(--type-body);
+  }
+
+  /* The glow (Q9), as on To Buy, in cobalt; it fades out before the lists. */
+  [data-frame='panel']:has(.new-volumes-glow) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .new-volumes-glow {
+    --tone: var(--accent-fill);
+    --tone-deep: var(--accent);
+    inset: 0 0 auto;
+    z-index: -1;
+    height: calc(var(--glow-unit) * 28);
+    overflow: hidden;
+    mask-image: linear-gradient(var(--ink) var(--glow-stop-3), transparent);
+  }
+
+  .new-volumes-b1 {
+    left: calc(var(--glow-unit) * -8);
+    top: calc(var(--glow-unit) * -10);
+    width: calc(var(--glow-unit) * 28);
+    height: calc(var(--glow-unit) * 28);
+  }
+
+  .new-volumes-b2 {
+    right: calc(var(--glow-unit) * -10);
+    top: calc(var(--glow-unit) * -6);
+    width: calc(var(--glow-unit) * 24);
+    height: calc(var(--glow-unit) * 24);
+  }
+
+  /* Groups: a small heading over a card of rows on hairlines (Q11). */
+  .new-volumes-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+  }
+
+  .new-volumes-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-4) var(--space-16);
+    list-style: none;
+  }
+
+  /* The link covers the whole row; Dismiss sits over it. */
+  .new-volumes-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-12) 0;
+  }
+
+  .new-volumes-item + .new-volumes-item {
+    border-top: var(--hairline) solid var(--line-card);
+  }
+
+  .new-volumes-cover {
+    flex: none;
+    width: var(--new-volumes-cover);
+  }
+
+  .new-volumes-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  a.new-volumes-text::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  a.new-volumes-text:hover .new-volumes-series {
+    text-decoration: underline;
+  }
+
+  .new-volumes-series {
+    font-size: var(--type-body);
+    font-weight: 600;
+  }
+
+  .new-volumes-volume {
+    font-size: var(--type-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The day: cobalt marks New and Upcoming Volumes (Colour roles). */
+  .new-volumes-day {
+    color: var(--accent);
+    font-size: var(--type-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Only the reader's own Release Report says it (ADR 0023). */
+  .new-volumes-unconfirmed {
+    align-self: flex-start;
+  }
+
+  .new-volumes-dismiss {
+    position: relative;
+    flex: none;
+  }
+
+  .new-volumes-skeleton-line {
+    width: 50%;
+    height: var(--space-14);
+  }
+</style>

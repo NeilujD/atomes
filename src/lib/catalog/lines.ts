@@ -2,7 +2,7 @@
 // then the BnF Series record that names the line (amendment 2026-11-14). The
 // key is internal: reader records never hold it, so it may change when the
 // Catalog fixes its data.
-import { key } from './facts';
+import { key } from './facts.ts';
 
 // Two Editions 2 cm or more apart in height are in two Edition Lines; 1 cm is
 // drift inside one line (One Piece, Glénat: 18 and 19 cm). Amendment 2026-11-12.

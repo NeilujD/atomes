@@ -41,3 +41,49 @@ describe('a session check the server never answers', () => {
     expect(await clientWith(JSON.stringify(account)).init()).toEqual(account);
   });
 });
+
+// WebKit cuts the requests of a page that leaves for another one. The status
+// of the session check can have come by then, and its body not ("GET
+// /api/session -> 200, Load request cancelled" in the E2E traces).
+test('a session answer cut after its status keeps a reader with a saved account on the screen', async () => {
+  const account = { id: 'account-reader', handle: 'reader.example' };
+  const storage = { getItem: () => JSON.stringify(account), setItem: () => {}, removeItem: () => {} };
+  // What WebKit gives; the Response of happy-dom would wrap the error in a DOMException.
+  const cut = { ok: true, status: 200, json: () => Promise.reject(new TypeError('Load failed')) } as Response;
+  const client = serverAuthClient({ fetch: () => Promise.resolve(cut), storage, submitSignIn: () => {}, localCopy: memoryLocalCopy() });
+
+  expect(await gate(client, '/book?work=inv%3Ac2867d73')).toBeUndefined();
+});
+
+// New Volume alerts (ADR 0023): no push reaches a device the reader signed out of.
+describe('sign-out on a device with New Volume alerts on', () => {
+  function clientWith(subscription: { endpoint: string; unsubscribe(): Promise<boolean> } | null) {
+    const calls: string[] = [];
+    const fetch = (input: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${input} ${typeof init?.body === 'string' ? init.body : ''}`.trim());
+      return Promise.resolve(new Response(null, { status: input === '/oauth/sign-out' ? 200 : 204 }));
+    };
+    const storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    const client = serverAuthClient({ fetch, storage, submitSignIn: () => {}, localCopy: memoryLocalCopy(), pushSubscription: () => Promise.resolve(subscription) });
+    return { client, calls };
+  }
+
+  test('the device deletes its push subscription on the server before the session ends, then in the browser', async () => {
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/phone';
+    let unsubscribed = false;
+    const { client, calls } = clientWith({ endpoint, unsubscribe: () => Promise.resolve((unsubscribed = true)) });
+
+    await client.signOut();
+
+    expect(calls).toEqual([`DELETE /api/push/subscription ${JSON.stringify({ endpoint })}`, 'POST /oauth/sign-out']);
+    expect(unsubscribed).toBe(true);
+  });
+
+  test('a device with no subscription only ends the session', async () => {
+    const { client, calls } = clientWith(null);
+
+    await client.signOut();
+
+    expect(calls).toEqual(['POST /oauth/sign-out']);
+  });
+});

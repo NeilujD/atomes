@@ -31,7 +31,9 @@ const dune = '9782266320481';
 
 // The reader follows Blacksad and owns Volumes `owned`: by default 1 and 3, so
 // 2, 4 and 5 are to buy. Dune was added by hand, unless `byHand` is false.
-async function screenWithLibrary(owned = [1, 3], byHand = true) {
+// The server lists the Volumes `fresh` as New; of these, only Unconfirmed
+// Release Reports say the Volumes `unconfirmed`.
+async function screenWithLibrary(owned = [1, 3], byHand = true, fresh: number[] = [], unconfirmed: number[] = []) {
   const { space, stored } = memorySpace();
   await saveFollow(space, { series: series.id, anchorIsbn: isbns[0], status: 'following', updatedAt: '2026-11-06T11:00:00.000Z' });
   for (const n of owned) await saveCopy(space, { isbn: isbns[n - 1], works: [volume(n).work.id], createdAt: '2026-11-06T11:00:00.000Z' });
@@ -41,6 +43,26 @@ async function screenWithLibrary(owned = [1, 3], byHand = true) {
     volumes: (isbn) => Promise.resolve(isbn === isbns[0] ? line : undefined),
     // The Catalog does not know Dune: the screen shows its ISBN.
     editions: () => Promise.resolve(new Map()),
+    newList: () =>
+      Promise.resolve({
+        list: {
+          asOf: '2026-12-01T12:00:00.000Z',
+          new: fresh.map((n) => ({
+            isbn: isbns[n - 1],
+            work: volume(n).work.id,
+            title: 'Blacksad',
+            series: 'Blacksad',
+            volume: n,
+            follow: series.id,
+            releaseDay: null,
+            year: 2026,
+            cover: null,
+            ...(unconfirmed.includes(n) ? { unconfirmed: true as const } : {}),
+          })),
+          upcoming: [],
+        },
+        kept: false,
+      }),
   };
   render(<ToBuy sources={sources} />);
   return { stored };
@@ -74,6 +96,22 @@ describe('To Buy screen', () => {
     expect(screen.getAllByRole('listitem').map((each) => within(each).getByText('Not owned'))).toHaveLength(4);
     // A Volume of a Followed Series is computed: it can be bought, not removed.
     expect(within(row(followed, 'Volume 2')).queryByRole('button', { name: 'Remove' })).toBeNull();
+  });
+
+  test('a New Volume has the "New" mark; a Volume the reader is behind on does not (ADR 0023)', async () => {
+    await screenWithLibrary([1, 3], false, [5]);
+    await openSeries('Blacksad · 3 Volumes (2, 4–5)');
+
+    expect(await within(row(followed, 'Volume 5')).findByText('New')).toBeTruthy();
+    expect(within(row(followed, 'Volume 2')).queryByText('New')).toBeNull();
+  });
+
+  test('no "New" mark for a Volume only Unconfirmed reports say, the reader\'s own or another reader\'s', async () => {
+    await screenWithLibrary([1, 3], false, [5, 4], [4]);
+    await openSeries('Blacksad · 3 Volumes (2, 4–5)');
+
+    expect(await within(row(followed, 'Volume 5')).findByText('New')).toBeTruthy();
+    expect(within(row(followed, 'Volume 4')).queryByText('New')).toBeNull();
   });
 
   test('a Series group shows its count and range, and opens to its Volumes', async () => {
@@ -121,7 +159,7 @@ describe('To Buy screen', () => {
 
   test('a reader with nothing to buy is told, in one sentence, what the list shows and who sees it', async () => {
     const { space } = memorySpace();
-    render(<ToBuy sources={{ open: () => Promise.resolve(space), volumes: () => Promise.resolve(undefined), editions: () => Promise.resolve(new Map()) }} />);
+    render(<ToBuy sources={{ open: () => Promise.resolve(space), volumes: () => Promise.resolve(undefined), editions: () => Promise.resolve(new Map()), newList: () => Promise.resolve(undefined) }} />);
 
     expect(await screen.findByText(/^Nothing to buy: .* and only you see them\.$/)).toBeTruthy();
     expect(screen.queryByRole('region')).toBeNull();
@@ -158,7 +196,7 @@ describe('To Buy screen', () => {
     const { space } = memorySpace();
     await saveFollow(space, { series: series.id, anchorIsbn: long[0].isbn, status: 'following', updatedAt: '2026-11-06T11:00:00.000Z' });
     for (const each of [long[0], long[14]]) await saveCopy(space, { isbn: each.isbn, works: [each.work.id], createdAt: '2026-11-06T11:00:00.000Z' });
-    render(<ToBuy sources={{ open: () => Promise.resolve(space), volumes: () => Promise.resolve(long), editions: () => Promise.resolve(new Map()) }} />);
+    render(<ToBuy sources={{ open: () => Promise.resolve(space), volumes: () => Promise.resolve(long), editions: () => Promise.resolve(new Map()), newList: () => Promise.resolve(undefined) }} />);
 
     await openSeries('Blacksad · 13 Volumes (2–14)');
     expect(group(followed).getAllByRole('listitem')).toHaveLength(10);
@@ -180,6 +218,7 @@ describe('To Buy screen', () => {
           open: () => Promise.resolve(space),
           volumes: () => Promise.resolve(undefined),
           editions: () => Promise.resolve(new Map([[isbns[0], withCover(1)], [isbns[1], withCover(2)]])),
+          newList: () => Promise.resolve(undefined),
         }}
       />,
     );

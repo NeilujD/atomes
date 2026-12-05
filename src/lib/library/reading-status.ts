@@ -4,11 +4,11 @@
 import type { Space, WriteState } from '../space/queued-store';
 import { isIsbn13, isWorkId } from './ids';
 import { listRecords, putRecord } from './records';
+import { statuses, type Status } from './statuses';
 
 export const readingStatusCollection = 'app.atomes.readingStatus';
 
-export const statuses = ['unread', 'reading', 'read', 'abandoned'] as const;
-export type Status = (typeof statuses)[number];
+export { statuses, type Status };
 
 export interface ReadingStatus {
   work: string;

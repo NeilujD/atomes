@@ -95,7 +95,7 @@ _Avoid_: Release, update, new tome
 _French_: Nouveau tome
 
 **Upcoming Volume**:
-A Volume of a Followed Series that has been announced in the reader's Edition Line but isn't in shops yet. Its day may be unknown ("date not known"). It sends no push.
+A Volume of a Followed Series that has been announced in the reader's Edition Line but isn't in shops yet. Its day may be unknown ("date not known"); with no day, it stays Upcoming at most 90 days. It sends no push.
 _Avoid_: Pre-order, announcement
 _French_: Tome à paraître
 

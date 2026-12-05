@@ -2,6 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Edition } from '../lib/catalog/catalog';
+import type { ShownReport } from '../lib/catalog/release-reports';
+import { deviceToday } from '../lib/library/day';
+import type { ReportSent, ReportSources } from '../lib/library/report-client';
 import { handOverAddedCopies, takeAddedCopies } from '../lib/library/added-copies';
 import { copyCollection, saveCopy, type Copy } from '../lib/library/copy';
 import { followCollection, saveFollow, type Follow } from '../lib/library/follow';
@@ -55,6 +58,7 @@ async function seriesPage(
   labels: Label[] = [],
   scan?: VolumeScanSources,
   markVolume = false,
+  reports: ReportSources = fakeReports().sources,
 ) {
   const { space, stored } = memorySpace();
   for (const each of labels) await saveLabel(space, each);
@@ -71,6 +75,7 @@ async function seriesPage(
         { anchor: lineB[0].isbn, publisher: 'Dark Horse', first: 2011, last: 2015 },
       ]),
     scan,
+    reports,
   };
   render(<Series isbn={lineA[2].isbn} markVolume={markVolume} sources={sources} />);
   await screen.findByRole('region', { name: 'Volumes' });
@@ -82,6 +87,27 @@ async function seriesPage(
     toBuy: () => stored(toBuyCollection).map(({ value }) => value as ToBuy),
     labels: () => stored(labelCollection).map(({ value }) => value as Label),
   };
+}
+
+// The Release Reports server: `kept` are the reports the reader may see.
+function fakeReports(kept: ShownReport[] = []) {
+  const sent: { line: string; report: ReportSent }[] = [];
+  const withdrawn: number[] = [];
+  const sources: ReportSources = {
+    list: (line) => Promise.resolve(kept.filter(() => line === lineA[0].isbn)),
+    send: (report) => {
+      sent.push({ line: report.line, report });
+      const made: ShownReport = { ...report, id: 100 + sent.length, state: 'unconfirmed', mine: true, reportedAt: '2026-12-01T10:00:00.000Z' };
+      kept.push(made);
+      return Promise.resolve({ report: made });
+    },
+    withdraw: (id) => {
+      withdrawn.push(id);
+      kept.splice(kept.findIndex((each) => each.id === id), 1);
+      return Promise.resolve(true);
+    },
+  };
+  return { sources, sent, withdrawn };
 }
 
 const count = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
@@ -103,6 +129,15 @@ describe('Series page', () => {
     expect(screen.queryByText('not in the Catalog', { selector: 'dt' })).toBeNull();
     expect(screen.getByText('They are on your To Buy list.')).toBeTruthy();
     expect(['Volume 1: read', 'Volume 2: not owned', 'Volume 3: owned, not read', 'Volume 4: not owned'].map((name) => screen.getByText(name))).toHaveLength(4);
+  });
+
+  test('an Upcoming Volume gets no spine: only New & upcoming shows it (ADR 0023)', async () => {
+    const upcoming = volume(6, 'A', { releaseDay: '2999-01-01', announced: true });
+
+    await seriesPage('following', [...all, upcoming], blacksad.id, [[...lineA, upcoming], lineB]);
+
+    expect(screen.getByText('Volume 5: not owned')).toBeTruthy();
+    expect(screen.queryByText('Volume 6: not owned')).toBeNull();
   });
 
   test('the Series title is the one level-1 heading: the view title of the frame', async () => {
@@ -223,9 +258,97 @@ describe('Series page', () => {
   test('a book of no Series says so', async () => {
     const { space } = memorySpace();
     const alone = volume(1, 'A', { series: null });
-    render(<Series isbn={alone.isbn} sources={{ open: () => Promise.resolve(space), volumes: () => Promise.resolve([alone]), editions: () => Promise.resolve(new Map()), lines: () => Promise.resolve([]) }} />);
+    render(<Series isbn={alone.isbn} sources={{ open: () => Promise.resolve(space), volumes: () => Promise.resolve([alone]), editions: () => Promise.resolve(new Map()), lines: () => Promise.resolve([]), reports: fakeReports().sources }} />);
 
     expect(await screen.findByText('The Catalog knows no Series for this book.')).toBeTruthy();
+  });
+});
+
+describe('Release Reports on the Series page (ADR 0023)', () => {
+  const six = isbn('979109999006');
+  const reportRows = () => within(screen.getByRole('list', { name: 'Upcoming and reported Volumes' })).getAllByRole('listitem');
+
+  test('"Report a Volume" sends "It\'s out" with a typed ISBN and today as the day; the report shows "Unconfirmed", and Withdraw takes it back', async () => {
+    const reports = fakeReports();
+    await seriesPage('following', all, blacksad.id, [lineA, lineB], [], undefined, false, reports.sources);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report a Volume' }));
+    const sheet = screen.getByRole('dialog', { name: 'Report a Volume' });
+    expect(within(sheet).getByLabelText<HTMLInputElement>('Volume number').value).toBe('6');
+    expect(within(sheet).getByLabelText<HTMLInputElement>('Release day').value).toBe(deviceToday());
+    fireEvent.input(within(sheet).getByLabelText('ISBN'), { target: { value: six } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send the report' }));
+
+    await waitFor(() => expect(reports.sent).toEqual([{ line: lineA[0].isbn, report: { line: lineA[0].isbn, kind: 'out', volume: 6, isbn: six, day: deviceToday() } }]));
+    const row = await screen.findByText('Volume 6');
+    const item = row.closest('li')!;
+    expect(within(item).getByText('Unconfirmed')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Withdraw' }));
+    await waitFor(() => expect(reports.withdrawn).toEqual([101]));
+    await waitFor(() => expect(screen.queryByText('Volume 6')).toBeNull());
+  });
+
+  // ui-direction, "Destructive actions": Undo in the toast, the danger colour.
+  test('Withdraw offers Undo in its toast: Undo sends the same report again', async () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div data-toasts></div>
+      <template data-toast-template>
+        <div data-toast><p data-toast-text></p><button type="button" data-toast-action hidden></button><button type="button" data-toast-close></button></div>
+      </template>`,
+    );
+    const mine: ShownReport = { id: 7, kind: 'announced', volume: 6, isbn: null, day: '2027-01-20', state: 'unconfirmed', mine: true, reportedAt: '2026-11-30T10:00:00.000Z' };
+    const reports = fakeReports([mine]);
+    await seriesPage('following', all, blacksad.id, [lineA, lineB], [], undefined, false, reports.sources);
+    const withdraw = within((await screen.findByText('Volume 6')).closest('li')!).getByRole('button', { name: 'Withdraw' });
+    expect(withdraw.classList.contains('button-danger')).toBe(true);
+
+    fireEvent.click(withdraw);
+    await waitFor(() => expect(reports.withdrawn).toEqual([7]));
+    await waitFor(() => expect(screen.queryByText('Volume 6')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(reports.sent).toEqual([{ line: lineA[0].isbn, report: { line: lineA[0].isbn, kind: 'announced', volume: 6, isbn: null, day: '2027-01-20' } }]));
+    expect(await screen.findByText('Volume 6')).toBeTruthy();
+    document.querySelectorAll('[data-toasts], [data-toast-template]').forEach((each) => each.remove());
+  });
+
+  test('"It\'s out" needs an ISBN: with none, the sheet says so and sends nothing; "Announced" needs none', async () => {
+    const reports = fakeReports();
+    await seriesPage('following', all, blacksad.id, [lineA, lineB], [], undefined, false, reports.sources);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report a Volume' }));
+    const sheet = screen.getByRole('dialog', { name: 'Report a Volume' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send the report' }));
+    expect(await within(sheet).findByText('Scan or type the ISBN of the Volume that is out.')).toBeTruthy();
+    expect(reports.sent).toEqual([]);
+
+    fireEvent.click(within(sheet).getByLabelText('Announced'));
+    fireEvent.input(within(sheet).getByLabelText('Release day'), { target: { value: '2027-01-20' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send the report' }));
+    await waitFor(() => expect(reports.sent.map(({ report }) => report)).toEqual([{ line: lineA[0].isbn, kind: 'announced', volume: 6, isbn: null, day: '2027-01-20' }]));
+  });
+
+  test('an Upcoming Volume has "It\'s out", which opens the sheet with its Volume and ISBN', async () => {
+    const upcoming = volume(6, 'A', { releaseDay: '2999-01-01' });
+    await seriesPage('following', [...all, upcoming], blacksad.id, [[...lineA, upcoming], lineB]);
+
+    const item = screen.getByText('Volume 6').closest('li')!;
+    fireEvent.click(within(item).getByRole('button', { name: "It's out" }));
+
+    const sheet = screen.getByRole('dialog', { name: 'Report a Volume' });
+    expect(within(sheet).getByLabelText<HTMLInputElement>('Volume number').value).toBe('6');
+    expect(within(sheet).getByLabelText<HTMLInputElement>('ISBN').value).toBe(upcoming.isbn);
+  });
+
+  test('a confirmed report of another reader shows with no mark and no Withdraw', async () => {
+    const theirs: ShownReport = { id: 7, kind: 'announced', volume: 6, isbn: null, day: '2027-01-20', state: 'confirmed', mine: false, reportedAt: '2026-11-30T10:00:00.000Z' };
+    await seriesPage('following', all, blacksad.id, [lineA, lineB], [], undefined, false, fakeReports([theirs]).sources);
+
+    const item = (await screen.findByText('Volume 6')).closest('li')!;
+    expect(within(item).queryByText('Unconfirmed')).toBeNull();
+    expect(within(item).queryByRole('button', { name: 'Withdraw' })).toBeNull();
+    expect(reportRows()).toHaveLength(2);
   });
 });
 
@@ -434,6 +557,7 @@ describe('Series page after Series Onboarding', () => {
       volumes: () => Promise.resolve(lineA),
       editions: () => Promise.resolve(new Map()),
       lines: () => Promise.resolve([]),
+      reports: fakeReports().sources,
     };
     render(<Series isbn={lineA[2].isbn} sources={sources} />);
 

@@ -1,8 +1,8 @@
 // UI text in French and English (ADR 0015): one typed dictionary per language,
 // read through `t(key)`. The server picks the language of each request and
 // writes it on <html lang>; the scripts of the page read it there.
-import { en } from './en';
-import { fr } from './fr';
+import { en } from './en.ts';
+import { fr } from './fr.ts';
 
 export const languages = ['fr', 'en'] as const;
 export type Language = (typeof languages)[number];

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Edition } from '../catalog/catalog';
 import type { Copy } from './copy';
 import type { Loan } from './loan';
-import { addedOn, bookIsbns, bookPage, dayCorrection, isOwned, languageName, lend, lineLabel, ownsWork, returnLoans, statusChange, type Library } from './model';
+import { addedOn, bookHref, bookIsbns, bookPage, dayCorrection, isOwned, languageName, lend, lineLabel, ownsWork, returnLoans, statusChange, type Library } from './model';
 import type { ReadingStatus, Status } from './reading-status';
 import type { Saved } from './records';
 
@@ -50,6 +50,16 @@ describe('Book page', () => {
       finishedAt: undefined,
       copies: [{ rkey: '3m2a', isbn: onePiece56.isbn, edition: 'Glénat · French · 18 x 12 cm', loan: undefined, pastLoans: [] }],
     });
+  });
+
+  test('a Volume not in the Library (a New Volume) shows from the Catalog Edition its link names: unread, no Copy', () => {
+    const href = bookHref(work, onePiece56.isbn);
+
+    expect(href).toBe(`/book?work=${encodeURIComponent(work)}&isbn=${onePiece56.isbn}`);
+    expect(bookPage(work, library(), catalog, 'en', onePiece56.isbn)).toMatchObject({ work, isbn: onePiece56.isbn, title: 'One Piece', volume: '56', status: 'unread', copies: [] });
+    // An ISBN of another Work, or none: not in the Library, nothing to show.
+    expect(bookPage('wd:Q1', library(), catalog, 'en', onePiece56.isbn)).toBeUndefined();
+    expect(bookPage(work, library(), catalog, 'en')).toBeUndefined();
   });
 
   test('the Reading Status and its days come from the record keyed by the Work', () => {

@@ -4,14 +4,14 @@
 // server. The answers are kept 24 hours (`answerCache`).
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { compareText, type Language } from '../i18n/i18n';
-import { isIsbn13 } from '../library/ids';
-import { bcp47 } from './languages';
-import { inTransaction } from '../server/migrate';
-import { key, volumeNumber } from './facts';
-import { lineName, sameLine, samePublisher, type LineName } from './lines';
-import { read, sourceUrls, type SourceFetch } from './sources';
-import { isbn10To13, isbns, publishedYear, subfield, unimarcFacts, unimarcRecords, type UnimarcRecord } from './unimarc';
+import { compareText, type Language } from '../i18n/i18n.ts';
+import { isIsbn13 } from '../library/ids.ts';
+import { bcp47 } from './languages.ts';
+import { inTransaction } from '../server/migrate.ts';
+import { key, volumeNumber } from './facts.ts';
+import { lineName, sameLine, samePublisher, type LineName } from './lines.ts';
+import { read, sourceUrls, type SourceFetch } from './sources.ts';
+import { isbn10To13, isbns, publishedYear, subfield, unimarcFacts, unimarcRecords, type UnimarcRecord } from './unimarc.ts';
 
 // A row of Search: one Work, under the title that matched the words.
 // `also`: the other identifiers of the same Work, whose Editions it shares.

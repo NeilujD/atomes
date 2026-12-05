@@ -3,10 +3,10 @@
 // for shared Work and Series identifiers and the cover, Open Library for a
 // cover, Series or Volume still missing. Only ISBNs leave the server, and the
 // cover URLs these sources gave.
-import { isIsbn13, isSeriesId } from '../library/ids';
-import type { Facts } from './facts';
-import { volumeNumbers } from './facts';
-import { isbns, publishedYear, recordFor, unimarcFacts, unimarcRecords } from './unimarc';
+import { isIsbn13, isSeriesId } from '../library/ids.ts';
+import type { Facts } from './facts.ts';
+import { volumeNumbers } from './facts.ts';
+import { isbns, publishedYear, recordFor, unimarcFacts, unimarcRecords } from './unimarc.ts';
 
 export type SourceFetch = (url: string) => Promise<Response>;
 
@@ -18,7 +18,7 @@ export const sourceUrls = {
   // The Editions BnF lists under a title and a publisher, 50 at a time.
   bnfSearch: (title: string, publisher: Publisher, start: number) =>
     `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${encodeURIComponent(bnfTitleQuery(title, publisher))}&recordSchema=unimarcxchange&maximumRecords=50&startRecord=${start}`,
-  sudocPpns: (isbn: string) => `https://www.sudoc.fr/services/isbn2ppn/${isbn}&format=text/json`,
+  sudocPpns: (isbn: string) => `https://www.sudoc.fr/services/isbn2ppn/${encodeURIComponent(isbn)}&format=text/json`,
   sudocRecord: (ppn: string) => `https://www.sudoc.fr/${ppn}.xml`,
   inventaire: (uri: string) => `https://inventaire.io/api/entities?action=by-uris&uris=${encodeURIComponent(uri)}`,
   // Search (ADR 0021): the Works and Authors Inventaire finds under the words,
@@ -33,10 +33,14 @@ export const sourceUrls = {
   inventaireAuthorWorks: (author: string) => `https://inventaire.io/api/entities?action=author-works&uri=${encodeURIComponent(author)}`,
   inventaireReverse: (property: string, value: string) =>
     `https://inventaire.io/api/entities/reverse-claims?property=${encodeURIComponent(property)}&value=${encodeURIComponent(value)}`,
+  // The nightly watch (ADR 0023): every record BnF made on one day
+  // (`YYYY-MM-DD`), 1000 at a time (spike 0007: about 700 a day).
+  bnfCreated: (day: string, start: number) =>
+    `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${encodeURIComponent(`bib.creationdate = "${day.replaceAll('-', '')}"`)}&recordSchema=unimarcxchange&maximumRecords=1000&startRecord=${start}`,
   bnfQuery: (query: string) =>
     `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${encodeURIComponent(query)}&recordSchema=unimarcxchange&maximumRecords=100&startRecord=1`,
   openLibrary: (isbn: string) =>
-    `https://openlibrary.org/search.json?isbn=${isbn}&fields=key,title,cover_i,series_key,series_name,series_position,number_of_pages_median`,
+    `https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=key,title,cover_i,series_key,series_name,series_position,number_of_pages_median`,
 };
 
 function bnfIsbnQuery(isbn: string): string {
@@ -122,6 +126,25 @@ export async function bnfSearch(
     if (start + 50 > Number(/numberOfRecords>(\d+)/.exec(xml)?.[1] ?? 0)) break;
   }
   return { listed, titles };
+}
+
+// Every record BnF made on `day` (`YYYY-MM-DD`): how many, and those with an
+// ISBN-13. Only the day leaves the server.
+export async function bnfCreated(fetch: SourceFetch, day: string): Promise<{ records: number; listed: Listed[] }> {
+  const listed: Listed[] = [];
+  let records = 0;
+  for (let start = 1; ; start += 1000) {
+    const response = await read(fetch, sourceUrls.bnfCreated(day, start));
+    if (!response) break;
+    const xml = await response.text();
+    for (const record of unimarcRecords(xml)) {
+      records += 1;
+      const isbn = isbns(record).find(isIsbn13);
+      if (isbn) listed.push({ isbn, facts: unimarcFacts(record, 'BnF'), year: publishedYear(record) });
+    }
+    if (start + 1000 > Number(/numberOfRecords>(\d+)/.exec(xml)?.[1] ?? 0)) break;
+  }
+  return { records, listed };
 }
 
 type Entity = { uri?: string; labels?: Record<string, string>; claims?: Record<string, unknown[]>; image?: { url?: string } };

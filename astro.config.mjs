@@ -37,6 +37,26 @@ function precacheAppShell() {
   };
 }
 
+/**
+ * `astro dev` never closes an idle connection. Node closes one 6 s after its
+ * last answer. The request client of Playwright (`page.request` in the E2E
+ * specs) keeps its connections and does not know that limit: a request it sent
+ * at that moment got "read ECONNRESET". A browser sends such a request again
+ * by itself, so only the specs saw it.
+ * https://nodejs.org/api/http.html#serverkeepalivetimeout
+ * @returns {import('astro').AstroIntegration}
+ */
+function keepIdleConnections() {
+  return {
+    name: 'atomes:keep-idle-connections',
+    hooks: {
+      'astro:server:setup': ({ server }) => {
+        if (server.httpServer && 'keepAliveTimeout' in server.httpServer) server.httpServer.keepAliveTimeout = 0;
+      },
+    },
+  };
+}
+
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
@@ -44,7 +64,7 @@ export default defineConfig({
     mode: 'standalone',
   }),
   // Preact islands for interactive data screens (ADR 0014).
-  integrations: [preact(), precacheAppShell()],
+  integrations: [preact(), precacheAppShell(), keepIdleConnections()],
   // E2E turns the dev toolbar off: its module imports, cut off when a test
   // leaves the page, log page errors that the specs count as failures.
   // https://docs.astro.build/en/reference/configuration-reference/#devtoolbarenabled

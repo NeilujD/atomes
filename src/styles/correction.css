@@ -150,3 +150,31 @@
   border-radius: var(--radius-panel);
   background: var(--camera);
 }
+
+/* The kind of a Release Report (src/islands/ReportVolume.tsx): two label chips around their radios. */
+.report-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-kinds legend {
+  width: 100%;
+  margin-bottom: var(--space-6);
+}
+
+.report-kind input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+}
+
+.report-kind:has(input:focus-visible) {
+  outline: var(--stroke) solid var(--accent);
+  outline-offset: var(--stroke);
+}

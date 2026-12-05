@@ -21,15 +21,20 @@ import { readerOf } from './auth';
 import type { AccountsRow, LogRow } from './admin';
 import type { InviteRow } from './admin';
 import { createLibraryStore, type LibraryStore } from './library-store';
-import { adminOf, handleAdminRequest } from './admin';
+import { adminOf, handleAdminRequest, watchView } from './admin';
 import { session, sessionCookie, signInAs } from './auth';
 import { createAuthStore, type AuthStore } from './auth-store';
-import { openDatabase } from './migrate';
+import { openDatabase, openFile } from './migrate';
 import { authSteps, librarySteps } from './migrations';
 import { createRoles, type Roles } from './roles';
 import { accountReference } from './account-reference';
 import { createAdminStore } from './admin-store';
 import { secretBox } from './secret-box';
+import { recordedFetch } from '../catalog/recorded.fake';
+import type { NewReport } from '../catalog/release-reports';
+import { followCollection } from '../library/follow';
+import { newAndUpcomingOf } from './new-volumes-api';
+import { createWatchLog, type WatchLog } from '../catalog/watch';
 
 const app = 'https://atomes.test';
 const alice: Did = 'did:plc:alice';
@@ -44,6 +49,8 @@ let library: LibraryStore;
 let catalog: Catalog;
 let codes: SignInCodes;
 let sharing: Sharing;
+// catalog.sqlite again, as the watch script opens it.
+let watchDb: DatabaseSync;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'atomes-admin-'));
@@ -65,6 +72,7 @@ beforeEach(() => {
   };
   library = createLibraryStore(openDatabase(file, librarySteps));
   catalog = createCatalog({ file: join(dir, 'catalog.sqlite'), fetch: () => Promise.reject(new TypeError('offline')), host: 'catalog.test', accounts });
+  watchDb = openFile(join(dir, 'catalog.sqlite'));
   repoOf = () => Promise.resolve(undefined);
   sharing = createSharing({
     db: openDatabase(file, librarySteps),
@@ -75,6 +83,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  watchDb.close();
   sharing.close();
   codes.close();
   catalog.close();
@@ -112,7 +121,8 @@ const deps = () => ({
   sendMail,
   limits: codes,
   contact: 'ada@atomes.test',
-  deletion: { accounts, library, sharing, auth, revoke: () => Promise.resolve(), catalog },
+  deletion: { accounts, library, sharing, auth, revoke: () => Promise.resolve(), catalog, push: { forget: () => undefined }, experimental: { forget: () => undefined } },
+  watch: createWatchLog(watchDb),
 });
 
 function request(cookie: string | undefined, method: string, path: string, body?: unknown): Request {
@@ -129,6 +139,10 @@ describe('the gate', () => {
     ['POST', '/api/admin/invites'],
     ['POST', '/api/admin/roles/grant'],
     ['GET', '/api/admin/log'],
+    ['GET', '/api/admin/reports'],
+    ['POST', '/api/admin/reports/approve'],
+    ['POST', '/api/admin/reports/delete'],
+    ['GET', '/api/admin/watch'],
   ] as const;
 
   test('a visitor with no session gets a 404 at every admin route, with no redirect', async () => {
@@ -1015,5 +1029,150 @@ describe('identity', () => {
       const text = await (await call(cookie, 'GET', path)).text();
       for (const secret of ['carol@', 'carol.test', 'did:plc:carol']) expect(text).not.toContain(secret);
     }
+  });
+});
+
+describe('the Release Reports part (ADR 0023)', () => {
+  // Recorded: Rappa 1 (Crunchyroll) and its Edition Line (catalog/fixtures/README.md).
+  const rappa1 = '9782820355751';
+  const rappa2 = '9782820355997';
+  const itsOut: NewReport = { anchor: rappa1, kind: 'out', volume: 2, isbn: rappa2, day: '2026-11-30' };
+
+  beforeEach(async () => {
+    catalog.close();
+    catalog = createCatalog({ file: join(dir, 'catalog-recorded.sqlite'), fetch: recordedFetch().fetch, host: 'catalog.test', accounts });
+    expect(await catalog.lookup(rappa1)).toHaveProperty('found');
+  });
+
+  const reportOf = (did: Did, report: Partial<NewReport> = {}) => {
+    const made = catalog.reports.report(accounts.ofDid(did), { ...itsOut, ...report });
+    if (!('report' in made)) throw new Error('no report');
+    return made.report.id;
+  };
+  const listed = async (cookie: string) => (await json(await call(cookie, 'GET', '/api/admin/reports'))) as { unconfirmed: number; reports: Body[] };
+
+  test('lists the Unconfirmed reports first, then the confirmed ones, each with its reporter as Account Reference only', async () => {
+    const cookie = asAdmin(alice);
+    signedIn(bob);
+    const confirmed = reportOf(bob, { volume: 3, isbn: null, kind: 'announced', day: '2027-01-15' });
+    catalog.reports.approve(confirmed);
+    const unconfirmed = reportOf(bob);
+
+    const { unconfirmed: count, reports } = await listed(cookie);
+
+    expect(count).toBe(1);
+    expect(reports).toEqual([
+      {
+        id: unconfirmed,
+        series: 'Rappa',
+        publisher: expect.any(String) as string,
+        volume: 2,
+        kind: 'out',
+        day: '2026-11-30',
+        isbn: rappa2,
+        reportedAt: expect.any(String) as string,
+        state: 'unconfirmed',
+        reporter: accountReference(accounts.ofDid(bob)),
+      },
+      expect.objectContaining({ id: confirmed, volume: 3, kind: 'announced', isbn: null, state: 'approved' }),
+    ]);
+    expect(JSON.stringify(reports)).not.toContain(accounts.ofDid(bob));
+  });
+
+  test('Approve: the report counts for every follower, so the next run finds its Volume New; the Admin Log names the reporter by Account Reference', async () => {
+    const cookie = asAdmin(alice);
+    signedIn(bob);
+    const follower = accounts.ofDid('did:plc:follower');
+    const series = catalog.stored(rappa1)!.series!.id;
+    library.put(follower, followCollection, series, {
+      $type: followCollection,
+      series,
+      anchorIsbn: rappa1,
+      status: 'following',
+      updatedAt: '2026-11-20T09:00:00.000Z',
+      since: '2026-11-20T09:00:00.000Z',
+    });
+    const id = reportOf(bob);
+    // What the nightly push step computes for each Account (push.ts).
+    const newOf = async () =>
+      (await newAndUpcomingOf({ account: follower, library, catalog, launchDay: '2026-11-01', now: () => new Date('2026-12-01T12:00:00Z') }, 'en')).new.map(
+        ({ isbn }) => isbn,
+      );
+    expect(await newOf()).not.toContain(rappa2);
+
+    const response = await call(cookie, 'POST', '/api/admin/reports/approve', { id });
+
+    expect(response.status).toBe(200);
+    expect(await newOf()).toContain(rappa2);
+    expect((await listed(cookie)).unconfirmed).toBe(0);
+    const { lines } = (await json(await call(cookie, 'GET', '/api/admin/log'))) as { lines: LogRow[] };
+    expect(lines[0]).toMatchObject({ admin: 'test.reader', action: 'report.approve', target: accountReference(accounts.ofDid(bob)), detail: `Rappa · 2 · ${rappa2}` });
+  });
+
+  test('Approve of a report that is not Unconfirmed, or of none, changes nothing and writes no log line', async () => {
+    const cookie = asAdmin(alice);
+    signedIn(bob);
+    const id = reportOf(bob);
+    await call(cookie, 'POST', '/api/admin/reports/approve', { id });
+
+    expect((await call(cookie, 'POST', '/api/admin/reports/approve', { id })).status).toBe(409);
+    expect((await call(cookie, 'POST', '/api/admin/reports/approve', { id: 999 })).status).toBe(409);
+    expect(createAdminStore(db).log().filter(({ action }) => action === 'report.approve')).toHaveLength(1);
+  });
+
+  test('Delete: the report is gone, for its reporter too, with a line in the Admin Log', async () => {
+    const cookie = asAdmin(alice);
+    signedIn(bob);
+    const id = reportOf(bob);
+
+    const response = await call(cookie, 'POST', '/api/admin/reports/delete', { id });
+
+    expect(response.status).toBe(200);
+    expect(catalog.reports.visible(rappa1, { account: accounts.ofDid(bob) })).toEqual([]);
+    expect((await listed(cookie)).reports).toEqual([]);
+    expect((await call(cookie, 'POST', '/api/admin/reports/delete', { id })).status).toBe(409);
+    const { lines } = (await json(await call(cookie, 'GET', '/api/admin/log'))) as { lines: LogRow[] };
+    expect(lines.filter(({ action }) => action.startsWith('report.')).map(({ action, target, detail }) => ({ action, target, detail }))).toEqual([
+      { action: 'report.delete', target: accountReference(accounts.ofDid(bob)), detail: `Rappa · 2 · ${rappa2}` },
+    ]);
+  });
+});
+
+describe('the last watch run (ADR 0023)', () => {
+  const hour = 3600 * 1000;
+  const logged = () => createWatchLog(watchDb);
+  const run = (log: WatchLog, finishedAt: string, error?: string) => {
+    const id = log.start({ startedAt: finishedAt, days: ['2026-11-29'], manual: false });
+    log.finish(id, { finishedAt, records: 761, editions: 4, confirmed: 1, expired: 0, pushes: 2, error });
+  };
+
+  test('warns when the instance has never had a run', () => {
+    expect(watchView(logged(), Date.parse('2026-12-01T12:00:00Z'))).toEqual({ late: true });
+  });
+
+  test('warns after 48 h with no successful run, not before; a failed run since does not count', () => {
+    const log = logged();
+    run(log, '2026-11-29T03:00:00.000Z');
+    run(log, '2026-11-30T03:00:00.000Z', 'catalogue.bnf.fr answered HTTP 503');
+    const at = Date.parse('2026-11-29T03:00:00Z');
+
+    expect(watchView(log, at + 48 * hour)).toMatchObject({ late: false });
+    expect(watchView(log, at + 48 * hour + 60_000)).toMatchObject({ late: true });
+    expect(watchView(log, at + 48 * hour).last).toMatchObject({
+      finishedAt: '2026-11-30T03:00:00.000Z',
+      days: ['2026-11-29'],
+      records: 761,
+      confirmed: 1,
+      expired: 0,
+      pushes: 2,
+      error: 'catalogue.bnf.fr answered HTTP 503',
+    });
+  });
+
+  test('an Admin reads it; a reader gets a 404', async () => {
+    run(logged(), new Date().toISOString());
+
+    expect(await json(await call(asAdmin(alice), 'GET', '/api/admin/watch'))).toMatchObject({ late: false, last: { records: 761 } });
+    expect((await call(signedIn(bob), 'GET', '/api/admin/watch')).status).toBe(404);
   });
 });

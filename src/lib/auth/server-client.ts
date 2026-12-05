@@ -6,6 +6,7 @@ import { staleNotice } from '../library/stale';
 import { isNetworkFailure } from '../network';
 import { toast } from '../toast';
 import { indexedDbLocalCopy, type LocalCopy } from '../space/local-copy';
+import { currentSubscription, forgetAlerts } from '../push/device';
 import { instanceFetch, instanceOwner, openInstanceStore } from '../space/instance-store';
 import type { Space } from '../space/queued-store';
 import { deviceData } from './device-data';
@@ -24,6 +25,8 @@ export interface ServerClientDeps {
   // Posts the sign-in form: the page leaves.
   submitSignIn: (handle: string, returnTo: string) => void;
   localCopy: Pick<LocalCopy, 'move'>;
+  // The push subscription of this browser (New Volume alerts, ADR 0023).
+  pushSubscription?: () => Promise<Pick<PushSubscription, 'endpoint' | 'unsubscribe'> | null>;
 }
 
 // What a device of before Accounts saved: the reader's DID.
@@ -43,9 +46,13 @@ export function serverAuthClient(deps: ServerClientDeps): AuthClient {
   return {
     async init() {
       let response: Response;
+      let answer: Account | undefined;
       const timeout = AbortSignal.timeout(sessionTimeoutMs);
       try {
         response = await deps.fetch('/api/session', { cache: 'no-store', credentials: 'same-origin', signal: timeout });
+        // The body too: WebKit cuts the answer of a page that leaves, and the
+        // status can have come by then. That is the network failing, as below.
+        if (response.ok) answer = (await response.json()) as Account;
       } catch (caught) {
         // A server that does not answer is out of reach, as with no network.
         // Read the signal, not the error: WebKit rejects with AbortError, not TimeoutError.
@@ -60,8 +67,8 @@ export function serverAuthClient(deps: ServerClientDeps): AuthClient {
         deps.storage.removeItem(accountKey);
         return undefined;
       }
-      if (!response.ok) throw new Error(`HTTP ${response.status} for /api/session`);
-      const { id, handle, email, atproto, admin } = (await response.json()) as Account;
+      if (!answer) throw new Error(`HTTP ${response.status} for /api/session`);
+      const { id, handle, email, atproto, admin } = answer;
       const account: Account = { id, handle, email, atproto, admin };
       // First answer with an Account on a device of before Accounts: the local
       // copy, the write queue and the sync state move from the DID key, once,
@@ -77,6 +84,9 @@ export function serverAuthClient(deps: ServerClientDeps): AuthClient {
       return new Promise(() => {});
     },
     async signOut() {
+      // While the session still holds: no push reaches this device after it.
+      const subscription = await deps.pushSubscription?.().catch(() => null);
+      if (subscription) await forgetAlerts(deps.fetch, subscription);
       deps.storage.removeItem(accountKey);
       const response = await deps.fetch('/oauth/sign-out', { method: 'POST', credentials: 'same-origin' });
       if (!response.ok) throw new Error(`HTTP ${response.status} for /oauth/sign-out`);
@@ -103,7 +113,13 @@ function submitSignIn(handle: string, returnTo: string) {
 }
 
 export function createAuthClient(): AuthClient {
-  return serverAuthClient({ fetch: (input, init) => fetch(input, init), storage: localStorage, submitSignIn, localCopy: indexedDbLocalCopy() });
+  return serverAuthClient({
+    fetch: (input, init) => fetch(input, init),
+    storage: localStorage,
+    submitSignIn,
+    localCopy: indexedDbLocalCopy(),
+    pushSubscription: currentSubscription,
+  });
 }
 
 let checked: Promise<Account | undefined> | undefined;
