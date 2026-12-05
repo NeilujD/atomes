@@ -24,9 +24,16 @@
 //   POST /api/admin/roles/grant   { email } | { reference } -> 200 | 400 BadAddress | 422 NoAccount
 //   POST /api/admin/roles/revoke  { account } -> 200 | 403 OwnRole | 409 NotAdmin
 //   GET  /api/admin/log           { lines: LogRow[] }
+//   GET  /api/admin/reports       { unconfirmed, reports: ReportRow[] }: Release Reports (ADR 0023),
+//                                 Unconfirmed first; `unconfirmed` is their count (the Admin link in Settings).
+//   POST /api/admin/reports/approve { id } -> 200 | 409 NotUnconfirmed. It counts for every follower from now on.
+//   POST /api/admin/reports/delete  { id } -> 200 | 409 NoReport
+//   GET  /api/admin/watch         WatchView: the last run of the nightly watch, and `late` after 48 h with no successful run.
 // An answer names a reader by Account Reference only; an Admin by identity.
 import { createHash } from 'node:crypto';
 import type { Catalog } from '../catalog/catalog';
+import type { ReviewedReport } from '../catalog/release-reports';
+import type { LoggedRun, WatchLog } from '../catalog/watch';
 import { languages, type Language } from '../i18n/i18n';
 import { forgetAccount, type DeleteDeps } from './account-data';
 import { errorLogText, type AccountId, type Accounts } from './accounts';
@@ -48,7 +55,7 @@ export interface AdminDeps extends AdminGateDeps {
   roles: Roles;
   accounts: Pick<Accounts, 'identitiesOf'>;
   admin: AdminStore;
-  catalog: Pick<Catalog, 'correctionCounts'>;
+  catalog: Pick<Catalog, 'correctionCounts' | 'reports'>;
   // The origin of the instance, for an Invite link (settings.ts), never of the request.
   site: string;
   sendMail: SendMail;
@@ -59,6 +66,8 @@ export interface AdminDeps extends AdminGateDeps {
   contact?: string;
   // The stores of the delete of an Account, as "Delete my account" has them.
   deletion: DeleteDeps;
+  // The run log of the nightly watch (ADR 0023), in catalog.sqlite.
+  watch: Pick<WatchLog, 'last' | 'lastSuccess'>;
 }
 
 export const noStore = { 'cache-control': 'no-store' };
@@ -197,6 +206,32 @@ export function logRows(deps: AdminDeps): LogRow[] {
   }));
 }
 
+// The watch runs once a night: after this long with no successful run, the panel warns.
+export const watchLateMs = 48 * 3600 * 1000;
+
+export interface WatchView {
+  last?: LoggedRun;
+  // No nightly run ended with success in the last 48 h, or none ever did.
+  late: boolean;
+}
+
+export function watchView(watch: AdminDeps['watch'], now = Date.now()): WatchView {
+  const success = watch.lastSuccess();
+  const last = watch.last();
+  return { ...(last && { last }), late: success === undefined || now - Date.parse(success) > watchLateMs };
+}
+
+// A Release Report in the panel: its reporter as an Account Reference, never the Account ID.
+export type ReportRow = Omit<ReviewedReport, 'account'> & { reporter: string | null };
+
+export function reportRows(deps: AdminDeps): ReportRow[] {
+  const references = deps.admin.references();
+  return deps.catalog.reports.review().map(({ account, ...report }) => ({ ...report, reporter: references.get(account) ?? null }));
+}
+
+// The Admin Log line of a Release Report: the Volume it is about. The report itself may be gone.
+const reportDetail = ({ series, volume, isbn }: ReviewedReport) => [series ?? '?', String(volume), ...(isbn ? [isbn] : [])].join(' · ');
+
 async function bodyOf(request: Request): Promise<Record<string, unknown>> {
   const body: unknown = await request.json().catch(() => undefined);
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
@@ -303,6 +338,33 @@ const routes: Record<string, { permission: Permission; run: Route }> = {
   },
   'GET /api/admin/admins': { permission: 'panel.open', run: (_, deps, admin) => answer({ admins: adminRows(deps, admin) }) },
   'GET /api/admin/log': { permission: 'log.read', run: (_, deps) => answer({ lines: logRows(deps) }) },
+  'GET /api/admin/reports': {
+    permission: 'reports.read',
+    run: (_, deps) => answer({ unconfirmed: deps.catalog.reports.unconfirmedCount(), reports: reportRows(deps) }),
+  },
+  'GET /api/admin/watch': { permission: 'watch.read', run: (_, deps) => answer(watchView(deps.watch)) },
+  // The Release Reports live in catalog.sqlite and the Admin Log in library.sqlite: no shared
+  // transaction. The log line comes after the change, so it only names what happened.
+  'POST /api/admin/reports/approve': {
+    permission: 'reports.approve',
+    async run(request, deps, admin) {
+      const { id } = await bodyOf(request);
+      const report = typeof id === 'number' ? deps.catalog.reports.approve(id) : undefined;
+      if (!report) return refused(409, 'NotUnconfirmed');
+      deps.admin.write({ admin, action: 'report.approve', target: report.account, detail: reportDetail(report) });
+      return answer({});
+    },
+  },
+  'POST /api/admin/reports/delete': {
+    permission: 'reports.delete',
+    async run(request, deps, admin) {
+      const { id } = await bodyOf(request);
+      const report = typeof id === 'number' ? deps.catalog.reports.remove(id) : undefined;
+      if (!report) return refused(409, 'NoReport');
+      deps.admin.write({ admin, action: 'report.delete', target: report.account, detail: reportDetail(report) });
+      return answer({});
+    },
+  },
   'POST /api/admin/roles/grant': {
     permission: 'roles.grant',
     async run(request, deps, admin) {

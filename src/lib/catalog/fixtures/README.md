@@ -233,6 +233,23 @@ bun scripts/record-catalog-answers.ts 9791032708248 9791032713129 9791032716854
 | 9791032713129 | L'abomination de Dunwich, Tome 1: the same, Inventaire Volume 10 |
 | 9791032716854 | L'abomination de Dunwich, Tome 2: BnF like Tome 1; SUDOC (276352025) has no 461 and 200 `$a` "L'abomination de Dunwich" `$h` "2"; Inventaire Volume 11 |
 
+The nightly watch (ADR 0023, CORE-213), for `watch.test.ts`, recorded on 2026-12-01:
+
+```sh
+bun scripts/record-catalog-answers.ts --watch 2026-11-27
+bun scripts/record-catalog-answers.ts --watch 2026-10-21
+bun scripts/record-catalog-answers.ts 9791041115341 9782820355751
+```
+
+A whole day is about 4 MB (761 and 1000 records), so each day file was trimmed by hand to the records the tests need, with `numberOfRecords` and `recordPosition` set to match. The records themselves are as BnF gave them.
+
+| File or ISBN | Answer |
+|---|---|
+| `bnf-created-20261127-1.xml` | `bib.creationdate = "20261127"`, 4 of 761 records: Shiba Inu Rooms 5 (9791041121908, Bamboo, Actualité record, 210 `$d` "02/12/2026", title "Shiba Inu Rooms - vol. 05", 19 cm); Rappa 2 (9782820355997, Crunchyroll, legal deposit, "DL 2026"); Milky & Roméo 2 (9791099034519, a Series no test Catalog knows); Rai Rai Rai 4 (9791032723173, Ki-oon, Actualité record with no Volume number) |
+| `bnf-created-20261021-1.xml` | `bib.creationdate = "20261021"`, 2 of 1000 records: Shiba Inu Rooms 4 (9791041119585, Actualité record, "2026" only); La fin du monde avec mon shiba inu 4 (9782382754542, Meian, another Series) |
+| 9791041115341 | Shiba Inu Rooms 1, Bamboo, 18 cm: BnF (two records, legal deposit with Series record 48742639, and Actualité), SUDOC, Inventaire, Open Library. Gives the tests the Edition Line of Shiba Inu Rooms |
+| 9782820355751 | Rappa 1, Crunchyroll, 18 cm: the Edition Line of Rappa |
+
 Dragon Ball, the 1993 edition and the Original edition (ADR 0010, amendment 2026-12-02), recorded on 2026-12-02. BnF changed since 2026-11-15: 2-87695-205-X now has two records, and the "Dragon Ball" pages list more records. The answers of the owner's scan order, then:
 
 ```sh

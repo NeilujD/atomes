@@ -37,7 +37,18 @@
             "type": "string",
             "knownValues": ["following", "dropped"]
           },
-          "updatedAt": { "type": "string", "format": "datetime" }
+          "updatedAt": { "type": "string", "format": "datetime" },
+          "since": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the reader started to follow the Series: only Volumes released from that day are New. Absent: the day the instance started to compute New Volumes."
+          },
+          "dismissed": {
+            "type": "array",
+            "maxLength": 1000,
+            "items": { "type": "string", "maxLength": 64, "maxGraphemes": 16 },
+            "description": "The Volumes the reader dismissed: no longer New for them. Private: never published."
+          }
         }
       }
     }

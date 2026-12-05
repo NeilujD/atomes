@@ -1,7 +1,9 @@
 // The run-time settings of an Atomes instance (ADR 0007, ADR 0013). The image
 // holds no secret: each instance gives these as environment variables.
-// No import outside `node:`: `scripts/check-settings.ts` runs this file with
-// Node alone, before the server starts, so a missing setting stops the start.
+// No import outside `node:` and relative `.ts` files that follow the same
+// rule: `scripts/check-settings.ts` runs this file with Node alone, before
+// the server starts, so a missing setting stops the start.
+import { isVapidPair, type VapidKeys } from './web-push.ts';
 
 export interface Settings {
   // Folder for the SQLite files (the Docker volume, ADR 0007).
@@ -129,6 +131,14 @@ export function readSettings(env: Record<string, string | undefined>, { sendsMai
     problems.push(`RYBBIT_SITE_ID must be the site ID Rybbit gives, letters and digits only. Found: ${siteId}`);
   }
 
+  const pushPublic = env.PUSH_PUBLIC_KEY?.trim();
+  const pushPrivate = env.PUSH_PRIVATE_KEY?.trim();
+  if (Boolean(pushPublic) !== Boolean(pushPrivate)) {
+    problems.push('PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY go together: set both, or neither (bun scripts/push-keys.ts makes them).');
+  } else if (pushPublic && pushPrivate && !isVapidPair(pushPublic, pushPrivate)) {
+    problems.push('PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY must be a pair that bun scripts/push-keys.ts made: two base64url P-256 keys, the public one of the private one.');
+  }
+
   const port = Number(env.PORT ?? 4321);
   if (!Number.isInteger(port) || port <= 0) problems.push(`PORT must be a port number. Found: ${String(env.PORT)}`);
 
@@ -179,6 +189,17 @@ function isRybbitScript(value: string): boolean {
 
 function isSiteId(value: string): boolean {
   return /^[A-Za-z0-9]{1,64}$/.test(value);
+}
+
+// The VAPID keys of Web Push (ADR 0023): PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY,
+// made by scripts/push-keys.ts. Read from the environment, as rybbit:
+// readSettings has refused a wrong pair at start. Undefined when not set:
+// push is off, its switches are hidden, and the rest works.
+export function push(env: Record<string, string | undefined>): VapidKeys | undefined {
+  const publicKey = env.PUSH_PUBLIC_KEY?.trim();
+  const privateKey = env.PUSH_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey || !isVapidPair(publicKey, privateKey)) return undefined;
+  return { publicKey, privateKey };
 }
 
 // The facts of the Legal notice (/legal) that change with each instance:

@@ -1,0 +1,222 @@
+---
+// The Release Reports part of the admin panel (ADR 0023, ADR 0020 amendment
+// 2026-11-30, CORE-216): the last run of the nightly watch, with a warning
+// after 48 h with no successful run; the Unconfirmed Release Reports, the
+// oldest first, with Approve and Delete; then the last confirmed ones. A
+// reporter shows only as an Account Reference. Delete cannot be undone: the
+// confirm dialog, Cancel first (ui-direction).
+import { formatDay, formatTime } from '../../lib/admin/format';
+import { translator, type Language } from '../../lib/i18n/i18n';
+import type { ReportRow, WatchView } from '../../lib/server/admin';
+
+interface Props {
+  language: Language;
+  reports: ReportRow[];
+  watch: WatchView;
+}
+
+const { language, reports, watch } = Astro.props;
+const t = translator(language);
+const unconfirmed = reports.filter(({ state }) => state === 'unconfirmed');
+const confirmed = reports.filter(({ state }) => state !== 'unconfirmed');
+const kinds: Record<ReportRow['kind'], string> = { out: t('report.its-out'), announced: t('report.announced') };
+const states: Record<ReportRow['state'], string> = {
+  unconfirmed: t('report.unconfirmed'),
+  confirmed: t('admin.state-confirmed'),
+  approved: t('admin.state-approved'),
+};
+const volumeOf = (report: ReportRow) => t('admin.report-volume', report.series ?? '?', report.volume);
+const day = (value: string) => formatDay(language, Date.parse(`${value}T00:00:00Z`));
+const time = (value: string) => formatTime(language, Date.parse(value), Date.now(), 'UTC');
+const number = (value: number | null | undefined) => (value === null || value === undefined ? '—' : new Intl.NumberFormat(language).format(value));
+const last = watch.last;
+const lists = [
+  { key: 'unconfirmed', title: t('admin.reports-unconfirmed'), hint: t('admin.reports-unconfirmed-hint'), empty: t('admin.reports-none-unconfirmed'), rows: unconfirmed },
+  { key: 'confirmed', title: t('admin.reports-confirmed'), hint: undefined, empty: t('admin.reports-none-confirmed'), rows: confirmed },
+];
+---
+
+<section class="group" aria-labelledby="watch-title" data-watch>
+  <div>
+    <h2 class="small-heading" id="watch-title">{t('admin.watch-title')}</h2>
+    <p class="row-hint">{t('admin.watch-hint')}</p>
+  </div>
+  {watch.late && <p class="note" role="status">{last ? t('admin.watch-late') : t('admin.watch-never')}</p>}
+  {
+    last && (
+      <div class="card group-card">
+        <dl class="identity-facts watch-facts">
+          <div>
+            <dt>{t('admin.watch-started')}</dt>
+            <dd>
+              <time datetime={last.startedAt} data-local>
+                {time(last.startedAt)}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('admin.watch-finished')}</dt>
+            <dd>
+              {last.finishedAt ? (
+                <time datetime={last.finishedAt} data-local>
+                  {time(last.finishedAt)}
+                </time>
+              ) : (
+                t('admin.watch-stopped')
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('admin.watch-days')}</dt>
+            <dd>{last.days.length ? last.days.map(day).join(', ') : '—'}</dd>
+          </div>
+          <div>
+            <dt>{t('admin.watch-records')}</dt>
+            <dd>{number(last.records)}</dd>
+          </div>
+          <div>
+            <dt>{t('admin.watch-confirmed')}</dt>
+            <dd>{number(last.confirmed)}</dd>
+          </div>
+          <div>
+            <dt>{t('admin.watch-expired')}</dt>
+            <dd>{number(last.expired)}</dd>
+          </div>
+          <div>
+            <dt>{t('admin.watch-pushes')}</dt>
+            <dd>{number(last.pushes)}</dd>
+          </div>
+          {last.error && (
+            <div>
+              <dt>{t('admin.watch-error')}</dt>
+              <dd>{last.error}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    )
+  }
+</section>
+
+<div class="reports-lists" data-reports>
+  {
+    lists.map(({ key, title, hint, empty, rows }) => (
+      <section class="group" aria-labelledby={`reports-${key}`}>
+        <div>
+          <h2 class="small-heading" id={`reports-${key}`}>
+            {title}
+          </h2>
+          {hint && <p class="row-hint">{hint}</p>}
+        </div>
+        {rows.length === 0 && <p class="row-hint">{empty}</p>}
+        {rows.length > 0 && (
+          <div class="table-scroll">
+            <table class="rows reports">
+              <thead>
+                <tr>
+                  <th scope="col">{t('admin.series')}</th>
+                  <th scope="col">{t('admin.edition-line')}</th>
+                  <th scope="col">{t('admin.report-kind')}</th>
+                  <th scope="col">{t('admin.report-day')}</th>
+                  <th scope="col">ISBN</th>
+                  <th scope="col">{t('admin.reported-at')}</th>
+                  <th scope="col">{t('admin.reporter')}</th>
+                  <th scope="col">{t('admin.state')}</th>
+                  <th scope="col">
+                    <span class="visually-hidden">{t('admin.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              {rows.map((report) => (
+                <tbody>
+                  <tr>
+                    <th scope="row" class="main">
+                      <span>{volumeOf(report)}</span>
+                    </th>
+                    <td data-label={t('admin.edition-line')} class:list={{ blank: !report.publisher }}>
+                      {report.publisher ?? <span class="none">—</span>}
+                    </td>
+                    <td data-label={t('admin.report-kind')}>{kinds[report.kind]}</td>
+                    <td data-label={t('admin.report-day')}>{day(report.day)}</td>
+                    <td data-label="ISBN" class:list={{ blank: !report.isbn }}>
+                      {report.isbn ?? <span class="none">—</span>}
+                    </td>
+                    <td data-label={t('admin.reported-at')}>{day(report.reportedAt.slice(0, 10))}</td>
+                    <td data-label={t('admin.reporter')} class:list={{ blank: !report.reporter }}>
+                      {report.reporter ? <span class="reference">{report.reporter}</span> : <span class="none">—</span>}
+                    </td>
+                    <td data-label={t('admin.state')}>
+                      <span class:list={['chip', 'state', { 'state-over': report.state !== 'unconfirmed' }]}>{states[report.state]}</span>
+                    </td>
+                    <td class="actions">
+                      {report.state === 'unconfirmed' && (
+                        <button class="button button-quiet" type="button" data-approve-report={report.id} aria-label={t('admin.approve-label', volumeOf(report))} disabled>
+                          {t('admin.approve')}
+                        </button>
+                      )}
+                      <button
+                        class="button button-quiet button-danger"
+                        type="button"
+                        data-delete-report={report.id}
+                        data-volume={volumeOf(report)}
+                        aria-label={t('admin.delete-report-label', volumeOf(report))}
+                        disabled
+                      >
+                        {t('admin.delete')}
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
+      </section>
+    ))
+  }
+</div>
+
+<dialog class="confirm" data-delete-report-dialog aria-labelledby="delete-report-title" aria-describedby="delete-report-text">
+  <form method="dialog">
+    <h2 class="confirm-title" id="delete-report-title" data-delete-report-title>{t('admin.delete')}</h2>
+    <p class="confirm-text" id="delete-report-text">{t('admin.delete-report-text')}</p>
+    <div class="confirm-actions">
+      <button class="button" value="cancel">{t('admin.cancel')}</button>
+      <button class="button button-danger" value="confirm">{t('admin.delete')}</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { enable, postAdmin, redraw } from '../../lib/admin/client';
+  import { confirmed } from '../../lib/admin/confirm';
+  import { localTimes } from '../../lib/admin/format';
+  import { pageLanguage, t } from '../../lib/i18n/i18n';
+  import { toast } from '../../lib/toast';
+
+  const list = document.querySelector<HTMLElement>('[data-reports]')!;
+  const dialog = document.querySelector<HTMLDialogElement>('[data-delete-report-dialog]')!;
+  const dialogTitle = dialog.querySelector<HTMLElement>('[data-delete-report-title]')!;
+
+  async function act(button: HTMLButtonElement, path: string, done: string) {
+    button.disabled = true;
+    const { ok } = await postAdmin(path, { id: Number(button.dataset.approveReport ?? button.dataset.deleteReport) });
+    if (ok) toast(done);
+    else toast(t('admin.report-gone'), { error: true });
+    await redraw('[data-reports]');
+  }
+
+  list.addEventListener('click', (event) => {
+    const approve = (event.target as Element).closest<HTMLButtonElement>('[data-approve-report]');
+    if (approve) return void act(approve, '/api/admin/reports/approve', t('admin.report-approved'));
+    const remove = (event.target as Element).closest<HTMLButtonElement>('[data-delete-report]');
+    if (!remove) return;
+    dialogTitle.textContent = t('admin.delete-report-title', remove.dataset.volume ?? '');
+    void confirmed(dialog).then(async (yes) => {
+      if (yes) await act(remove, '/api/admin/reports/delete', t('admin.report-deleted'));
+    });
+  });
+
+  localTimes(document.querySelector('[data-watch]')!, pageLanguage());
+  enable('[data-approve-report], [data-delete-report]');
+</script>

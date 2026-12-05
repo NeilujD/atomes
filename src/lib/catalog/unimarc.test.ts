@@ -110,3 +110,24 @@ describe('UNIMARC page count (215 $a)', () => {
     expect(unimarcFacts(record('One Piece'), 'BnF').pages).toBeUndefined();
   });
 });
+
+describe('UNIMARC release day (spike 0007)', () => {
+  const dated = (d210: string, d214?: string) =>
+    unimarcRecords(`<mxc:record>
+      <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">Shiba Inu Rooms - vol. 05</mxc:subfield></mxc:datafield>
+      <mxc:datafield tag="210" ind1=" " ind2=" "><mxc:subfield code="c">Bamboo édition</mxc:subfield><mxc:subfield code="d">${d210}</mxc:subfield></mxc:datafield>
+      ${d214 ? `<mxc:datafield tag="214" ind1=" " ind2="1"><mxc:subfield code="d">${d214}</mxc:subfield></mxc:datafield>` : ''}
+    </mxc:record>`)[0];
+
+  test('a DD/MM/YYYY day in 210 $d is the release day; the year stays', () => {
+    expect(unimarcFacts(dated('02/12/2026'), 'BnF')).toMatchObject({ releaseDay: '2026-12-02', year: 2026 });
+  });
+
+  test('214 $d comes before 210 $d, as for the year', () => {
+    expect(unimarcFacts(dated('2026', '23/09/2026'), 'BnF').releaseDay).toBe('2026-09-23');
+  });
+
+  test.each(['DL 2026', '11/2026', '31/02/2026', '12/31/2026'])('"%s" gives no release day', (d) => {
+    expect(unimarcFacts(dated(d), 'BnF').releaseDay).toBeUndefined();
+  });
+});

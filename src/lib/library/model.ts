@@ -2,14 +2,15 @@
 // shows out. Pure: no Space, no network, so every rule here is tested alone.
 import type { Edition } from '../catalog/catalog';
 import type { LineName } from '../catalog/lines';
-import { coverUrl } from '../catalog/client';
-import { bcp47 } from '../catalog/languages';
-import { pageLanguage, translator, type Language } from '../i18n/i18n';
+import { coverUrl } from '../catalog/client.ts';
+import { bcp47 } from '../catalog/languages.ts';
+import { pageLanguage, translator, type Language } from '../i18n/i18n.ts';
 import type { Copy } from './copy';
-import { dayOf, storedDay } from './day';
+import { dayOf, storedDay } from './day.ts';
 import type { Follow } from './follow';
 import type { Loan } from './loan';
-import { statuses, type ReadingStatus, type Status } from './reading-status';
+import type { ReadingStatus } from './reading-status';
+import { statuses, type Status } from './statuses.ts';
 import type { Saved } from './records';
 import type { ToBuy } from './to-buy';
 
@@ -59,8 +60,10 @@ export interface BookCopy {
   pastLoans: { borrower: string; lentAt: string; returnedAt: string }[];
 }
 
-export function bookHref(work: string): string {
-  return `/book?work=${encodeURIComponent(work)}`;
+// `isbn`: an Edition of the Work, for a Work not in the Library (a New
+// Volume): the page then shows it from the Catalog (bookPage).
+export function bookHref(work: string, isbn?: string): string {
+  return `/book?work=${encodeURIComponent(work)}${isbn ? `&isbn=${encodeURIComponent(isbn)}` : ''}`;
 }
 
 // The ISBNs the Book page asks the Catalog for: those of the Work's Copies and
@@ -105,16 +108,19 @@ function push<T>(map: Map<string, T[]>, key: string, item: T): void {
   else map.set(key, [item]);
 }
 
-// Undefined when the Work is not in the Library: no Copy and no Reading Status.
-export function bookPage(work: string, library: Library, editions: Editions, language: Language = pageLanguage()): BookPage | undefined {
+// Undefined when the Work is not in the Library (no Copy and no Reading
+// Status), unless `named`, the Edition of the link (bookHref), is an Edition
+// of the Work the Catalog gives: then the page shows it, unread, with no Copy.
+export function bookPage(work: string, library: Library, editions: Editions, language: Language = pageLanguage(), named?: string): BookPage | undefined {
   const copies = copiesOf(work, library);
   const readingStatus = currentReadingStatus(work, library);
-  const isbn = readingStatus?.isbn ?? copies[0]?.value.isbn;
+  const fromCatalog = named === undefined ? undefined : editions.get(named);
+  const isbn = readingStatus?.isbn ?? copies[0]?.value.isbn ?? (fromCatalog?.work.id === work ? named : undefined);
   if (isbn === undefined) return undefined;
 
   // The Catalog's Edition (workEdition), else what the reader typed on a
   // Copy. A typed title wins: it is the reader's own.
-  const edition = workEdition(work, library, editions);
+  const edition = workEdition(work, library, editions) ?? fromCatalog;
   const details = copies.find(({ value }) => value.details)?.value.details;
 
   return {

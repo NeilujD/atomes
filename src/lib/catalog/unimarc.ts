@@ -1,8 +1,8 @@
 // Reads UNIMARC records in MARCXML, as BnF SRU (`unimarcXchange`, prefixed
 // tags) and SUDOC (`<ppn>.xml`, plain tags) serve them. The records are flat
 // lists of datafields, so a few regular expressions are enough.
-import type { Facts, SourceName } from './facts';
-import { seriesKey, volumeNumbers } from './facts';
+import type { Facts, SourceName } from './facts.ts';
+import { seriesKey, volumeNumbers } from './facts.ts';
 
 type Field = { tag: string; subfields: [code: string, value: string][] };
 export type UnimarcRecord = Field[];
@@ -74,6 +74,27 @@ export function publishedYear(record: UnimarcRecord): number | undefined {
   const year = /\d{4}/.exec(subfield(record, '214', 'd') ?? subfield(record, '210', 'd') ?? '')?.[0];
   return year ? Number(year) : undefined;
 }
+
+// The release day (spike 0007): some records print it as `DD/MM/YYYY` in 214
+// or 210 `$d` (One Piece 113: "23/09/2026"); most give the year only. As
+// `YYYY-MM-DD`; undefined for no day or an impossible one. Never the day of
+// the record (100 `$a`): that is not a release day (ADR 0023).
+export function releaseDay(record: UnimarcRecord): string | undefined {
+  for (const tag of ['214', '210']) {
+    const [, day, month, year] = /\b(\d{2})\/(\d{2})\/(\d{4})\b/.exec(subfield(record, tag, 'd') ?? '') ?? [];
+    if (!year) continue;
+    const iso = `${year}-${month}-${day}`;
+    const date = new Date(`${iso}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : undefined;
+  }
+  return undefined;
+}
+
+// A BnF "Actualité de l'édition" record (spike 0007): BnF's reading-room copy
+// of a new book, often made a few days before release, mostly with no day.
+// Other 930 fields name other copies.
+const isAnnouncement = (record: UnimarcRecord) =>
+  record.some((f) => f.tag === '930' && f.subfields.some(([code, value]) => code === 'a' && /actualit[ée] de l.[ée]dition/i.test(value)));
 
 // The `$c` of the first 214, else 210, that has one. A joint imprint names
 // each publisher of that field ("Comics-USA / Glénat"): it is either one
@@ -147,6 +168,8 @@ export function unimarcFacts(record: UnimarcRecord, source: SourceName): Facts {
     series: seriesTitle ? { title: seriesTitle, bnfId: bnfSeries } : undefined,
     volumes,
     year: publishedYear(record),
+    releaseDay: releaseDay(record),
+    announcement: source === 'BnF' && isAnnouncement(record) ? true : undefined,
     pages: pageCount(record),
   };
 }

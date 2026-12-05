@@ -24,6 +24,12 @@ export interface Follow {
   otherEditions?: string[];
   status: (typeof followStatuses)[number];
   updatedAt: string;
+  // When the reader started to follow (ADR 0023): only Volumes out from that
+  // day are New. A record of before has none: the instance's launch day counts.
+  since?: string;
+  // The Volumes the reader dismissed (glossary: Dismiss): no longer New for
+  // them. Private: never published (src/lib/server/sharing.ts).
+  dismissed?: string[];
 }
 
 export async function saveFollow(space: Space, follow: Follow): Promise<WriteState> {

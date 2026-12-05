@@ -203,5 +203,71 @@ const libraryV7: Step = (db) =>
 // Invite (ADR 0020). No Account made before was added.
 const libraryV8: Step = (db) => db.exec('alter table account add column added_by_admin integer not null default 0');
 
-export const librarySteps: readonly Step[] = [libraryV0, libraryV1, libraryV2, libraryV3, libraryV4, libraryV5, libraryV6, libraryV7, libraryV8];
+// The day this version first started on the instance (ADR 0023): a follow
+// saved before has no `since`, and counts from it (new-volumes-api.ts).
+const libraryV9: Step = (db) =>
+  db.exec(`
+    create table launch_day (
+      feature text primary key,
+      day text not null
+    );
+    insert into launch_day (feature, day) values ('new-volumes', date('now'));
+  `);
+
+// Web Push (ADR 0023, push.ts): the subscription of each device that turned
+// New Volume alerts on, with the language of its push text (the instance
+// keeps no Account language), and the New Volumes a push already listed.
+// Not reader records: they stay out of the export.
+const libraryV10: Step = (db) =>
+  db.exec(`
+    create table push_subscription (
+      account text not null,
+      endpoint text not null,
+      p256dh text not null,
+      auth text not null,
+      device text not null,
+      language text not null,
+      created_day text not null,
+      primary key (account, endpoint)
+    );
+    create table push_sent (
+      account text not null,
+      volume text not null,
+      day text not null,
+      primary key (account, volume)
+    );
+  `);
+
+// The switches of an Account that every device shares (experimental.ts): a
+// row is a switch the reader turned on. Not reader records: they stay out of
+// the export.
+const libraryV11: Step = (db) =>
+  db.exec(`
+    create table account_setting (
+      account text not null,
+      name text not null,
+      primary key (account, name)
+    );
+  `);
+
+// The once-a-night cap of Web Push counts only the nightly watch (push.ts):
+// a manual run (`scripts/watch.ts --day`) sends what no push listed yet,
+// and leaves the push of the night to come.
+const libraryV12: Step = (db) => db.exec('alter table push_sent add column nightly integer not null default 1');
+
+export const librarySteps: readonly Step[] = [
+  libraryV0,
+  libraryV1,
+  libraryV2,
+  libraryV3,
+  libraryV4,
+  libraryV5,
+  libraryV6,
+  libraryV7,
+  libraryV8,
+  libraryV9,
+  libraryV10,
+  libraryV11,
+  libraryV12,
+];
 export const authSteps = (accounts: { ofDid(did: Did): AccountId }): readonly Step[] => [authV0, authV1(accounts), authV2];

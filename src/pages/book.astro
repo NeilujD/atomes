@@ -1,6 +1,7 @@
 ---
 // Book page: one Work of the Library, from the reader's records and the
-// Catalog (src/lib/library/model.ts). `?work=<Catalog identifier>`.
+// Catalog (src/lib/library/model.ts). `?work=<Catalog identifier>`; with
+// `&isbn=`, a Work not in the Library shows from that Catalog Edition (New Volumes).
 import Icon from '../components/Icon.astro';
 import BookLabels from '../islands/BookLabels';
 import WorkPrivacy from '../islands/WorkPrivacy';
@@ -258,6 +259,8 @@ const choices = [
   const copyTemplate = document.querySelector<HTMLTemplateElement>('[data-copy-template]')!;
 
   const work = new URLSearchParams(location.search).get('work') ?? '';
+  // An Edition of the Work, for a Work not in the Library (a New Volume, bookHref).
+  const named = new URLSearchParams(location.search).get('isbn') ?? undefined;
   // Catalog answers kept for this visit, so an offline reload of the records keeps the titles.
   const editions = new Map<string, Edition>();
   let library: Library = { copies: [], readingStatuses: [], follows: [], loans: [], toBuy: [] };
@@ -314,7 +317,7 @@ const choices = [
 
   function render() {
     const shown = page;
-    page = bookPage(work, library, editions);
+    page = bookPage(work, library, editions, pageLanguage(), named);
     if (!page) {
       showNotFound(shown?.isbn ?? (isEditionWork(work) ? work.slice('isbn:'.length) : undefined));
       return;
@@ -684,7 +687,7 @@ const choices = [
     listing = freshListing(
       async () => {
         const loaded = await loadLibrary(space);
-        const missing = bookIsbns(work, loaded.library).filter((isbn) => !editions.has(isbn));
+        const missing = [...new Set([...bookIsbns(work, loaded.library), ...(named ? [named] : [])])].filter((isbn) => !editions.has(isbn));
         for (const [isbn, edition] of await lookupEditions(missing)) editions.set(isbn, edition);
         return { ...loaded, waiting: await waitingCount(space) };
       },

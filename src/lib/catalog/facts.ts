@@ -19,6 +19,11 @@ export interface Facts {
   volumes?: number[];
   // The year of publication of this printing.
   year?: number;
+  // The release day, `YYYY-MM-DD`, when the record prints one (unimarc.ts).
+  releaseDay?: string;
+  // A BnF "Actualité de l'édition" record (unimarc.ts): the nightly watch
+  // takes it for an announcement (ADR 0023).
+  announcement?: true;
   // The page count of the Edition: of all its Volumes for an omnibus.
   pages?: number;
 }

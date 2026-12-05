@@ -13,6 +13,8 @@ import { pageLanguage, t } from '../lib/i18n/i18n';
 import { saveCopy } from '../lib/library/copy';
 import { loadLibrary, savedText, sendWhenOnline, waitingCount, worstState } from '../lib/library/library';
 import type { Library } from '../lib/library/model';
+import type { NewList } from '../lib/library/new-list';
+import { markedNew } from '../lib/library/new-volumes';
 import { askCollected, seriesHref, type CatalogAsk } from '../lib/library/series';
 import { bought, bySeries, deleteToBuy, toBuyList, type SeriesGroup, type ToBuyItem } from '../lib/library/to-buy';
 import { isNetworkFailure } from '../lib/network';
@@ -21,18 +23,22 @@ import { spaceErrorMessage, type Space, type WriteState } from '../lib/space/que
 import { toast } from '../lib/toast';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
+import { liveNewList } from './new-list-live';
 import { NotOwnedChip } from './NotOwnedChip';
 
-// Where the screen reads from: the reader's Library store and the Catalog.
+// Where the screen reads from: the reader's Library store, the Catalog, and
+// the New Volumes the server lists, for their "New" mark (ADR 0023).
 export interface Sources extends CatalogAsk {
   // Undefined when signed out.
   open(): Promise<Space | undefined>;
+  newList(): Promise<NewList | undefined>;
 }
 
 const live: Sources = {
   open: async () => (await openOwnSpace())?.space,
   volumes: async (isbn) => (await lookupVolumes(isbn))?.volumes,
   editions: (isbns) => onDevice().editions(isbns),
+  newList: liveNewList.newList,
 };
 
 export default function ToBuyIsland() {
@@ -45,6 +51,8 @@ export function ToBuy({ sources }: { sources: Sources }) {
   const [message, setMessage] = useState<string>();
   // The ISBN whose change is saving.
   const [saving, setSaving] = useState<string>();
+  // The ISBNs of the New Volumes: their rows get the "New" mark.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
 
   const space = useRef<Space | undefined>(undefined);
   const listing = useRef<{ refresh: () => Promise<void> } | undefined>(undefined);
@@ -101,6 +109,10 @@ export function ToBuy({ sources }: { sources: Sources }) {
     }
 
     start().catch(fail);
+    sources
+      .newList()
+      .then((answer) => setFresh(new Set(answer ? markedNew(answer.list).flatMap(({ isbn }) => (isbn ? [isbn] : [])) : [])))
+      .catch(() => undefined);
   }, [sources]);
 
   // One change at a time; the list shows what is saved once it is done.
@@ -167,7 +179,7 @@ export function ToBuy({ sources }: { sources: Sources }) {
 
   const list = toBuyList(library, lines.current, editions.current, pageLanguage());
   const row = (item: ToBuyItem) => (
-    <Row key={item.isbn} item={item} saving={saving} onBuy={() => buy(item)} onRemove={() => remove(item)} />
+    <Row key={item.isbn} item={item} isNew={fresh.has(item.isbn)} saving={saving} onBuy={() => buy(item)} onRemove={() => remove(item)} />
   );
   const empty = list.followed.length === 0 && list.byHand.length === 0;
   return (
@@ -245,7 +257,19 @@ function Paged({ items, row }: { items: ToBuyItem[]; row: (item: ToBuyItem) => J
   );
 }
 
-function Row({ item, saving, onBuy, onRemove }: { item: ToBuyItem; saving: string | undefined; onBuy: () => void; onRemove: () => void }) {
+function Row({
+  item,
+  isNew,
+  saving,
+  onBuy,
+  onRemove,
+}: {
+  item: ToBuyItem;
+  isNew: boolean;
+  saving: string | undefined;
+  onBuy: () => void;
+  onRemove: () => void;
+}) {
   const id = `to-buy-${item.isbn}`;
   const series = [item.series && item.series !== item.title ? item.series : '', item.volumes.length > 0 ? t('book.volumes', item.volumes) : '']
     .filter(Boolean)
@@ -266,7 +290,10 @@ function Row({ item, saving, onBuy, onRemove }: { item: ToBuyItem; saving: strin
         <p class="to-buy-title">{item.title}</p>
         {series && <p class="to-buy-line">{series}</p>}
         <p class="to-buy-hint">{[item.edition, t('book.isbn', item.isbn)].filter(Boolean).join(' · ')}</p>
-        <NotOwnedChip label={t('tobuy.not-owned')} />
+        <span class="to-buy-marks">
+          {isNew && <span class="chip chip-new">{t('tobuy.new')}</span>}
+          <NotOwnedChip label={t('tobuy.not-owned')} />
+        </span>
       </div>
       <div class="to-buy-actions">
         <button class="button" type="button" aria-describedby={id} aria-busy={busy} disabled={saving !== undefined} onClick={onBuy}>

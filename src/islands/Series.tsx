@@ -4,6 +4,9 @@
 // bought it, Mark read, Open. "Select" starts bulk select
 // (src/islands/Selection.tsx): a tap on a spine picks its Volume. A tap on a
 // Volume the Catalog lacks opens the sheet that scans its ISBN (VolumeScan.tsx).
+// After the last Volume: the Upcoming Volumes, with "It's out", the Release
+// Reports the reader may see (their own Unconfirmed ones marked, with
+// Withdraw), and "Report a Volume" (ReportVolume.tsx, ADR 0023).
 // A Volume not owned can count a Copy from another edition, and a counted one
 // can stop counting (glossary: Volume from another edition, CORE-227).
 // The rules are in src/lib/library/series.ts; this file only renders and saves.
@@ -12,16 +15,20 @@ import { openOwnSpace } from '../lib/auth/server-client';
 import type { Edition, LineSummary } from '../lib/catalog/catalog';
 import { coverUrl, lookupVolumes } from '../lib/catalog/client';
 import { onDevice } from '../lib/catalog/device';
+import { inShops, isUpcoming } from '../lib/catalog/release';
+import type { ReportKind, ShownReport } from '../lib/catalog/release-reports';
 import { reportNetwork, reportWaiting } from '../lib/connection';
 import { pageLanguage, t } from '../lib/i18n/i18n';
 import { takeAddedCopies } from '../lib/library/added-copies';
 import { deleteCopy, saveCopy } from '../lib/library/copy';
+import { deviceToday, releaseDayText } from '../lib/library/day';
 import { saveFollow, type Follow } from '../lib/library/follow';
 import { isSeries, readIsbn } from '../lib/library/ids';
 import { loadLibrary, savedText, sendWhenOnline, waitingCount, worstState } from '../lib/library/library';
 import { lineName } from '../lib/catalog/lines';
 import { bookHref, lineLabel, statusChange, type Library } from '../lib/library/model';
 import { followOnRead } from '../lib/library/onboarding';
+import { liveReports, type ReportSources } from '../lib/library/report-client';
 import { saveReadingStatus } from '../lib/library/reading-status';
 import {
   askCollected,
@@ -49,6 +56,7 @@ import { toast } from '../lib/toast';
 import { Cover } from './Cover';
 import { liveSelection, SelectionBar, type SelectionSources } from './Selection';
 import { SeriesLabels } from './SeriesLabels';
+import { ReportVolume } from './ReportVolume';
 import { liveVolumeScan, VolumeScan, type VolumeScanSources } from './VolumeScan';
 
 export interface Sources extends CatalogAsk {
@@ -58,6 +66,7 @@ export interface Sources extends CatalogAsk {
   lines(isbn: string): Promise<LineSummary[] | undefined>;
   selection?: SelectionSources;
   scan?: VolumeScanSources;
+  reports?: ReportSources;
 }
 
 const live: Sources = {
@@ -67,6 +76,7 @@ const live: Sources = {
   lines: async (isbn) => (await lookupVolumes(isbn))?.lines,
   selection: liveSelection,
   scan: liveVolumeScan,
+  reports: liveReports,
 };
 
 // `isbn`: an Edition of the Series, from the link (`seriesHref`). `markVolume`:
@@ -94,6 +104,10 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   const [selected, setSelected] = useState<number[]>([]);
   // The Volume the Catalog lacks whose sheet is open.
   const [scanning, setScanning] = useState<number>();
+  // The Release Reports of the Edition Line the reader may see, and the report sheet when open.
+  const [reports, setReports] = useState<ShownReport[]>([]);
+  const [reporting, setReporting] = useState<{ kind: ReportKind; volume: number; isbn?: string; last?: number }>();
+  const reportSources = sources.reports ?? liveReports;
   // "I have it in another edition": the reader's Copies that can count as
   // this Volume; undefined while the Catalog is asked.
   const [choosing, setChoosing] = useState<{ volume: number; found?: Edition[] }>();
@@ -169,6 +183,9 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
       const volumes = (follow && collectedVolumes(follow, read, lines.current, editions.current)) ?? lines.current.get(isbn) ?? [];
       await askOtherEditions(volumes, follow, read, editions.current, sources).catch(() => undefined);
       await askLinesOf([...otherEditionVolumes(volumes, follow, read, editions.current).values()]);
+      // Offline the reports shown stay.
+      const found = await reportSources.list(follow?.anchorIsbn ?? isbn).catch(() => undefined);
+      if (found) setReports(found);
     }
 
     start().catch(fail);
@@ -256,6 +273,20 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
       const state = await saveReadingStatus(own, change);
       return follow ? worstState([state, await saveFollow(own, follow)]) : state;
     });
+  }
+
+  // A destructive action offers Undo in its toast (ui-direction): Undo sends
+  // the same report again, in the Edition Line of `line`.
+  async function withdraw(report: ShownReport, line: string) {
+    const done = await reportSources.withdraw(report.id).catch(() => false);
+    if (!done) return toast(t('report.withdraw-failed'), { error: true });
+    setReports((shown) => shown.filter(({ id }) => id !== report.id));
+    const undo = async () => {
+      const answer = await reportSources.send({ line, kind: report.kind, volume: report.volume, isbn: report.isbn, day: report.day }).catch(() => ({ failed: true }) as const);
+      if (!('report' in answer)) return toast(t('signedOut' in answer ? 'auth.session-ended' : 'report.failed'), { error: true });
+      setReports((shown) => [...shown, answer.report].sort((a, b) => a.volume - b.volume));
+    };
+    toast(t('report.withdrawn'), { action: { label: t('common.undo'), run: () => void undo() } });
   }
 
   // "I have it in another edition": the Copies of this Volume number from the
@@ -347,7 +378,14 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
   if (!edition.series) return <Message text={t('series.no-series')} />;
 
   const follow = followOf(library, edition);
-  const volumes = (follow && collectedVolumes(follow, library, lines.current, editions.current)) ?? lines.current.get(isbn) ?? [];
+  const today = deviceToday();
+  const known = (follow && collectedVolumes(follow, library, lines.current, editions.current)) ?? lines.current.get(isbn) ?? [];
+  // Upcoming Volumes are not in shops: no spine, not Missing (glossary: To Buy).
+  const volumes = inShops(known, today);
+  // After the last spine: the Upcoming Volumes no report is about, then the reports.
+  const upcoming = known.filter((each) => each.volume !== null && isUpcoming(each, today) && !reports.some(({ volume }) => volume === each.volume));
+  const nextVolume = Math.max(0, ...known.flatMap((each) => each.volumes), ...reports.map(({ volume }) => volume)) + 1;
+  const dayText = (day: string) => releaseDayText(day, pageLanguage());
   const anchor = follow ? (lines.current.get(follow.anchorIsbn)?.find((each) => each.isbn === follow.anchorIsbn) ?? edition) : edition;
   const anchorLine = lines.current.get(anchor.isbn) ?? volumes;
   const otherLines = seriesLines.filter((line) => !anchorLine.some(({ isbn: one }) => one === line.anchor));
@@ -586,7 +624,66 @@ export function Series({ isbn, markVolume = false, sources }: { isbn: string; ma
             </li>
           ))}
         </ol>
+        <ul class="series-reports" aria-label={t('report.list')}>
+          {upcoming.map((each) => (
+            <li key={each.isbn} class="series-report">
+              <span class="series-report-text" id={`series-upcoming-${each.isbn}`}>
+                <span class="series-report-volume">{t('book.volume', each.volume!)}</span>
+                <span class="series-hint">{t('report.upcoming', each.releaseDay ? dayText(each.releaseDay) : t('new.date-not-known'))}</span>
+              </span>
+              <button
+                class="button"
+                type="button"
+                aria-haspopup="dialog"
+                aria-describedby={`series-upcoming-${each.isbn}`}
+                onClick={() => setReporting({ kind: 'out', volume: each.volume!, isbn: each.isbn })}
+              >
+                {t('report.its-out')}
+              </button>
+            </li>
+          ))}
+          {reports.map((report) => (
+            <li key={report.id} class="series-report">
+              <span class="series-report-text" id={`series-report-${report.id}`}>
+                <span class="series-report-volume">{t('book.volume', report.volume)}</span>
+                <span class="series-hint">{t('report.line', t(report.kind === 'out' ? 'report.its-out' : 'report.announced'), dayText(report.day))}</span>
+              </span>
+              {report.state === 'unconfirmed' && <span class="chip">{t('report.unconfirmed')}</span>}
+              {report.mine && (
+                <button
+                  class="button button-quiet button-danger"
+                  type="button"
+                  aria-describedby={`series-report-${report.id}`}
+                  onClick={() => void withdraw(report, anchor.isbn)}
+                >
+                  {t('report.withdraw')}
+                </button>
+              )}
+            </li>
+          ))}
+          <li class="series-report">
+            <button class="button series-report-new" type="button" aria-haspopup="dialog" onClick={() => setReporting({ kind: 'out', volume: nextVolume, last: nextVolume - 1 })}>
+              {t('report.new')}
+            </button>
+          </li>
+        </ul>
       </section>
+
+      {reporting && (
+        <ReportVolume
+          line={anchor.isbn}
+          kind={reporting.kind}
+          volume={reporting.volume}
+          isbn={reporting.isbn}
+          inShops={inShops(anchorLine, today).flatMap((each) => each.volumes)}
+          last={reporting.last}
+          onSent={(report) =>
+            setReports((shown) => [...shown.filter((each) => !(each.mine && each.volume === report.volume)), report].sort((a, b) => a.volume - b.volume))
+          }
+          onClose={() => setReporting(undefined)}
+          sources={reportSources}
+        />
+      )}
 
       {selecting && space.current && (
         <SelectionBar

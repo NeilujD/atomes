@@ -6,9 +6,11 @@
 // Followed Series are never stored. Never Shared.
 import type { Edition } from '../catalog/catalog';
 import { coverUrl } from '../catalog/client';
+import { inShops } from '../catalog/release';
 import { compareText, translator, type Language } from '../i18n/i18n';
 import type { Space, WriteState } from '../space/queued-store';
 import { quickAddCopy, type Copy } from './copy';
+import { deviceToday } from './day';
 import { editionWork, isIsbn13, readIsbn, type IsbnProblem } from './ids';
 import { editionLabel, isOwned, type Editions, type Library } from './model';
 import { listRecords, putRecord } from './records';
@@ -64,13 +66,14 @@ export interface ToBuyList {
 // a switch, the earlier line: series.ts). A Series whose line could not be
 // asked (offline) shows no Volume. `editions`: the Catalog's Editions of the
 // hand-added ISBNs, of the Volumes from another edition (askCollected) and,
-// after a switch, of the Copies. A Volume from another edition is owned.
-export function toBuyList(library: Library, lines: EditionLines, editions: Editions, language: Language): ToBuyList {
+// after a switch, of the Copies. A Volume from another edition is owned. An
+// Upcoming Volume is not in shops on `today` (`YYYY-MM-DD`): not on the list yet.
+export function toBuyList(library: Library, lines: EditionLines, editions: Editions, language: Language, today = deviceToday()): ToBuyList {
   const listed = new Set(library.toBuy.map(({ value }) => value.isbn));
   const followed = library.follows
     .filter(({ value }) => value.status === 'following')
     .flatMap(({ value }) => {
-      const volumes = collectedVolumes(value, library, lines, editions) ?? [];
+      const volumes = inShops(collectedVolumes(value, library, lines, editions) ?? [], today);
       return notOwnedVolumes(volumes, library, otherEditionVolumes(volumes, value, library, editions));
     })
     .map((edition) => item(edition.isbn, edition, listed.has(edition.isbn), language))

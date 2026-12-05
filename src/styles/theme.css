@@ -505,6 +505,16 @@ button.chip {
   stroke-width: var(--icon-stroke);
 }
 
+/*
+ * "New" (ADR 0023): the mark of a New Volume on To Buy. Cobalt marks something
+ * new (Colour roles); its tint is painted on --surface, as the "Not owned" chip.
+ */
+.chip-new {
+  --chip-tint: color-mix(in srgb, var(--accent) var(--alpha-tone-fill), transparent);
+  background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--surface);
+  color: var(--accent);
+}
+
 /* Card: a group of content on a soft fill. Translucent, so a glow behind it shows through. */
 .card {
   padding: var(--space-16);

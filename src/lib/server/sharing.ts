@@ -85,7 +85,9 @@ function publicValue(collection: string, rkey: string, value: unknown, privateWo
       return works.length > 0 && shared.length === 0 ? undefined : { ...record, works: shared };
     }
     case categories.follows: {
+      // Dismiss is Private (ADR 0023).
       const shared = { ...record };
+      delete shared.dismissed;
       delete shared.otherEditions;
       return shared;
     }

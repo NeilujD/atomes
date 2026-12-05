@@ -147,3 +147,12 @@ jobs:
           if out=$(docker run --rm atomes:ci node dist/backup.mjs backup 2>&1); then exit 1; fi
           echo "$out"
           echo "$out" | grep -q 'missing settings: BACKUP_S3_ENDPOINT'
+      # Every file the watch imports is in the image, and it opens the Catalog
+      # the server migrated. No network: BnF is never called from CI, so the
+      # run must fail cleanly, logged, with exit code 1.
+      - name: The nightly watch loads in the image and logs a failed run without network
+        run: |
+          if out=$(docker run --rm --network none -v atomes-data:/data \
+            -e SESSION_ENCRYPTION_KEY="$(openssl rand -base64 32)" atomes:ci node scripts/watch.ts --day 2026-11-27 2>&1); then exit 1; fi
+          echo "$out"
+          echo "$out" | grep -q 'Watch run failed:'

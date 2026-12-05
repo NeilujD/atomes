@@ -244,6 +244,8 @@ export function onboardingSave(onboarding: Onboarding, library: Library, choices
   // A follow saved under an older identifier of the Series keeps its record
   // key (ADR 0010), and its Volumes from another edition.
   const current = library.follows.find(({ rkey }) => isSeries(onboarding.series, rkey));
+  // Following starts now (ADR 0023); a Dropped Series keeps when it started and what was dismissed.
+  const kept = { since: status === 'following' ? now.toISOString() : current?.value.since, dismissed: current?.value.dismissed };
   const otherEditions = current?.value.otherEditions;
   const follow: Follow | undefined =
     current?.value.status === status
@@ -254,6 +256,8 @@ export function onboardingSave(onboarding: Onboarding, library: Library, choices
           ...(otherEditions && { otherEditions }),
           status,
           updatedAt: now.toISOString(),
+          ...(kept.since && { since: kept.since }),
+          ...(kept.dismissed && { dismissed: kept.dismissed }),
         };
   return { copies, readingStatuses, ...(follow && { follow }) };
 }
@@ -265,7 +269,7 @@ export function followOnRead(edition: Edition | undefined, chosen: Status, libra
   const series = edition?.series;
   if (!edition || !series || chosen !== 'read') return undefined;
   if (library.follows.some(({ rkey }) => isSeries(series, rkey))) return undefined;
-  return { series: series.id, anchorIsbn: edition.isbn, status: 'following', updatedAt: now.toISOString() };
+  return { series: series.id, anchorIsbn: edition.isbn, status: 'following', updatedAt: now.toISOString(), since: now.toISOString() };
 }
 
 const copyOf = (edition: Edition, { value }: Saved<Copy>) => value.isbn === edition.isbn || value.works.includes(edition.work.id);
