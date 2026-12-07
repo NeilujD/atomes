@@ -255,6 +255,21 @@ const libraryV11: Step = (db) =>
 // and leaves the push of the night to come.
 const libraryV12: Step = (db) => db.exec('alter table push_sent add column nightly integer not null default 1');
 
+// Access Requests (ADR 0025): one row for each address that asks for an
+// Account, until an Admin answers or 30 days pass (access-requests.ts). An
+// Account an Admin adds from a request keeps that it came from one.
+const libraryV13: Step = (db) =>
+  db.exec(`
+    create table access_request (
+      id text primary key,
+      email text not null unique,
+      message text,
+      language text not null,
+      created_at integer not null
+    );
+    alter table account add column added_from_request integer not null default 0;
+  `);
+
 export const librarySteps: readonly Step[] = [
   libraryV0,
   libraryV1,
@@ -269,5 +284,6 @@ export const librarySteps: readonly Step[] = [
   libraryV10,
   libraryV11,
   libraryV12,
+  libraryV13,
 ];
 export const authSteps = (accounts: { ofDid(did: Did): AccountId }): readonly Step[] => [authV0, authV1(accounts), authV2];

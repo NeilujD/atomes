@@ -195,6 +195,11 @@ A link, made by an Admin of an Atomes instance or by a reader, that lets one per
 _Avoid_: Allow-list, access code, referral
 _French_: Invitation
 
+**Access Request**:
+What a person with no Account sends from the instance, when it allows it, to ask for one: an email address and an optional message. An Admin approves it, which adds the Account and sends the person one mail, or declines it, which deletes it with no mail. An unanswered request is deleted after 30 days.
+_Avoid_: Waitlist, sign-up, application, Invite request (an approved request makes an Account, not an Invite)
+_French_: Demande d'accès
+
 **Operator**:
 The person who runs an Atomes instance and answers for it: the data controller that the Privacy notice names. The operator has the server, so they can read every Library it keeps.
 _Avoid_: Owner, host, publisher (for the person who runs the instance)

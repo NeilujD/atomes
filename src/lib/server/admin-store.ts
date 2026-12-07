@@ -99,15 +99,15 @@ export function createAdminStore(db: DatabaseSync): AdminStore {
         return { kind: 'script' };
       };
 
-      return all<{ id: string; createdAt: string; lastActiveDay: string | null; added: number }>(
-        'select id, created_at as createdAt, last_active_day as lastActiveDay, added_by_admin as added from account',
-      ).map(({ id, createdAt, lastActiveDay, added }) => {
+      return all<{ id: string; createdAt: string; lastActiveDay: string | null; added: number; fromRequest: number }>(
+        'select id, created_at as createdAt, last_active_day as lastActiveDay, added_by_admin as added, added_from_request as fromRequest from account',
+      ).map(({ id, createdAt, lastActiveDay, added, fromRequest }) => {
         const kinds = identities.get(id)?.kinds.split(',') ?? [];
         return {
           account: id,
           createdAt: Date.parse(createdAt),
           lastActiveDay,
-          start: added ? { kind: 'added' } : startOf(id),
+          start: fromRequest ? { kind: 'request' } : added ? { kind: 'added' } : startOf(id),
           email: kinds.includes('email'),
           atproto: kinds.includes('did'),
           records: records.get(id)?.records ?? 0,

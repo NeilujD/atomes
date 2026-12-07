@@ -155,7 +155,10 @@ const links: { href: string; label: string; shown: boolean }[] = [
     for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-cta]')) {
       link.href = '/';
       link.textContent = t(link.dataset.cta === 'short' ? 'landing.nav-open-library' : 'landing.open-library');
+      link.classList.add('button-main');
     }
+    // A reader has an Account: no Access Request (ADR 0025).
+    for (const link of document.querySelectorAll('[data-ask]')) link.remove();
   }
 
   // The language: the same choice as Settings (a cookie the server reads), so

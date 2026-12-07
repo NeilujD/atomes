@@ -1,7 +1,7 @@
 ---
 // The admin panel (ADR 0020, M13): Accounts, Invites, Admins, the Admin Log
-// and the Release Reports with the last watch run (ADR 0023), one part at a
-// time (`?part=`). The one screen checked on the server:
+// the Release Reports with the last watch run (ADR 0023) and, when the
+// instance takes them, the Access Requests (ADR 0025), one part at a time (`?part=`). The one screen checked on the server:
 // the frontmatter reads the session and the role on every request, and anyone
 // else gets the 404 of the app, with no redirect (src/lib/server/admin.ts).
 // `no-store`, and the service worker keeps none of it (public/sw.js). Not in
@@ -13,6 +13,7 @@ import AdminsPart from '../components/admin/AdminsPart.astro';
 import InvitesPart from '../components/admin/InvitesPart.astro';
 import LogPart from '../components/admin/LogPart.astro';
 import ReportsPart from '../components/admin/ReportsPart.astro';
+import RequestsPart from '../components/admin/RequestsPart.astro';
 import AppShell from '../layouts/AppShell.astro';
 import { requestLanguage, translator } from '../lib/i18n/i18n';
 import { accountsView, adminOf, adminRows, inviteRows, logRows, reportRows, watchView } from '../lib/server/admin';
@@ -32,10 +33,13 @@ const parts = [
   { key: 'admins', label: t('admin.part-admins') },
   { key: 'log', label: t('admin.part-log') },
   { key: 'reports', label: t('admin.part-reports') },
+  { key: 'requests', label: t('admin.part-requests') },
 ] as const;
 type Part = (typeof parts)[number]['key'];
+// The Access Requests part, only on an instance that takes them.
+const shown = parts.filter(({ key }) => key !== 'requests' || deps.requests);
 const asked = Astro.url.searchParams.get('part');
-const part: Part = parts.find(({ key }) => key === asked)?.key ?? 'accounts';
+const part: Part = shown.find(({ key }) => key === asked)?.key ?? 'accounts';
 // The lists turn from cards to a table at 960 px; the Accounts list, which needs more room, at 1200 px (O7).
 const tableFrom = part === 'accounts' ? 1200 : 960;
 const flaggedOnly = Astro.url.searchParams.get('flagged') === '1';
@@ -46,7 +50,7 @@ const flaggedOnly = Astro.url.searchParams.get('flagged') === '1';
   <div class="admin">
     <nav class="segmented parts" aria-label={t('admin.parts')}>
       {
-        parts.map(({ key, label }) => (
+        shown.map(({ key, label }) => (
           <a class="segment" href={`/admin?part=${key}`} aria-current={key === part ? 'page' : undefined}>
             {label}
           </a>
@@ -59,5 +63,6 @@ const flaggedOnly = Astro.url.searchParams.get('flagged') === '1';
     {part === 'log' && <LogPart language={language} lines={logRows(deps)} />}
     {part === 'invites' && <InvitesPart language={language} invites={inviteRows(deps)} />}
     {part === 'reports' && <ReportsPart language={language} reports={reportRows(deps)} watch={watchView(deps.watch)} />}
+    {part === 'requests' && deps.requests && <RequestsPart language={language} requests={deps.requests.pending()} />}
   </div>
 </AppShell>

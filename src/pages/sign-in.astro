@@ -13,11 +13,13 @@ import Icon from '../components/Icon.astro';
 import Mark from '../components/Mark.astro';
 import AppShell from '../layouts/AppShell.astro';
 import { requestLanguage, translator } from '../lib/i18n/i18n';
-import { landingPage } from '../lib/server/settings';
+import { accessRequests, landingPage } from '../lib/server/settings';
 
 const t = translator(requestLanguage(Astro.request));
 // The Landing page (M12) exists only when the instance has it.
 const landing = landingPage(process.env);
+// A person with no Account can ask for one, when the instance takes Access Requests (ADR 0025).
+const askable = accessRequests(process.env);
 ---
 
 <AppShell title={t('signin.title')} flow>
@@ -47,6 +49,13 @@ const landing = landingPage(process.env);
     </form>
     <form class="step" data-code-form hidden>
       <p class="hint" data-code-sent></p>
+      {
+        askable && (
+          <p class="hint">
+            {t('signin.no-account')} <a href="/request-access">{t('signin.ask-access')}</a>
+          </p>
+        )
+      }
       <label class="visually-hidden" for="code">{t('signin.code')}</label>
       <div class="row">
         <div class="code-field">
@@ -94,6 +103,7 @@ const landing = landingPage(process.env);
     <p class="error" data-error role="alert" hidden></p>
     <p class="notices">
       {landing && <a href="/welcome">{t('signin.about')}</a>}
+      {askable && <a href="/request-access">{t('signin.ask-access')}</a>}
       <a href="/privacy">{t('signin.privacy')}</a>
       <a href="/legal">{t('signin.legal')}</a>
     </p>

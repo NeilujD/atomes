@@ -6,8 +6,8 @@ import { createWatchLog, type WatchLog } from '../catalog/watch';
 import type { AdminDeps } from './admin';
 import { createAdminStore, type AdminStore } from './admin-store';
 import { openFile } from './migrate';
-import { accountStore, authDeps, emailSignInDeps, experimentalSettings, libraryDatabase, libraryStore, pushSubscriptions, roleStore, sharingService } from './instance';
-import { legalFacts } from './settings';
+import { accessRequestStore, accountStore, authDeps, emailSignInDeps, experimentalSettings, libraryDatabase, libraryStore, pushSubscriptions, roleStore, sharingService } from './instance';
+import { accessRequests, legalFacts } from './settings';
 
 let adminStore: AdminStore | undefined;
 let watchLog: WatchLog | undefined;
@@ -45,5 +45,6 @@ export async function adminDeps(): Promise<AdminDeps> {
       experimental: experimentalSettings(),
     },
     watch: watch(),
+    ...(accessRequests(process.env) && { requests: accessRequestStore() }),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { appEnvironment, landingPage, publicOrigin, push, readSettings, rybbit, SettingsError } from './settings';
+import { accessRequests, appEnvironment, landingPage, publicOrigin, push, readSettings, rybbit, SettingsError } from './settings';
 import { makePushKeys } from './web-push';
 
 const sessionKey = Buffer.alloc(32, 7).toString('base64');
@@ -206,6 +206,23 @@ describe('LANDING_PAGE', () => {
 
   test('a start refuses a value that is not on or off', () => {
     expect(problemsOf({ ...local, LANDING_PAGE: 'no' })).toEqual(['LANDING_PAGE must be on or off. Found: no']);
+  });
+});
+
+// Access Requests at /request-access (ADR 0025): off unless the instance turns them on.
+describe('ACCESS_REQUESTS', () => {
+  test.each([
+    ['missing', {}, false],
+    ['on', { ACCESS_REQUESTS: 'on' }, true],
+    ['off', { ACCESS_REQUESTS: 'off' }, false],
+    ['on, with spaces', { ACCESS_REQUESTS: ' on ' }, true],
+  ])('%s', (_, env, on) => {
+    expect(readSettings({ ...local, ...env }).accessRequests).toBe(on);
+    expect(accessRequests(env)).toBe(on);
+  });
+
+  test('a start refuses a value that is not on or off', () => {
+    expect(problemsOf({ ...local, ACCESS_REQUESTS: 'yes' })).toEqual(['ACCESS_REQUESTS must be on or off. Found: yes']);
   });
 });
 

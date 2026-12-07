@@ -10,13 +10,15 @@ import LandingShot from '../components/LandingShot.astro';
 import Mark from '../components/Mark.astro';
 import Landing from '../layouts/Landing.astro';
 import { requestLanguage, translator } from '../lib/i18n/i18n';
-import { landingPage } from '../lib/server/settings';
+import { accessRequests, landingPage } from '../lib/server/settings';
 import { sourceCodeUrl } from '../lib/source-code';
 
 // LANDING_PAGE=off: an instance with no Landing page has no such page.
 if (!landingPage(process.env)) return new Response(null, { status: 404 });
 
 const t = translator(requestLanguage(Astro.request));
+// With Access Requests (ADR 0025), "Ask for access" leads and "Sign in" comes next.
+const askable = accessRequests(process.env);
 
 const features: { icon: IconName; title: string; text: string }[] = [
   { icon: 'library', title: t('landing.feature-library'), text: t('landing.feature-library-text') },
@@ -84,7 +86,14 @@ const sources: { name: string; by: string; href: string }[] = [
         <h1 id="hero-title">{t('landing.hero-title')}</h1>
         <p class="lead">{t('landing.hero-lead')}</p>
         <div class="actions">
-          <a class="button button-main button-big" href="/sign-in" data-cta>{t('landing.sign-in')}</a>
+          {
+            askable && (
+              <a class="button button-main button-big" href="/request-access" data-ask>
+                {t('landing.ask-access')}
+              </a>
+            )
+          }
+          <a class:list={['button', 'button-big', { 'button-main': !askable }]} href="/sign-in" data-cta>{t('landing.sign-in')}</a>
           <a class="button button-big" href="#open-source">{t('landing.run-your-own')}<Icon name="arrow-right" /></a>
         </div>
         <p class="fine">{t('landing.fine')}</p>
@@ -273,9 +282,16 @@ docker run -d -p 4321:4321 -v atomes-data:/data \
     <div class="column final-inner">
       <Mark size={56} />
       <h2 id="final-title">{t('landing.final-title')}</h2>
-      <p class="lead">{t('landing.final-lead')}</p>
+      <p class="lead">{askable ? t('landing.final-lead-ask') : t('landing.final-lead')}</p>
       <div class="actions">
-        <a class="button button-main button-big" href="/sign-in" data-cta>{t('landing.sign-in')}</a>
+        {
+          askable && (
+            <a class="button button-main button-big" href="/request-access" data-ask>
+              {t('landing.ask-access')}
+            </a>
+          )
+        }
+        <a class:list={['button', 'button-big', { 'button-main': !askable }]} href="/sign-in" data-cta>{t('landing.sign-in')}</a>
         <a class="button button-big" href={sourceCodeUrl}><Icon name="code-xml" />{t('landing.source-code')}</a>
       </div>
     </div>

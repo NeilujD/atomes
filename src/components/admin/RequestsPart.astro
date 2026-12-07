@@ -1,0 +1,142 @@
+---
+// The Access Requests part of the admin panel (ADR 0025): each pending
+// request, the oldest first, with its address, message, language and day in
+// plain text: a request is not an Account yet. Approve adds the Account and
+// sends the person one mail in the language of the request; Decline deletes
+// the request with no mail, after the confirm dialog, Cancel first
+// (ui-direction). Only on an instance with ACCESS_REQUESTS on.
+import { formatDay } from '../../lib/admin/format';
+import { translator, type Language } from '../../lib/i18n/i18n';
+import type { AccessRequest } from '../../lib/server/access-requests';
+
+interface Props {
+  language: Language;
+  requests: AccessRequest[];
+}
+
+const { language, requests } = Astro.props;
+const t = translator(language);
+const languages: Record<Language, string> = { en: t('language.en'), fr: t('language.fr') };
+---
+
+<section class="group" aria-labelledby="requests-title" data-requests>
+  <div>
+    <h2 class="small-heading" id="requests-title">{t('admin.requests-title')}</h2>
+    <p class="row-hint">{t('admin.requests-hint')}</p>
+  </div>
+  {requests.length === 0 && <p class="row-hint">{t('admin.requests-none')}</p>}
+  {
+    requests.length > 0 && (
+      <div class="table-scroll">
+        <table class="rows requests">
+          <thead>
+            <tr>
+              <th scope="col">{t('admin.email')}</th>
+              <th scope="col">{t('admin.request-message')}</th>
+              <th scope="col">{t('admin.mail-language')}</th>
+              <th scope="col">{t('admin.request-day')}</th>
+              <th scope="col">
+                <span class="visually-hidden">{t('admin.actions')}</span>
+              </th>
+            </tr>
+          </thead>
+          {requests.map((request) => (
+            <tbody>
+              <tr>
+                <th scope="row" class="main">
+                  <span>{request.email}</span>
+                </th>
+                <td data-label={t('admin.request-message')} class:list={['message', { blank: !request.message }]}>
+                  {request.message ?? <span class="none">—</span>}
+                </td>
+                <td data-label={t('admin.mail-language')}>{languages[request.language]}</td>
+                <td data-label={t('admin.request-day')}>{formatDay(language, request.createdAt)}</td>
+                <td class="actions">
+                  <button class="button button-quiet" type="button" data-approve-request={request.id} aria-label={t('admin.request-approve-label', request.email)} disabled>
+                    {t('admin.approve')}
+                  </button>
+                  <button
+                    class="button button-quiet button-danger"
+                    type="button"
+                    data-decline-request={request.id}
+                    data-email={request.email}
+                    aria-label={t('admin.request-decline-label', request.email)}
+                    disabled
+                  >
+                    {t('admin.decline')}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          ))}
+        </table>
+      </div>
+    )
+  }
+</section>
+
+<dialog class="confirm" data-decline-request-dialog aria-labelledby="decline-request-title" aria-describedby="decline-request-text">
+  <form method="dialog">
+    <h2 class="confirm-title" id="decline-request-title" data-decline-request-title>{t('admin.decline')}</h2>
+    <p class="confirm-text" id="decline-request-text">{t('admin.request-decline-text')}</p>
+    <div class="confirm-actions">
+      <button class="button" value="cancel">{t('admin.cancel')}</button>
+      <button class="button button-danger" value="confirm">{t('admin.decline')}</button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+  .message {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import { enable, postAdmin, redraw } from '../../lib/admin/client';
+  import { confirmed } from '../../lib/admin/confirm';
+  import { t } from '../../lib/i18n/i18n';
+  import { toast } from '../../lib/toast';
+
+  const list = document.querySelector<HTMLElement>('[data-requests]')!;
+  const dialog = document.querySelector<HTMLDialogElement>('[data-decline-request-dialog]')!;
+  const dialogTitle = dialog.querySelector<HTMLElement>('[data-decline-request-title]')!;
+
+  const refusals: Record<string, () => string> = {
+    Exists: () => t('admin.request-exists'),
+    NoRequest: () => t('admin.request-gone'),
+    TooMany: () => t('admin.too-many'),
+    NoContact: () => t('admin.no-contact'),
+  };
+
+  async function approve(button: HTMLButtonElement) {
+    button.disabled = true;
+    const { ok, error, body } = await postAdmin('/api/admin/requests/approve', { id: button.dataset.approveRequest });
+    if (!ok) toast((refusals[error ?? ''] ?? (() => t('admin.failed')))(), { error: true });
+    else if (body.mailSent) toast(t('admin.added', String(body.reference)));
+    else toast(t('admin.added-no-mail', String(body.reference)), { error: true });
+    await redraw('[data-requests]');
+  }
+
+  async function decline(button: HTMLButtonElement) {
+    button.disabled = true;
+    const { ok } = await postAdmin('/api/admin/requests/decline', { id: button.dataset.declineRequest });
+    if (ok) toast(t('admin.request-declined'));
+    else toast(t('admin.request-gone'), { error: true });
+    await redraw('[data-requests]');
+  }
+
+  list.addEventListener('click', (event) => {
+    const yes = (event.target as Element).closest<HTMLButtonElement>('[data-approve-request]');
+    if (yes) return void approve(yes);
+    const no = (event.target as Element).closest<HTMLButtonElement>('[data-decline-request]');
+    if (!no) return;
+    dialogTitle.textContent = t('admin.request-decline-title', no.dataset.email ?? '');
+    void confirmed(dialog).then(async (sure) => {
+      if (sure) await decline(no);
+    });
+  });
+
+  enable('[data-approve-request], [data-decline-request]');
+</script>
