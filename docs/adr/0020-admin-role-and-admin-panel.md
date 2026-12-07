@@ -1,6 +1,6 @@
 # An Admin role and an admin panel, with pseudonymous monitoring
 
-Status: accepted (2026-11-20). Amends ADR 0013 and ADR 0016. Amended by ADR 0022 (2026-11-28) and ADR 0023 (2026-11-30). Built in milestone "M13 · Admin panel". Research: spike 0006 (`docs/spikes/0006-admin-panel-roles-and-permission-libraries.md`).
+Status: accepted (2026-11-20). Amends ADR 0013 and ADR 0016. Amended by ADR 0022 (2026-11-28), ADR 0023 (2026-11-30) and ADR 0025 (2026-12-07). Built in milestone "M13 · Admin panel". Research: spike 0006 (`docs/spikes/0006-admin-panel-roles-and-permission-libraries.md`).
 
 The operator of an instance manages Accounts from a shell today: `scripts/invite.ts` prints one Invite for each run, nothing adds an Account with no Invite, only the reader can delete their Account, and nothing shows how the Accounts use the instance. The code has no role: every signed-in Account is a reader, and the operator's power is shell access. Decision (grilling of 2026-11-20, Q1 to Q20): **an Account can hold the Admin role, and an Admin manages Invites and Accounts in an admin panel at `/admin` that shows each Account by a reference, never by its identity.**
 
@@ -77,3 +77,7 @@ ADR 0022 adds Profiles. The admin panel shows the number of Profiles for each Au
 ## Amendment 2026-11-30: Release Reports and the nightly watch
 
 ADR 0023 adds a "Release Reports" part: Unconfirmed reports first, with Approve and Delete, each in the Admin Log. An approval confirms the report for every follower. The Admin link in Settings shows the number of Unconfirmed reports. The panel also shows the last run of the nightly watch, with a warning after 48 h with no run. It shows the Account of a report only as its Account Reference.
+
+## Amendment 2026-12-07: Access Requests
+
+ADR 0025 adds an "Access Requests" part, when the instance sets `ACCESS_REQUESTS=on`. It shows the email address, message, language and day of each pending request in plain text: a request is not an Account yet. Approve adds the Account (the add of this ADR, in the language of the request) and Decline deletes the request; each writes an Admin Log line with no address. The Accounts part shows "Access Request" as the start of an Account it added. The Admin link in Settings also shows the number of pending requests.

@@ -5,8 +5,10 @@
 export const signInPath = '/sign-in';
 // The Landing page (M12): what a visitor with no session sees on Home, when the instance has it.
 export const landingPath = '/welcome';
+// Access Requests (ADR 0025): a person with no Account asks for one.
+export const requestAccessPath = '/request-access';
 // Screens a visitor with no session may read (CORE-55).
-export const openPaths: readonly string[] = [signInPath, '/privacy', '/legal', '/changelog', landingPath];
+export const openPaths: readonly string[] = [signInPath, '/privacy', '/legal', '/changelog', landingPath, requestAccessPath];
 
 const base = 'http://atomes.invalid';
 

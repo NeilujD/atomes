@@ -197,7 +197,7 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
           <div>
             <p class="row-label">{t('admin.title')}</p>
             <p class="row-hint">{t('settings.admin-hint')}</p>
-            <!-- The count of Unconfirmed Release Reports (ADR 0023), from the admin API. -->
+            <!-- The counts of Unconfirmed Release Reports (ADR 0023) and of pending Access Requests (ADR 0025), from the admin API. -->
             <p class="row-hint" data-admin-count hidden></p>
           </div>
           <a class="button" href="/admin">{t('admin.title')}</a>
@@ -376,14 +376,25 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
 
   let state: AuthState = { status: 'signed-out' };
 
-  // An Admin sees how many Release Reports wait for a confirmation; none with no network.
-  async function showUnconfirmedReports() {
+  // An Admin sees how many Release Reports wait for a confirmation, and how many
+  // Access Requests wait for an answer (404 on an instance that takes none); nothing with no network.
+  async function showWaiting() {
     const count = adminLink.querySelector<HTMLElement>('[data-admin-count]')!;
-    const answer = await fetch('/api/admin/reports', { cache: 'no-store', credentials: 'same-origin' })
-      .then((response) => (response.ok ? (response.json() as Promise<{ unconfirmed: number }>) : undefined))
-      .catch(() => undefined);
-    count.hidden = !answer?.unconfirmed;
-    count.textContent = answer?.unconfirmed ? t('settings.admin-reports', answer.unconfirmed) : '';
+    function read<T>(path: string): Promise<T | undefined> {
+      return fetch(path, { cache: 'no-store', credentials: 'same-origin' })
+        .then((response) => (response.ok ? (response.json() as Promise<T>) : undefined))
+        .catch(() => undefined);
+    }
+    const [reports, requests] = await Promise.all([
+      read<{ unconfirmed: number }>('/api/admin/reports'),
+      read<{ requests: unknown[] }>('/api/admin/requests'),
+    ]);
+    const lines = [
+      ...(reports?.unconfirmed ? [t('settings.admin-reports', reports.unconfirmed)] : []),
+      ...(requests?.requests.length ? [t('settings.admin-requests', requests.requests.length)] : []),
+    ];
+    count.hidden = lines.length === 0;
+    count.textContent = lines.join(' · ');
   }
 
   // Signed out with no message: the gate (AppShell) sends the visitor to the sign-in screen.
@@ -397,7 +408,7 @@ const pickers: { name: string; label: string; hint: string; checked: string; opt
     linkRow.hidden = !signedIn || next.account.atproto !== false;
     signOutButton.hidden = !signedIn;
     adminLink.hidden = !signedIn || next.account.admin !== true;
-    if (!adminLink.hidden) void showUnconfirmedReports();
+    if (!adminLink.hidden) void showWaiting();
     error.textContent = signedIn ? '' : (next.message ?? '');
     error.hidden = !error.textContent;
   }

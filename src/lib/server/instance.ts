@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NodeOAuthClient } from '@atproto/oauth-client-node';
 import { createTransport } from 'nodemailer';
+import { createAccessRequests, type AccessRequests } from './access-requests';
 import { createAccounts, type AccountId, type Accounts } from './accounts';
 import type { AuthDeps } from './auth';
 import { createAuthStore } from './auth-store';
@@ -25,6 +26,7 @@ import { createSignInCodes } from './sign-in-codes';
 let library: LibraryStore | undefined;
 let accounts: Accounts | undefined;
 let roles: Roles | undefined;
+let accessRequests: AccessRequests | undefined;
 let push: PushSubscriptions | undefined;
 let experimental: Experimental | undefined;
 let sharing: Promise<Sharing> | undefined;
@@ -72,6 +74,12 @@ export function accountStore(): Accounts {
 export function roleStore(): Roles {
   roles ??= createRoles(open('library.sqlite'));
   return roles;
+}
+
+// The Access Requests (ADR 0025), in `library.sqlite`, next to the Accounts.
+export function accessRequestStore(): AccessRequests {
+  accessRequests ??= createAccessRequests(open('library.sqlite'));
+  return accessRequests;
 }
 
 // The push subscriptions of the devices (ADR 0023), in `library.sqlite`.

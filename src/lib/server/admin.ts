@@ -29,12 +29,20 @@
 //   POST /api/admin/reports/approve { id } -> 200 | 409 NotUnconfirmed. It counts for every follower from now on.
 //   POST /api/admin/reports/delete  { id } -> 200 | 409 NoReport
 //   GET  /api/admin/watch         WatchView: the last run of the nightly watch, and `late` after 48 h with no successful run.
+//   GET  /api/admin/requests      { requests: AccessRequest[] }: the pending Access Requests (ADR 0025), oldest first,
+//                                 with their address; their count is on the Admin link in Settings.
+//   POST /api/admin/requests/approve { id } -> 201 { reference, mailSent } | 409 NoRequest | 409 Exists (request removed, logged)
+//                                 | 409 NoContact | 429 TooMany. Adds the Account as POST /api/admin/accounts does,
+//                                 with the mail in the language of the request.
+//   POST /api/admin/requests/decline { id } -> 200 | 409 NoRequest. No mail.
+//                                 The three answer 404 on an instance with ACCESS_REQUESTS off.
 // An answer names a reader by Account Reference only; an Admin by identity.
 import { createHash } from 'node:crypto';
 import type { Catalog } from '../catalog/catalog';
 import type { ReviewedReport } from '../catalog/release-reports';
 import type { LoggedRun, WatchLog } from '../catalog/watch';
 import { languages, type Language } from '../i18n/i18n';
+import type { AccessRequests } from './access-requests';
 import { forgetAccount, type DeleteDeps } from './account-data';
 import { errorLogText, type AccountId, type Accounts } from './accounts';
 import { accountRows, totalsOf, type AccountRow, type Totals } from './admin-accounts';
@@ -68,6 +76,8 @@ export interface AdminDeps extends AdminGateDeps {
   deletion: DeleteDeps;
   // The run log of the nightly watch (ADR 0023), in catalog.sqlite.
   watch: Pick<WatchLog, 'last' | 'lastSuccess'>;
+  // The Access Requests (ADR 0025); undefined when the instance takes none (ACCESS_REQUESTS off).
+  requests?: Pick<AccessRequests, 'pending' | 'approve' | 'decline'>;
 }
 
 export const noStore = { 'cache-control': 'no-store' };
@@ -148,8 +158,24 @@ export function accountsView(
   return { totals: totalsOf(facts, deps.admin.inviteTotals(now), now), accounts: flagged ? rows.filter(({ flags }) => flags.length > 0) : rows };
 }
 
-// Accounts an Admin adds in one hour: an error or a stolen session cannot send mail to many addresses.
+// Accounts an Admin adds in one hour, by hand or from Access Requests: an error or a stolen session cannot send mail to many addresses.
 export const addLimit = { max: 20, windowMs: 3600 * 1000 } as const;
+
+// Each try counts, so the form cannot test many addresses. The key holds a hash: no Account ID stays in auth.sqlite after a delete.
+const mayAdd = (deps: AdminDeps, admin: AccountId) =>
+  deps.limits.allow(`admin-add:${createHash('sha256').update(admin).digest('hex')}`, addLimit.max, addLimit.windowMs);
+
+// The mail to a person whose Account an Admin added. The Account stays when the mail fails; the panel says so.
+// No address reaches a log line.
+function sendAddedMail(deps: AdminDeps, address: string, language: Language, contact: string): Promise<boolean> {
+  return deps.sendMail(accountAddedMail(address, language, deps.site, contact)).then(
+    () => true,
+    (error: unknown) => {
+      console.warn(`Added-Account mail failed: ${errorLogText(error).replaceAll(address, '[address]')}`);
+      return false;
+    },
+  );
+}
 
 export const reasonLimits = { min: 3, max: 200 } as const;
 
@@ -253,22 +279,14 @@ const routes: Record<string, { permission: Permission; run: Route }> = {
       const address = normalEmail(email);
       if (!address) return refused(400, 'BadAddress');
       if (!languages.includes(language as Language)) return refused(400, 'BadLanguage');
-      // Each try counts, so the form cannot test many addresses. The key holds a hash: no Account ID stays in auth.sqlite after a delete.
-      if (!deps.limits.allow(`admin-add:${createHash('sha256').update(admin).digest('hex')}`, addLimit.max, addLimit.windowMs)) return refused(429, 'TooMany');
+      if (!mayAdd(deps, admin)) return refused(429, 'TooMany');
       const account = deps.admin.addAccount(admin, address);
       if (account === undefined) {
         // The Admin learned that this address has an Account: a trace, with no address.
         deps.admin.write({ admin, action: 'account.add-exists', target: deps.roles.accountOf(address) ?? null, detail: null });
         return refused(409, 'Exists');
       }
-      // The Account stays when the mail fails; the panel says so. No address reaches a log line.
-      const mailSent = await deps.sendMail(accountAddedMail(address, language as Language, deps.site, contact)).then(
-        () => true,
-        (error: unknown) => {
-          console.warn(`Added-Account mail failed: ${errorLogText(error).replaceAll(address, '[address]')}`);
-          return false;
-        },
-      );
+      const mailSent = await sendAddedMail(deps, address, language as Language, contact);
       return answer({ reference: deps.admin.references().get(account), mailSent }, 201);
     },
   },
@@ -343,6 +361,34 @@ const routes: Record<string, { permission: Permission; run: Route }> = {
     run: (_, deps) => answer({ unconfirmed: deps.catalog.reports.unconfirmedCount(), reports: reportRows(deps) }),
   },
   'GET /api/admin/watch': { permission: 'watch.read', run: (_, deps) => answer(watchView(deps.watch)) },
+  'GET /api/admin/requests': {
+    permission: 'requests.read',
+    run: (_, { requests }) => (requests ? answer({ requests: requests.pending() }) : notFound()),
+  },
+  'POST /api/admin/requests/approve': {
+    permission: 'requests.answer',
+    async run(request, deps, admin) {
+      const { requests, contact } = deps;
+      if (!requests) return notFound();
+      if (!contact) return refused(409, 'NoContact');
+      const { id } = await bodyOf(request);
+      if (!mayAdd(deps, admin)) return refused(429, 'TooMany');
+      const approval = typeof id === 'string' ? requests.approve(admin, id) : undefined;
+      if (!approval) return refused(409, 'NoRequest');
+      if ('exists' in approval) return refused(409, 'Exists');
+      const mailSent = await sendAddedMail(deps, approval.email, approval.language, contact);
+      return answer({ reference: deps.admin.references().get(approval.account), mailSent }, 201);
+    },
+  },
+  'POST /api/admin/requests/decline': {
+    permission: 'requests.answer',
+    async run(request, { requests }, admin) {
+      if (!requests) return notFound();
+      const { id } = await bodyOf(request);
+      if (typeof id !== 'string' || !requests.decline(admin, id)) return refused(409, 'NoRequest');
+      return answer({});
+    },
+  },
   // The Release Reports live in catalog.sqlite and the Admin Log in library.sqlite: no shared
   // transaction. The log line comes after the change, so it only names what happened.
   'POST /api/admin/reports/approve': {

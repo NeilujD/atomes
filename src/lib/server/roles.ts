@@ -23,6 +23,8 @@ export const permissions = [
   'reports.approve',
   'reports.delete',
   'watch.read',
+  'requests.read',
+  'requests.answer',
 ] as const;
 export type Permission = (typeof permissions)[number];
 

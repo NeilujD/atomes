@@ -20,14 +20,19 @@ export type AdminAction =
   | 'identity.find'
   // Release Reports (ADR 0023): the target is the Account that made the report.
   | 'report.approve'
-  | 'report.delete';
+  | 'report.delete'
+  // Access Requests (ADR 0025): approve targets the added Account, approve-exists the Account that
+  // had the address already; decline names no one.
+  | 'request.approve'
+  | 'request.approve-exists'
+  | 'request.decline';
 
 export interface LogLine {
   at: number;
   // The Account ID of the Admin; null for the script.
   admin: string | null;
   action: AdminAction;
-  // An Account ID, or an Invite token hash for invite.*; null for a search with no match.
+  // An Account ID, or an Invite token hash for invite.*; null for a search with no match and a declined request.
   target: string | null;
   // A reason, a label, a count or the Volume of a Release Report; never an email address.
   detail: string | null;

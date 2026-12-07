@@ -29,6 +29,7 @@ import { authSteps, librarySteps } from './migrations';
 import { createRoles, type Roles } from './roles';
 import { accountReference } from './account-reference';
 import { createAdminStore } from './admin-store';
+import { createAccessRequests } from './access-requests';
 import { secretBox } from './secret-box';
 import { recordedFetch } from '../catalog/recorded.fake';
 import type { NewReport } from '../catalog/release-reports';
@@ -474,7 +475,7 @@ describe('the Accounts part', () => {
     accounts.seen(account, Date.UTC(2026, 10, 21, 0, 1));
     expect(stored()).toBe('2026-11-21');
     // Nothing else of the request is kept: the Account row holds its ID, its sign-up and this day.
-    expect(Object.keys(db.prepare('select * from account where id = ?').get(account) as object).sort()).toEqual(['added_by_admin', 'created_at', 'id', 'last_active_day']);
+    expect(Object.keys(db.prepare('select * from account where id = ?').get(account) as object).sort()).toEqual(['added_by_admin', 'added_from_request', 'created_at', 'id', 'last_active_day']);
   });
 });
 
@@ -1174,5 +1175,90 @@ describe('the last watch run (ADR 0023)', () => {
 
     expect(await json(await call(asAdmin(alice), 'GET', '/api/admin/watch'))).toMatchObject({ late: false, last: { records: 761 } });
     expect((await call(signedIn(bob), 'GET', '/api/admin/watch')).status).toBe(404);
+  });
+});
+
+// Access Requests (ADR 0025): the part of the panel, on an instance with ACCESS_REQUESTS on.
+describe('Access Requests', () => {
+  const withRequests = () => ({ ...deps(), requests: createAccessRequests(db) });
+  const callOn = (cookie: string | undefined, method: string, path: string, body?: unknown) =>
+    handleAdminRequest(request(cookie, method, path, body), withRequests());
+  const asked = (email: string, language: 'en' | 'fr' = 'en') => {
+    createAccessRequests(db).ask(email, 'I read manga', language);
+    return createAccessRequests(db).pending().find((each) => each.email === email)!.id;
+  };
+
+  test('404 for every route on an instance that takes none, also for an Admin', async () => {
+    const cookie = asAdmin(alice);
+    const id = asked('carol@example.org');
+    for (const [method, path] of [
+      ['GET', '/api/admin/requests'],
+      ['POST', '/api/admin/requests/approve'],
+      ['POST', '/api/admin/requests/decline'],
+    ] as const) {
+      expect((await call(cookie, method, path, { id })).status).toBe(404);
+    }
+  });
+
+  test('404 for a reader, and nothing changes', async () => {
+    const id = asked('carol@example.org');
+    expect((await callOn(signedIn(bob), 'GET', '/api/admin/requests')).status).toBe(404);
+    expect((await callOn(signedIn(bob), 'POST', '/api/admin/requests/approve', { id })).status).toBe(404);
+    expect(createAccessRequests(db).count()).toBe(1);
+  });
+
+  test('an Admin reads the pending requests with their address and message', async () => {
+    asked('carol@example.org', 'fr');
+    const answer = await callOn(asAdmin(alice), 'GET', '/api/admin/requests');
+    expect(answer.headers.get('cache-control')).toBe('no-store');
+    expect(await answer.json()).toEqual({
+      requests: [expect.objectContaining({ email: 'carol@example.org', message: 'I read manga', language: 'fr' })],
+    });
+  });
+
+  test('approve adds the Account and sends one mail in the language of the request', async () => {
+    const cookie = asAdmin(alice);
+    const id = asked('carol@example.org', 'fr');
+    const answer = await callOn(cookie, 'POST', '/api/admin/requests/approve', { id });
+    expect(answer.status).toBe(201);
+    const { reference, mailSent } = (await answer.json()) as { reference: string; mailSent: boolean };
+    expect(mailSent).toBe(true);
+    const account = roles.accountOf('carol@example.org')!;
+    expect(reference).toBe(accountReference(account));
+    expect(outbox).toEqual([expect.objectContaining({ to: 'carol@example.org', subject: 'Un compte Atomes a été créé pour vous' })]);
+    expect(createAccessRequests(db).count()).toBe(0);
+    const [line] = createAdminStore(db).log();
+    expect(line).toMatchObject({ action: 'request.approve', target: account, detail: null });
+  });
+
+  test('approve of an address that has an Account by now: 409 Exists, no mail, the request is gone', async () => {
+    const cookie = asAdmin(alice);
+    const id = asked('carol@example.org');
+    accounts.ofEmail('carol@example.org');
+    const answer = await callOn(cookie, 'POST', '/api/admin/requests/approve', { id });
+    expect([answer.status, await answer.json()]).toEqual([409, { error: 'Exists' }]);
+    expect(outbox).toEqual([]);
+    expect(createAccessRequests(db).count()).toBe(0);
+  });
+
+  test('approve needs the contact of the instance, and counts in the limit of adds', async () => {
+    const cookie = asAdmin(alice);
+    const id = asked('carol@example.org');
+    const noContact = await handleAdminRequest(request(cookie, 'POST', '/api/admin/requests/approve', { id }), { ...withRequests(), contact: undefined });
+    expect([noContact.status, await noContact.json()]).toEqual([409, { error: 'NoContact' }]);
+    expect(createAccessRequests(db).count()).toBe(1);
+    const unknown = await callOn(cookie, 'POST', '/api/admin/requests/approve', { id: 'gone' });
+    expect([unknown.status, await unknown.json()]).toEqual([409, { error: 'NoRequest' }]);
+  });
+
+  test('decline deletes the request with no mail', async () => {
+    const cookie = asAdmin(alice);
+    const id = asked('carol@example.org');
+    expect((await callOn(cookie, 'POST', '/api/admin/requests/decline', { id })).status).toBe(200);
+    expect(outbox).toEqual([]);
+    expect(createAccessRequests(db).count()).toBe(0);
+    expect(createAdminStore(db).log()[0]).toMatchObject({ action: 'request.decline', target: null });
+    const again = await callOn(cookie, 'POST', '/api/admin/requests/decline', { id });
+    expect([again.status, await again.json()]).toEqual([409, { error: 'NoRequest' }]);
   });
 });

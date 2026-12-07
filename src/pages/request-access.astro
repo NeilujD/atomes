@@ -1,0 +1,243 @@
+---
+// Ask for access (ADR 0025): a person with no Account sends an Access Request,
+// an email address and an optional message, that an Admin answers in the
+// admin panel. A Flow screen with no gate (openPaths), linked from the Landing
+// page and the sign-in screen. ACCESS_REQUESTS=off: the 404 of the app.
+// The answer is the same for every address, and no mail leaves before an Admin
+// approves (src/lib/server/access-request-api.ts). The message goes with the
+// language of this page: the mail of an approved request is in it.
+import Mark from '../components/Mark.astro';
+import AppShell from '../layouts/AppShell.astro';
+import { requestLanguage, translator } from '../lib/i18n/i18n';
+import { requestLimits } from '../lib/server/access-requests';
+import { accessRequestStore } from '../lib/server/instance';
+import { accessRequests, landingPage } from '../lib/server/settings';
+
+if (!accessRequests(process.env)) return new Response(null, { status: 404 });
+
+const t = translator(requestLanguage(Astro.request));
+const landing = landingPage(process.env);
+// Past the cap, the form is closed for every address.
+const full = accessRequestStore().count() >= requestLimits.maxPending;
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<AppShell title={t('request.title')} flow>
+  <!-- data-state drives the mark (Mark.astro): ready, working, done, failed. -->
+  <section class="flow-card" data-state="ready" aria-labelledby="request-title">
+    <Mark size={48} animated />
+    <h1 class="title" id="request-title">{t('request.heading')}</h1>
+    {full && <p class="hint">{t('request.full')}</p>}
+    {
+      !full && (
+        <form class="step" data-request-form>
+          <p class="hint">{t('request.lead')}</p>
+          <label class="label" for="request-email">
+            {t('request.email')}
+          </label>
+          <input
+            class="field"
+            id="request-email"
+            name="email"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            placeholder="alice@example.org"
+          />
+          <label class="label" for="request-message">
+            {t('request.message')}
+          </label>
+          <textarea class="field message" id="request-message" name="message" rows="4" maxlength={requestLimits.maxMessage} aria-describedby="request-message-hint" />
+          <p class="hint small" id="request-message-hint">
+            {t('request.message-hint', requestLimits.maxMessage)}
+          </p>
+          <!-- Left empty by a person: a bot that fills every field is not kept. -->
+          <div class="trap" aria-hidden="true">
+            <label for="request-website">Website</label>
+            <input id="request-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          <!-- Disabled until the page script is ready (ui-direction, "Before the scripts run"). -->
+          <button class="button button-main" type="submit" data-until-ready disabled>
+            {t('request.submit')}
+          </button>
+        </form>
+      )
+    }
+    <div class="step" data-request-done role="status" hidden>
+      <p>{t('request.done')}</p>
+      <p class="hint">{t('request.done-hint')}</p>
+    </div>
+    <p class="error" data-error role="alert" hidden></p>
+    <p class="notices">
+      {landing && <a href="/welcome">{t('signin.about')}</a>}
+      <a href="/sign-in">{t('request.have-account')}</a>
+      <a href="/privacy">{t('signin.privacy')}</a>
+    </p>
+  </section>
+</AppShell>
+
+<script>
+  import { t } from '../lib/i18n/i18n';
+
+  const form = document.querySelector<HTMLFormElement>('[data-request-form]');
+  const done = document.querySelector<HTMLElement>('[data-request-done]')!;
+  const error = document.querySelector<HTMLElement>('[data-error]')!;
+  const card = document.querySelector<HTMLElement>('.flow-card')!;
+
+  const refusals: Record<string, string> = {
+    BadAddress: t('request.bad-address'),
+    TooLong: t('request.too-long'),
+    Full: t('request.full'),
+    TooMany: t('request.too-many'),
+  };
+
+  function say(message: string | undefined) {
+    error.textContent = message ?? '';
+    error.hidden = !message;
+  }
+
+  async function send(data: FormData): Promise<string | undefined> {
+    try {
+      const response = await fetch('/api/access-request', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: data.get('email'), message: data.get('message'), website: data.get('website') }),
+      });
+      if (response.ok) return undefined;
+      const { error: code } = (await response.json().catch(() => ({}))) as { error?: string };
+      return refusals[code ?? ''] ?? t('request.failed');
+    } catch {
+      return t('request.failed');
+    }
+  }
+
+  if (form) {
+    const controls = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, button')];
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      say(undefined);
+      card.dataset.state = 'working';
+      // Read before the controls are disabled: a disabled field is not in the form data.
+      const data = new FormData(form);
+      for (const control of controls) control.disabled = true;
+      void send(data).then((message) => {
+        for (const control of controls) control.disabled = false;
+        card.dataset.state = message ? 'failed' : 'done';
+        say(message);
+        if (message) return;
+        form.hidden = true;
+        done.hidden = false;
+      });
+    });
+    for (const button of form.querySelectorAll<HTMLButtonElement>('[data-until-ready]')) button.disabled = false;
+  }
+</script>
+
+<style>
+  .flow-card {
+    width: min(100%, var(--flow-width));
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-12);
+  }
+
+  .title {
+    margin-top: var(--space-8);
+    font-size: var(--type-title);
+    text-wrap: balance;
+  }
+
+  .hint {
+    width: 100%;
+    color: var(--text-quiet);
+    text-wrap: pretty;
+  }
+
+  .small {
+    font-size: var(--type-small);
+  }
+
+  .step {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .step[hidden] {
+    display: none;
+  }
+
+  .label {
+    margin-top: var(--space-4);
+    font-weight: 500;
+  }
+
+  .field {
+    width: 100%;
+  }
+
+  .message {
+    height: auto;
+    min-height: calc(var(--row) * 2.5);
+    padding-block: var(--space-8);
+    resize: vertical;
+    font: inherit;
+  }
+
+  .step .button {
+    margin-top: var(--space-8);
+  }
+
+  /* Out of sight and out of the tab order: only a bot fills it. */
+  .trap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .notices {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-4) var(--space-16);
+    margin: var(--space-8) 0 0;
+  }
+
+  .notices a {
+    color: var(--text-quiet);
+    font-size: var(--type-small);
+    text-decoration-color: var(--line-link);
+    text-underline-offset: var(--space-4);
+  }
+
+  .notices a:hover {
+    color: var(--ink);
+  }
+
+  .error {
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 960px) {
+    .flow-card {
+      padding: var(--space-28);
+      border: var(--hairline) solid var(--line-card);
+      border-radius: var(--radius-card);
+      background: var(--fill-card);
+    }
+  }
+</style>

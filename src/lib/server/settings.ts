@@ -37,6 +37,10 @@ export interface Settings {
   // who opens Home with no session; `off` (default) answers 404 there, and Home
   // leads to sign-in.
   landingPage: boolean;
+  // ACCESS_REQUESTS (ADR 0025): `on` opens /request-access, where a person with
+  // no Account sends an Access Request that an Admin answers in the admin panel;
+  // `off` (default) answers 404 there and shows no link to it.
+  accessRequests: boolean;
 }
 
 // No parameter property (`readonly problems` in the constructor): Node's type
@@ -119,6 +123,9 @@ export function readSettings(env: Record<string, string | undefined>, { sendsMai
   const landing = env.LANDING_PAGE?.trim() || 'off';
   if (landing !== 'on' && landing !== 'off') problems.push(`LANDING_PAGE must be on or off. Found: ${landing}`);
 
+  const requests = env.ACCESS_REQUESTS?.trim() || 'off';
+  if (requests !== 'on' && requests !== 'off') problems.push(`ACCESS_REQUESTS must be on or off. Found: ${requests}`);
+
   const scriptUrl = env.RYBBIT_SCRIPT_URL?.trim();
   const siteId = env.RYBBIT_SITE_ID?.trim();
   if (Boolean(scriptUrl) !== Boolean(siteId)) {
@@ -154,6 +161,7 @@ export function readSettings(env: Record<string, string | undefined>, { sendsMai
     mailFrom,
     previewAccountEmail,
     landingPage: landingPage(env),
+    accessRequests: accessRequests(env),
   };
 }
 
@@ -161,6 +169,11 @@ export function readSettings(env: Record<string, string | undefined>, { sendsMai
 // environment, as appEnvironment: readSettings has refused a wrong value at start.
 export function landingPage(env: Record<string, string | undefined>): boolean {
   return env.LANDING_PAGE?.trim() === 'on';
+}
+
+// Whether this instance takes Access Requests (ADR 0025), read as landingPage.
+export function accessRequests(env: Record<string, string | undefined>): boolean {
+  return env.ACCESS_REQUESTS?.trim() === 'on';
 }
 
 // The Rybbit script that measures the audience of the pages (cookieless, self-hosted

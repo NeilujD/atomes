@@ -26,6 +26,8 @@ export type Start =
   | { kind: 'admin-invite'; label: string | null; by: string | null }
   | { kind: 'reader-invite'; by: string | null }
   | { kind: 'added' }
+  // Added by an Admin who approved an Access Request (ADR 0025).
+  | { kind: 'request' }
   | { kind: 'script' };
 
 export interface AccountFacts {

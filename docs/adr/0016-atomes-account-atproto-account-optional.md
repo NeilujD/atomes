@@ -1,6 +1,6 @@
 # A reader has an Atomes Account; the AT Protocol account is optional
 
-Status: accepted (2026-11-13). Supersedes ADR 0001. Amends ADR 0003, ADR 0011, ADR 0012 and ADR 0013. Amended by ADR 0020 (2026-11-20) and ADR 0022 (2026-11-28). Built in milestone "M9 · Accounts". ADR 0024 (proposed, 2026-12-07) would amend it.
+Status: accepted (2026-11-13). Supersedes ADR 0001. Amends ADR 0003, ADR 0011, ADR 0012 and ADR 0013. Amended by ADR 0020 (2026-11-20), ADR 0022 (2026-11-28) and ADR 0025 (2026-12-07). Built in milestone "M9 · Accounts". ADR 0024 (proposed, 2026-12-07) would amend it.
 
 Atomes must serve readers who are not technical. A code audit on 2026-11-13 showed what the PDS does today: it is the only way to sign in, and it receives an optional public copy of the **Shared** records. Every record already lives on the instance (ADR 0012), nothing is read back from a PDS, and a person with no AT Protocol account, or whose DID is not on the allow-list, cannot enter. So the requirement costs the target reader an account they do not have and gives them nothing. Decision: the instance is the permanent home of the Library, a reader signs in to an Atomes **Account**, and an **AT Protocol Account** is an optional link that gives a second way to sign in and the right to share.
 
@@ -65,3 +65,7 @@ ADR 0022 changes three points of this ADR, when milestone "M15 · Profiles" is b
 - **Sharing**: an Account with no AT Protocol Account can have a Public Profile, which the instance serves. The AT Protocol Account is needed only to publish the Profile on the PDS.
 - **Email**: the server sends one more email, when a reader becomes a Guest. It goes only to an Account with an email address, and the Guest can turn it off in Settings.
 - **Export and import**: the export also holds the Profile settings, and a reader can import an Atomes export into their Library (merge rules in ADR 0022).
+
+## Amendment 2026-12-07: Access Requests
+
+ADR 0025 adds a third way to an Account, when an instance sets `ACCESS_REQUESTS=on`: a person sends an Access Request (an email address and an optional message) from `/request-access`, and an Admin approves it, which adds the Account as an Admin's add does. The form gives the same answer for every address and sends no mail. `SIGN_UP` stays `invite`.
