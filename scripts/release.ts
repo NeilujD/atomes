@@ -95,10 +95,15 @@ function kindOf(title: string, body: string): Kind | null {
   return KIND_BY_TYPE[parsed.type] ?? (TYPES.has(parsed.type) ? 'chore' : null);
 }
 
-/** Errors for a PR title and body. Empty = valid. */
-export function checkPr(title: string, body: string, head = '', fork = false): string[] {
-  if (title.startsWith(RELEASE_PREFIX) && (head !== BRANCH || fork)) {
-    return [`Only the release PR (branch ${BRANCH}) may use a "${RELEASE_PREFIX}" title.`];
+/** Errors for a PR title and body. Empty = valid. `version` is the package.json version of the
+ *  PR head: the release title must name it, as the tag comes from the title. */
+export function checkPr(title: string, body: string, head = '', fork = false, version = ''): string[] {
+  if (title.startsWith(RELEASE_PREFIX)) {
+    if (head !== BRANCH || fork) return [`Only the release PR (branch ${BRANCH}) may use a "${RELEASE_PREFIX}" title.`];
+    const titleVersion = RELEASE_SUBJECT.exec(title)?.[1];
+    if (titleVersion !== version) {
+      return [`The title names v${titleVersion ?? '?'} but package.json says ${version}. Do not rename the release PR: the bot sets both.`];
+    }
   }
   const parsed = parseTitle(title);
   if (!parsed) {
@@ -291,6 +296,9 @@ function prepare(repo: string, dryRun: boolean): void {
     '-c',
     'user.email=41898282+github-actions[bot]@users.noreply.github.com',
     'commit',
+    // package.json can already hold the version (a merge after a release PR with an older
+    // title); the release PR still needs its commit.
+    '--allow-empty',
     '-am',
     title,
   ]);
@@ -317,7 +325,8 @@ function main(args: string[]): number {
   const [command] = args;
   if (command === 'check-pr') {
     const { PR_TITLE = '', PR_BODY = '', PR_HEAD = '', PR_FORK } = process.env;
-    const errors = checkPr(PR_TITLE, PR_BODY, PR_HEAD, PR_FORK === 'true');
+    const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+    const errors = checkPr(PR_TITLE, PR_BODY, PR_HEAD, PR_FORK === 'true', version);
     for (const error of errors) console.log(`::error::${error}`);
     return errors.length > 0 ? 1 : 0;
   }
