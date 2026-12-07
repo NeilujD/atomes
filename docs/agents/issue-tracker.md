@@ -9,9 +9,12 @@ Issues and specs for this repo live in Orbit, project `atomes` (task keys `ATO-<
 - If neither works, stop and tell the user; do not fall back to local files.
 - No Orbit CLI, and no script against the Orbit API.
 
+## Labels
+
+`list_labels` lists them. `create_task` and `update_task` set them with `label_ids`; `update_task` replaces the whole set, so send every label the task keeps.
+
 ## What the Orbit MCP cannot do
 
-- **Labels:** `list_labels` and the `label_ids` of a task read them; no tool sets them. The user sets a label by hand in Orbit.
 - **Relations:** no "blocked by" relation and no milestone field. Write both in the description (below).
 
 ## Conventions
@@ -27,7 +30,7 @@ Issues and specs for this repo live in Orbit, project `atomes` (task keys `ATO-<
 
 ## When a skill says "publish to the issue tracker"
 
-Create the tasks in the Orbit project `atomes` through the Orbit MCP, status Backlog. Tell the user which labels to set by hand.
+Create the tasks in the Orbit project `atomes` through the Orbit MCP, status Backlog, with their triage label in `label_ids`.
 
 ## When a skill says "fetch the relevant ticket"
 

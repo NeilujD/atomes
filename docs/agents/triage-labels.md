@@ -1,6 +1,6 @@
 # Triage Labels
 
-The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's issue tracker. Labels live in the Orbit project `atomes`. The Orbit MCP reads them but cannot set them: the user sets them by hand.
+The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's issue tracker. Labels live in the Orbit project `atomes`. The Orbit MCP reads them and sets them with the `label_ids` of `create_task` and `update_task`.
 
 | Label in mattpocock/skills | Label in our tracker | Meaning                                  |
 | -------------------------- | -------------------- | ---------------------------------------- |

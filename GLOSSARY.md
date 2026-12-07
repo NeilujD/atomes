@@ -185,6 +185,11 @@ An account on the AT Protocol network (for example a Bluesky account) that a rea
 _Avoid_: PDS, DID, handle (in text shown to the reader)
 _French_: Compte AT Protocol
 
+**Space**:
+The private place on the reader's AT Protocol Account where Atomes can also keep their Library, when the reader asks for it. Only the reader and the apps they allow can read it, and its host can read it too. Atomes keeps its own copy.
+_Avoid_: PDS, repo, vault, cloud
+_French_: Espace
+
 **Invite**:
 A link, made by an Admin of an Atomes instance or by a reader, that lets one person create an Account. It works once, for 14 days. A reader makes one in Settings, and only one person can create an Account with the Invites of a reader; an Admin has no limit.
 _Avoid_: Allow-list, access code, referral
