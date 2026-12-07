@@ -68,7 +68,12 @@ describe('section', () => {
 describe('checkPr', () => {
   test('valid titles', () => {
     for (const title of ['feat(M14): add x', 'fix(CORE-182): y', 'docs: z']) expect(checkPr(title, '')).toEqual([]);
-    expect(checkPr('chore(release): v1.2.0', '', 'release/next')).toEqual([]);
+    expect(checkPr('chore(release): v1.2.0', '', 'release/next', false, '1.2.0')).toEqual([]);
+  });
+
+  test('the release title names the package.json version', () => {
+    expect(checkPr('chore(release): v1.6.1', '', 'release/next', false, '1.7.0')).not.toEqual([]);
+    expect(checkPr('chore(release): v1.7', '', 'release/next', false, '1.7.0')).not.toEqual([]);
   });
 
   test('the release title is only for the release branch of this repository', () => {
