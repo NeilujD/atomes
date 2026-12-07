@@ -13,18 +13,19 @@ Issues and specs for this repo live in Orbit, project `atomes` (task keys `ATO-<
 
 `list_labels` lists them. `create_task` and `update_task` set them with `label_ids`; `update_task` replaces the whole set, so send every label the task keeps.
 
-## What the Orbit MCP cannot do
+## Milestones and relations
 
-- **Relations:** no "blocked by" relation and no milestone field. Write both in the description (below).
+- **Milestone:** set `milestone_id` (from `list_milestones`) with `create_task` or `update_task`.
+- **Blockers:** `create_task_relation` with `type: "blocked_by"` (or `blocks`). `list_task_relations` reads them: a `blocks` relation with `direction: "incoming"` is a blocker of the task.
 
 ## Conventions
 
 - One Orbit project, `atomes`. Each build-guide phase adds milestones; each milestone is a gate you can check (e.g. "M1 · Signed in").
 - The spec of a new phase is an Orbit doc (`create_doc`, `get_doc`). Specs written before the move stay Linear documents, linked from their tasks; read them through the Linear MCP.
 - Implementation tickets are tasks in the project, one task per ticket, never one combined task. A ticket that splits in parts uses sub-issues (`parent_task_id`).
-- Milestone: a line `Milestone: M16 · New & upcoming` in the description.
+- Milestone: the task's `milestone_id`.
 - Triage state is an Orbit label (see `triage-labels.md`).
-- Blocking: a line `Blocked by: ATO-12, ATO-15` in the description. A ticket is unblocked when every blocker is Done (or Cancelled, or Duplicate). Never start a blocked ticket: fetch the ticket, then each blocker, and if a blocker is open, stop and ask the user. For a migrated task, the old Linear relations are not in Orbit: search the old keys (`list_tasks` with `query: "CORE-226"`) when the description names them.
+- Blocking: a `blocked_by` relation to each blocker (above). A ticket is unblocked when every blocker is Done (or Cancelled, or Duplicate). Never start a blocked ticket: fetch the ticket, then each blocker, and if a blocker is open, stop and ask the user. For a migrated task, the old Linear relations are not in Orbit: search the old keys (`list_tasks` with `query: "CORE-226"`) when the description names them.
 - Comments and conversation history are Orbit task comments (`list_comments`, `create_comment`).
 - Branch names include the task key (e.g. `ato-12-to-buy-list`).
 
@@ -42,7 +43,7 @@ Used by `/wayfinder`.
 
 - **Map**: an Orbit doc for the phase (Notes / Decisions-so-far / Fog).
 - **Child ticket**: a task in the project, with the question in the body. The first body line records the type (`research`/`prototype`/`grilling`/`task`).
-- **Blocking**: the `Blocked by:` line. A ticket is unblocked when every blocker is Done.
+- **Blocking**: a `blocked_by` relation. A ticket is unblocked when every blocker is Done.
 - **Frontier**: open, unblocked, unassigned tasks in the project; lowest task number wins.
 - **Claim**: assign to yourself (`get_me` user id) and set "In Progress" before any work.
 - **Resolve**: post the answer as a comment, set "Done", then append a gist + link to Decisions-so-far in the map doc.
