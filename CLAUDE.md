@@ -59,6 +59,8 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 Write every pull request body with the `mattpocock-skills:pr` skill: sections Summary, Evidence, Merge Danger, in the words of `GLOSSARY.md`. Use it for new pull requests and when you rewrite a pull request body.
 
+Screenshots, always: a pull request that changes what a reader or an Admin sees puts before and after screenshots in Evidence, in a `| Before | After |` table. Before: production or `main`; after: the branch. Push the images to the orphan branch `pr-<number>-screenshots`, with git plumbing so the working tree does not change: `git hash-object -w`, `git mktree`, `git commit-tree`, `git push origin "${c}:refs/heads/pr-<number>-screenshots"`. Show them with `<img src="https://raw.githubusercontent.com/NeilujD/atomes/pr-<number>-screenshots/<file>" width="420">` (260 for a phone). A second dev server for the shots needs `--ignore-lock` and a throwaway `SESSION_ENCRYPTION_KEY`; `/welcome` also needs `LANDING_PAGE=on` (as `scripts/landing-shots.ts`).
+
 Releases come from PR titles and bodies (README "Releasing", `scripts/release.ts`):
 
 - **Title:** Conventional Commit with the milestone or ticket as scope: `feat(M14): …` (minor), `fix(ATO-123): …` (patch), `perf:` / `refactor:` (patch), `!` after the type (major). `docs:`, `ci:`, `chore:`, `test:`, `build:`, `style:`, `revert:` go to Maintenance, by title only, and bump no version. The required `pr-title` check refuses any other title.
