@@ -117,4 +117,6 @@ Releases are automated (`.github/workflows/release.yml`, `scripts/release.ts`). 
 
 Set-up, once: a fine-grained token (this repository only; Contents and Pull requests: read and write) in the `RELEASE_TOKEN` secret, so CI runs on the release PR. Run `scripts/setup-release-token.sh`: it walks you through it, checks the token and saves the secret. Run it again to renew the token before it expires.
 
+GitHub lists each deploy under **Deployments**, in three environments: `production` (the `publish` job of `release.yml`, https://atomes.app), `staging` (each push to `main`, https://staging.atomes.app) and `preview` (each pull request from a branch of this repository, `https://<pr number>.staging.atomes.app`; `.github/workflows/deployments.yml`). Coolify does the deploys: a green Deployment means Coolify got the push, not that its deploy passed. Its health check result is in Coolify.
+
 The first release, v1.0.0, is a release PR made by hand: before it, there is no tag and no release commit, and the bot says "No release yet".

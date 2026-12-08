@@ -1,0 +1,37 @@
+name: Deployments
+
+# Coolify deploys on its own, from the GitHub App webhook (docs/staging-coolify.md).
+# These jobs only record each deploy as a GitHub Deployment, so the repository page
+# and each pull request show the `staging` and `preview` environments and their URL.
+# The job succeeds when Coolify gets the push, not when its deploy ends: the deploy
+# and its health check are in Coolify. `production` is recorded by the `publish` job
+# of release.yml, which pushes the `production` branch.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.atomes.app
+    steps:
+      - run: echo "Coolify deploys $GITHUB_SHA on staging."
+
+  # Coolify makes a preview only for a pull request from a branch of this
+  # repository ("Allow Public PR Deployments" is off).
+  preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: https://${{ github.event.pull_request.number }}.staging.atomes.app
+    steps:
+      - run: echo "Coolify deploys pull request ${{ github.event.pull_request.number }} on its preview."
