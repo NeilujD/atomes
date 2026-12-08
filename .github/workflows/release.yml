@@ -31,10 +31,14 @@ jobs:
 
   # The release PR was merged: tag the commit, publish the GitHub Release, then deploy
   # production by pushing the commit to the `production` branch, which the production
-  # Coolify app follows (docs/staging-coolify.md, "Production").
+  # Coolify app follows (docs/staging-coolify.md, "Production"). The environment records
+  # it as a GitHub Deployment (staging and previews: deployments.yml).
   publish:
     if: "${{ startsWith(github.event.head_commit.message, 'chore(release): v') }}"
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://atomes.app
     concurrency:
       group: release-publish
       cancel-in-progress: false
